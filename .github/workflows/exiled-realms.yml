@@ -1,28 +1,24 @@
 name: The Exiled Realms
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['exiled-realms/**', '.github/workflows/exiled-realms.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
-  apk:
+  look:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 13
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: 8.11.1 }
-      - run: gradle -p exiled-realms/android assembleRelease --no-daemon
-      - run: |
-          cp exiled-realms/android/app/build/outputs/apk/release/app-release.apk ExiledRealms.apk
-          T=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); $T/apksigner verify --verbose ExiledRealms.apk | head -4; $T/aapt2 dump badging ExiledRealms.apk | grep -E "^package|Sdk|uses-permission|launchable"
-          ls -la ExiledRealms.apk; sha256sum ExiledRealms.apk
-          gh release view exiled-realms >/dev/null 2>&1 || gh release create exiled-realms --target "$GITHUB_SHA" --title "The Exiled Realms for Android" --notes "Tap ExiledRealms.apk to download the newest version."
-          gh release upload exiled-realms ExiledRealms.apk --clobber
+      - run: gh release download exiled-realms -p '*.apk' -D /tmp && sudo chmod 666 /dev/kvm && mkdir -p /tmp/s
+      - uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 10
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: timeout 120 adb install /tmp/ExiledRealms.apk ; adb logcat -c ; timeout 20 adb shell am start -W -n realms.exiled/.Main ; sleep 45 ; timeout 20 adb exec-out screencap -p > /tmp/s/1.png ; sleep 60 ; timeout 20 adb exec-out screencap -p > /tmp/s/2.png ; timeout 20 adb logcat -d | grep -iE "chromium|AndroidRuntime|FATAL|realms.exiled" | tail -60 > /tmp/s/log.txt ; true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: look, path: /tmp/s }
