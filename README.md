@@ -6,6 +6,6 @@ Games and useful everyday apps, built one at a time. Each app has its own folder
 
 | App | What it does | Status |
 | --- | --- | --- |
-| _Coming soon_ | The first game | Not started |
+| [The Exiled Realms](exiled-realms) | A 3D dark fantasy action RPG for Android | First playable part |
 
 Built by the Daily game builder
