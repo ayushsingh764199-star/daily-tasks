@@ -1,0 +1,311 @@
+class_name Wilds extends Node3D
+## Life in the open land: waystones, places to discover, chests, grave candles, camps, animals and people met on the road.
+const CAMPS := [ # x, z, level, who lives there
+	[-160, -62, 3, ["raider", "raider"]], [-96, 12, 2, ["wolf", "wolf"]], [-180, 30, 3, ["wolf", "wolf", "wolf"]], [-230, 100, 4, ["raider", "archer", "raider"]], [-150, 170, 4, ["boar", "boar"]], [-30, 150, 3, ["boar"]], [48, 86, 3, ["wolf", "wolf"]], [110, 100, 3, ["raider", "raider"]], [220, 170, 5, ["raider", "archer", "raider"]], [190, 20, 3, ["boar", "boar"]], [270, 60, 5, ["wolf", "wolf", "wolf"]], [200, -44, 4, ["raider", "archer"]], [90, -44, 3, ["raider", "raider"]], [-290, -10, 5, ["boar", "wolf", "wolf"]], [-280, 160, 5, ["raider", "raider", "archer"]],
+	[-70, -96, 7, ["wolf", "wolf"]], [-160, -130, 8, ["revenant", "revenant"]], [-250, -130, 9, ["wolf", "wolf", "wolf"]], [-280, -200, 10, ["revenant", "wisp", "revenant"]], [-150, -190, 9, ["revenant", "revenant"]], [-60, -180, 8, ["wisp", "wisp"]], [60, -176, 8, ["revenant", "wisp"]], [150, -200, 9, ["revenant", "revenant", "wisp"]], [280, -160, 10, ["wolf", "wolf", "wolf"]], [200, -260, 11, ["raider", "archer", "raider"]], [150, -300, 11, ["revenant", "wisp", "revenant"]], [70, -300, 10, ["wisp", "wisp"]], [-60, -290, 10, ["revenant", "revenant", "wisp"]], [-140, -310, 11, ["wolf", "wolf", "wolf"]], [-300, -300, 12, ["revenant", "revenant", "wisp"]], [-180, -400, 12, ["wisp", "wisp", "revenant"]], [-20, -400, 11, ["revenant", "revenant"]], [150, -420, 12, ["revenant", "wisp", "revenant"]], [300, -320, 12, ["wolf", "wolf", "wolf", "wolf"]], [300, -430, 13, ["revenant", "revenant", "wisp", "wisp"]]]
+const CHESTS := [[-140.2, 56], [-214.9, 143.8], [-196.9, 161.6], [79, 137], [147, 72], [134, -14], [-255, 31], [-243, -57], [-222, -56], [273.4, -18.9], [14.7, 154.3], [-78, 128], [155.5, 190], [-106, 178], [300, 120], [-300, 90],
+	[-138, -148], [122, -246], [-217.9, -260.9], [-202.5, -262.6], [202, -139], [-96.4, -230.9], [10, -344], [-262, -392], [247, -377], [-198, -108], [262, -242], [96, -408], [-108, -434], [112, -100]]
+const CANDLES := [[-70, 60], [-170, 72], [-240, 60], [-215, 170], [40, 150], [100, 60], [180, -30], [236, 20], [120, 190], [-120, 130], [-40, 182], [-190, -30], [-60, -140], [-110, -100], [-240, -90], [-170, -300], [-260, -330], [-40, -440], [40, -300], [140, -350], [270, -290], [220, -200], [150, -119], [70, -90]]
+const HERDS := [["sheep", -119, 64, 5, 5], ["deer", 60, 60, 3, 9], ["deer", -200, 60, 3, 10], ["deer", 240, 40, 4, 10], ["deer", -60, 80, 2, 8], ["deer", 100, -70, 3, 10], ["deer", -130, -190, 2, 9], ["deer", 40, -250, 2, 9], ["deer", -300, 130, 3, 9], ["sheep", 40, 108, 3, 4]]
+const TALES := [ # people met on the road
+	["f04", "Pedlar", "Potions! Slightly used. Don’t ask how. Two for thirty gold.", "sell"],
+	["f01", "Traveller", "They’re behind me! I dropped everything and ran!", "help"],
+	["f08", "Old man with a cart", "Wheel’s come off. I’m not crying, it’s dusty. Would you lift that side?", "lift"],
+	["f05", "Woman with a lantern", "I’m looking for my brother. He has a scar here. …No? Well. I’ve asked four thousand people. You’re the first who stopped.", "talk"],
+	["f10", "Gambler", "Heads you win thirty, tails I do. It’s a fair coin. It’s a FAIRLY fair coin.", "coin"]]
+var camps := {}
+var herd := []
+var fires := []
+var sites := []
+var stone_glow := {}
+var t := 0.
+var road := {} # the person met on the road, if any
+var road_t := 60.
+var flash_t := 0.
+var region := ""
+var lamp_b: OmniLight3D
+func _ready():
+	name = "Wilds"
+	for s in Game.data.sites:
+		sites.append({"id": s[0], "n": s[1], "p": Vector3(s[2], 0, s[3]), "r": s[4]})
+	for f in Game.data.fires:
+		fire(f)
+	for h in HERDS:
+		for i in h[3]:
+			var a: float = i * 2.4
+			var b := Beast.new().setup(h[0], Vector3(h[1] + sin(a) * h[4] * .6, 0, h[2] + cos(a) * h[4] * .6), randf_range(.86, 1.06))
+			add_child(b)
+			herd.append(b)
+	for h in Side.HERMITS:
+		var f := Game.life.add(h[0], h[1], h[2], h[3], {"job": h[4], "soul": h[5], "s": .72 if h[5][1] == "Ember" else 1.})
+		f.guard = true
+		f.set_meta("late", 0.)
+		f.door = f.position
+func fire(f: Array):
+	var y: float = Game.H(f[0], f[1]) + (f[3] if f.size() > 3 else 0.)
+	var n := Node3D.new()
+	n.position = Vector3(f[0], y, f[1])
+	add_child(n)
+	var m := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(1.5, 2.2) * f[2]
+	m.mesh = q
+	m.material_override = Life.fire_mat()
+	m.position.y = 1.0 * f[2]
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.visibility_range_end = 380 if f.size() > 3 else 120
+	n.add_child(m)
+	var l := OmniLight3D.new()
+	l.light_color = Color("#ff9a4a")
+	l.light_energy = 2.
+	l.omni_range = 11 * minf(1.6, f[2])
+	l.position.y = 1.3
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 40
+	l.distance_fade_length = 14
+	n.add_child(l)
+	n.set_meta("l", l)
+	if f.size() > 3:
+		n.visible = false
+		n.set_meta("beacon", true)
+	fires.append(n)
+func beacon():
+	for n in fires:
+		if n.has_meta("beacon"):
+			n.visible = true
+			Game.fx.burst(n.position, 60, "#ffb060", 8, 3, .3, 1.6, -1)
+# --- things to touch ---
+func begin():
+	clear()
+	for n in fires:
+		if n.has_meta("beacon"):
+			n.visible = Quests.fin("w12") or (Quests.on("w12") and Game.I.quests.at("w12") > 1)
+	for p in Game.I.props.duplicate():
+		if p.o.has("wild"):
+			Game.I.unprop(p)
+	stone_glow = {}
+	for i in Game.data.shrines.size():
+		var s: Array = Game.data.shrines[i]
+		var g := Node3D.new()
+		var b: MeshInstance3D = Game.I.shape(Quests.ball(.15), Boss.glow("#ff9a4a", 4) if i in Game.S.lit else Quests.flat("#2a2622"), Vector3(0, .82, 0))
+		g.add_child(b)
+		Game.I.prop(s[0], s[1], "Rest at the waystone" if i in Game.S.lit else "Wake the waystone", stone.bind(i), {"wild": 1, "node": g, "mark": false, "stone": i})
+		stone_glow[i] = b
+	for i in CHESTS.size():
+		chest(i)
+	for i in CANDLES.size():
+		candle(i)
+func near_stone(i: int) -> String:
+	var s: Array = Game.data.shrines[i]
+	var b := ""
+	var d := 1e9
+	for q in sites:
+		var e := Vector2(q.p.x - s[0], q.p.z - s[1]).length()
+		if e < d:
+			d = e
+			b = q.n
+	return "Hearthcross" if i == 0 else "Lantern Hollow" if i == 1 else b
+func stone(p: Dictionary, i: int):
+	if i in Game.S.lit:
+		Game.ui.stone = i
+		Game.ui.screen("stone")
+		return
+	Game.S.lit.append(i)
+	p.label = "Rest at the waystone"
+	stone_glow[i].material_override = Boss.glow("#ff9a4a", 4)
+	Game.fx.play("ember")
+	Game.fx.burst(p.pos + Vector3.UP * .9, 40, "#ffae5a", 3, 2, .12, 1.2, -1)
+	Game.ui.toast(near_stone(i), "The waystone is awake. You can travel here from any other.", 4)
+	Game.I.add_xp(20)
+	Deeds.check()
+	Game.I.save()
+func travel(i: int):
+	var s: Array = Game.data.shrines[i]
+	Game.I.go_to(Vector3(s[0] + sin(s[2]) * 2.2, 0, s[1] + cos(s[2]) * 2.2), s[2] + PI)
+	Game.ui.toast(near_stone(i), "", 3)
+	Game.fx.play("ward")
+func chest(i: int):
+	var open_: bool = i in Game.S.chests or float(i) in Game.S.chests
+	var g := Node3D.new()
+	var w: Material = load("res://mat/wood.tres")
+	var ir: Material = load("res://mat/iron.tres")
+	g.add_child(Game.I.shape(Quests.bx(.95, .42, .58), w, Vector3(0, .25, 0)))
+	for x in [-.36, .36]:
+		g.add_child(Game.I.shape(Quests.bx(.07, .46, .61), ir, Vector3(x, .25, 0)))
+	var lid := Node3D.new()
+	lid.position = Vector3(0, .46, -.28)
+	g.add_child(lid)
+	var c := Quests.cyl(.29, .29, .95, 14)
+	var m: MeshInstance3D = Game.I.shape(c, w, Vector3(0, .0, .28))
+	m.rotation.z = PI / 2
+	m.scale = Vector3(.62, 1, 1)
+	lid.add_child(m)
+	lid.add_child(Game.I.shape(Quests.bx(.12, .16, .05), ir, Vector3(0, -.02, .58)))
+	if open_:
+		lid.rotation.x = -1.5
+	var p := Game.I.prop(CHESTS[i][0], CHESTS[i][1], null if open_ else "Open the chest", Callable(), {"wild": 1, "node": g, "mark": false})
+	g.rotation.y = i * 1.7
+	p.use = func(_p):
+		p.label = null
+		Game.S.chests.append(i)
+		var tw := create_tween()
+		tw.tween_property(lid, "rotation:x", -1.5, .5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		Game.fx.play("pick")
+		Game.fx.burst(p.pos + Vector3.UP * .5, 26, "#ffd27a", 2.4, 2, .08, 1, 1)
+		var far: bool = CHESTS[i][1] < -70
+		var gold := roundi((randi_range(40, 90) if far else randi_range(18, 45)) * Game.boon("gold"))
+		Game.S.gold += gold
+		var more := ""
+		if i % 5 == 0:
+			more = Loot.give("c:" + ["coin", "root", "thimble", "glass", "tooth", "eye"][(i / 5) % 6])
+		elif i % 3 == 0:
+			more = Loot.give("o:1")
+		elif i % 2 == 0:
+			more = Loot.give("p:1")
+		Game.ui.say("%d gold%s" % [gold, ", " + more if more else ""], 3.5)
+		Deeds.check()
+		Game.I.save()
+func candle(i: int):
+	var on: bool = i in Game.S.candles or float(i) in Game.S.candles
+	var p: Dictionary = Game.I.quests.thing("candle", CANDLES[i], {}, on)
+	p.g.add_child(Game.I.shape(Quests.bx(.6, .9, .18), load("res://mat/dstone.tres"), Vector3(0, .35, -.35)))
+	p.o.erase("made")
+	p.o.erase("sq")
+	p.o["wild"] = 1
+	if p.mk:
+		p.mk.visible = false
+	p.label = null if on else "Light the grave candle"
+	p.use = func(_p):
+		Game.S.candles.append(i)
+		Game.I.unprop(p)
+		candle(i)
+		Game.fx.play("ember")
+		Game.I.add_xp(15 + 2 * int(Game.S.level))
+		Game.ui.say(["Somebody carved ‘sorry’ here, very small.", "No name. Only a drawing of a horse.", "‘Here lies my best friend. He owes me a hat.’", "The stone is warm.", "‘She was seven. She was very loud.’", "Two names. One date.", "‘Do not be sad. I was ninety-four.’", "Fresh flowers. Nobody lives near here."][i % 8] + "  %d of %d." % [Game.S.candles.size(), CANDLES.size()], 5)
+		Deeds.check()
+		Game.I.save()
+func clear():
+	for k in camps:
+		for f in camps[k].f:
+			if is_instance_valid(f) and f.hp > 0:
+				f.gone()
+	camps = {}
+	bye()
+func bye():
+	if road.has("f") and is_instance_valid(road.f):
+		road.f.queue_free()
+	if road.has("p") and road.p in Game.I.props:
+		Game.I.unprop(road.p)
+	road = {}
+# --- every step ---
+func tick(dt: float):
+	var P := Game.P
+	var G := Game.I
+	for b in herd:
+		b.tick(dt)
+	if road.has("f"):
+		road.f.tick(dt)
+	t -= dt
+	flash_t += dt
+	for n in fires:
+		var l: OmniLight3D = n.get_meta("l")
+		l.light_energy = (1.5 + 1.6 * maxf(Game.life.n, Game.forest(n.position.z))) * (.88 + .12 * sin(flash_t * 9 + n.position.x))
+	if t > 0:
+		return
+	t = .5
+	var here := Vector2(P.position.x, P.position.z)
+	# a new place
+	for s in sites:
+		if not s.id in Game.S.found and here.distance_to(Vector2(s.p.x, s.p.z)) < s.r + 7:
+			Game.S.found.append(s.id)
+			G.add_xp(25 + 4 * int(Game.S.level))
+			Game.ui.toast(s.n, "You found a new place. %d of %d." % [Game.S.found.size(), sites.size()], 4.5)
+			Game.fx.play("gem")
+			Deeds.check()
+			G.save()
+			break
+	if G.boss or G.mini or not G.fight.is_empty() or Game.S.step < G.at("prologue_2"):
+		return
+	# camps wake up when you come near and are left alone when you go
+	for i in CAMPS.size():
+		var c: Array = CAMPS[i]
+		var d := here.distance_to(Vector2(c[0], c[1]))
+		if camps.has(i):
+			if d > 120:
+				for f in camps[i].f:
+					if is_instance_valid(f) and f.hp > 0:
+						f.gone()
+				if camps[i].beaten:
+					continue
+				camps.erase(i)
+			elif not camps[i].beaten and not camps[i].f.any(func(f): return is_instance_valid(f) and f.hp > 0):
+				camps[i].beaten = true
+				var g := roundi((12 + 5 * c[2]) * Game.boon("gold"))
+				Game.S.gold += g
+				Game.ui.say("The camp is quiet. You find %d gold." % g if c[3].has("raider") else "The path is safe again.", 3)
+				if randf() < .25:
+					Loot.give("p:1")
+		elif d < 66 and d > 24 and G.quests.live.values().filter(func(L): return L.foes.size() > 0).is_empty() and Game.S.step >= G.at("prologue_3"):
+			camps[i] = {"f": [], "beaten": false}
+			for q in c[3].size():
+				var f := G.spawn(c[3][q], c[0] + sin(q * 2.2) * 3., c[1] + cos(q * 2.2) * 3., G.foe_level(c[2]))
+				G.push_out(f, .6)
+				f.home = f.position
+				camps[i].f.append(f)
+	# somebody on the road now and then
+	road_t -= .5
+	if road.has("f"):
+		if here.distance_to(Vector2(road.f.position.x, road.f.position.z)) > 90:
+			bye()
+			road_t = randf_range(70, 140)
+	elif road_t <= 0 and not Game.in_town(P.position) and Vector2(P.position.x, P.position.z + 112).length() > 40:
+		meet()
+func meet():
+	road_t = 20.
+	var P := Game.P
+	for k in 8:
+		var a := P.yaw + randf_range(-.8, .8)
+		var x := P.position.x + sin(a) * 34
+		var z := P.position.z + cos(a) * 34
+		if absf(x) > 320 or z > 200 or z < -455 or Game.wet(x, z) > .05 or absf(Game.H(x, z) - P.position.y) > 7:
+			continue
+		var w: Array = TALES.pick_random()
+		var f := Folk.new().setup(w[0], x, z, a + PI, {"job": "w_stand", "story": true})
+		f.soul = []
+		add_child(f)
+		Game.I.push_out(f, .7)
+		f.reset_physics_interpolation()
+		var p := Game.I.prop(f.position.x, f.position.z, "Talk to the " + w[1].to_lower() if w[3] != "coin" else "Talk to the gambler", Callable(), {"wild": 1, "y": 2.5, "c": "#8ad0ff"})
+		road = {"f": f, "p": p}
+		p.use = func(_p): chat(w, f, p)
+		return
+func chat(w: Array, f: Folk, p: Dictionary):
+	var S := Game.S
+	var U := Game.ui
+	var pay := func(g: int, x: int, t_: String):
+		S.gold += g
+		Game.I.add_xp(x)
+		U.say(t_, 4.5)
+		Game.fx.play("pick")
+	p.label = null
+	if p.mk:
+		p.mk.visible = false
+	match w[3]:
+		"sell":
+			U.scene(f, w[1], [[w[1], w[2]]], [["Buy two for 30 gold" if S.gold >= 30 else "I have no money", "Pleasure doing business. Don’t shake them." if S.gold >= 30 else "Ha! Nor have I."], ["No, thank you.", "Your loss. Probably."]], func(k): if k == 0 and S.gold >= 30: S.gold -= 30; Loot.give("p:2"); U.say("Two health potions.", 3))
+		"help":
+			U.scene(f, w[1], [[w[1], w[2]]], [], func(_k):
+				for i in 3:
+					var a := Game.P.yaw + PI + (i - 1) * .5
+					Game.I.spawn("wolf" if Game.P.position.z > -60 else "revenant", Game.P.position.x + sin(a) * 15, Game.P.position.z + cos(a) * 15, Game.I.foe_level(5 if Game.P.position.z > -60 else 10), true)
+				p.label = "Talk to the traveller"
+				p.use = func(_q): if Game.I.foes().any(func(x): return x.awake and x.hp > 0): U.say("“They’re still here!”", 2) else: p.label = null; pay.call(35 + 6 * int(S.level), 60 + 8 * int(S.level), "“I’d nothing to steal, you know. I just didn’t want to be alone when it happened.” She gives you what she has."))
+		"lift":
+			U.scene(f, w[1], [[w[1], w[2]]], [["Lift the cart.", "Up she goes! You’re stronger than my son, and he’s a horse. Well. He behaves like one."]], func(_k): pay.call(15 + 2 * int(S.level), 30 + 5 * int(S.level), "He gives you a few coins and half a pie."))
+		"talk":
+			U.scene(f, w[1], [[w[1], w[2]]], [["I’ll look for him.", "That’s four thousand and one people looking. It’s getting to be quite a crowd."], ["What’s his name?", "Arlo. …Thank you. Nobody ever asks his name."]], func(_k): pay.call(0, 50 + 6 * int(S.level), "She walks on. The lantern gets smaller for a long time."))
+		"coin":
+			U.scene(f, w[1], [[w[1], w[2]]], [["Heads." if S.gold >= 30 else "I have no money.", "Up it goes…" if S.gold >= 30 else "Then you’re already ahead of me."], ["I don’t gamble.", "Wise. Terribly dull, but wise."]], func(k):
+				if k == 0 and S.gold >= 30:
+					if randf() < .5: pay.call(30, 5, "Heads! He looks at the coin as if it has betrayed him.")
+					else: pay.call(-30, 5, "Tails. “Fairly fair,” he says."))

@@ -1,0 +1,30 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://mat/land.gdshader" id="1_in72c"]
+[ext_resource type="Texture2D" path="res://tex/grass_ah.png" id="2_2xcwc"]
+[ext_resource type="Texture2D" path="res://tex/forest_ah.png" id="3_rh5ub"]
+[ext_resource type="Texture2D" path="res://tex/rock_ah.png" id="4_aad2n"]
+[ext_resource type="Texture2D" path="res://tex/cobble_ah.png" id="5_jbvc6"]
+[ext_resource type="Texture2D" path="res://tex/dirt_ah.png" id="6_ipp53"]
+[ext_resource type="Texture2D" path="res://tex/grass_nr.png" id="7_2g1kh"]
+[ext_resource type="Texture2D" path="res://tex/forest_nr.png" id="8_5b1gg"]
+[ext_resource type="Texture2D" path="res://tex/rock_nr.png" id="9_vbv5y"]
+[ext_resource type="Texture2D" path="res://tex/cobble_nr.png" id="10_5sxua"]
+[ext_resource type="Texture2D" path="res://tex/dirt_nr.png" id="11_ulb5k"]
+[ext_resource type="Texture2D" path="res://tex/stain.png" id="12_yfdtx"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_in72c")
+shader_parameter/far_land = 1.0
+shader_parameter/a0 = ExtResource("2_2xcwc")
+shader_parameter/a1 = ExtResource("3_rh5ub")
+shader_parameter/a2 = ExtResource("4_aad2n")
+shader_parameter/a3 = ExtResource("5_jbvc6")
+shader_parameter/a4 = ExtResource("6_ipp53")
+shader_parameter/n0 = ExtResource("7_2g1kh")
+shader_parameter/n1 = ExtResource("8_5b1gg")
+shader_parameter/n2 = ExtResource("9_vbv5y")
+shader_parameter/n3 = ExtResource("10_5sxua")
+shader_parameter/n4 = ExtResource("11_ulb5k")
+shader_parameter/stain = ExtResource("12_yfdtx")

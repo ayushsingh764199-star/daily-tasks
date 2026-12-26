@@ -3,4 +3,5 @@
 [resource]
 vertex_color_use_as_albedo = true
 albedo_color = Color(0.28235295, 0.3764706, 0.18431373, 1)
-roughness = 0.85
+metallic_specular = 0.4
+roughness = 0.5

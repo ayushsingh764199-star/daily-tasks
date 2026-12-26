@@ -1,3 +1,5 @@
 Wall, roof, timber, bark, cloth, leather, steel, ground and rock pictures
 From Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), through github.com/Papyszoo/CC0-Public-Domain-Textures.
 Released under CC0 1.0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
+
+Plant, flower, bark and ground pictures from cgbookcase.com and ambientCG, by way of the CC0-Public-Domain-Textures collection. All CC0 1.0.

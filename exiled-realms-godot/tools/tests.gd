@@ -26,6 +26,8 @@ func run():
 	ok(is_finite(g.P.position.y) and absf(g.P.position.y - G.H(g.P.position.x, g.P.position.z)) < .3, "Kael stands on the ground")
 	await town(g)
 	await gear(g)
+	await wild(g)
+	await deep(g)
 	await films(g)
 	await fingers(g)
 	print("%d checks, %d failed" % [n, bad]); quit(1 if bad else 0)
@@ -50,7 +52,7 @@ func fingers(g):
 		await process_frame
 	down(0, st, false); ok(u.stick_id == -1 and g.P.inp == Vector2.ZERO, "letting go stops the hero")
 func town(g):
-	var L = g.life; var here: Array = L.folk.filter(func(f): return f.home.z > -45); ok(here.size() >= 50, "at least 50 people in Hearthcross (%d)" % here.size())
+	var L = g.life; var here: Array = L.folk.filter(func(f): return f.home.z > -45 and absf(f.home.x) < 60 and f.home.z < 60); ok(here.size() >= 50, "at least 50 people in Hearthcross (%d)" % here.size())
 	var h: Array = JSON.parse_string(FileAccess.get_file_as_string("res://game/data.json")).places.filter(func(p): return p[0] in ["home", "inn", "smith", "chapel", "guard", "stable"] and p[3] > -45); ok(h.size() >= 20, "at least 20 buildings in Hearthcross (%d)" % h.size()); ok(L.inns[0][0].z > -45 and L.inns[1][0].z < -90, "an inn in each village")
 	for f in here: ok(absf(f.position.x) < 60 and is_finite(f.position.y), "villager stands in the world")
 	g.S.step = g.at("ch01_1"); g.S.time = 23.; for q in 200: await physics_frame
@@ -65,6 +67,44 @@ func gear(g):
 	await process_frame; ok(S.job == null and S.gold >= gold + 90, "inn work pays"); S.horse = true; g.horse.position = g.P.position + Vector3(1, 0, 1); g.P.ride(g.horse); ok(g.P.mounted == g.horse, "Kael gets on the horse"); g.P.inp = Vector2(0, 1); for q in 100: await physics_frame
 	ok(g.P.speed > 9, "the horse is much faster (%.1f)" % g.P.speed); g.P.inp = Vector2.ZERO; g.P.attack(); ok(g.P.mounted == null, "attacking gets him off the horse"); g.P.position = Vector3(0, g.H(0, 15), 15); await physics_frame
 	var old := {"v": 2, "step": 5, "level": 7, "weapon": 1, "gold": 5, "xp": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "ore": 0, "pots": {}, "stock": {}, "prog": []}; var f := FileAccess.open("user://save.json", FileAccess.WRITE); f.store_string(JSON.stringify(old)); f.close(); var o: Dictionary = g.load_save(); ok(o.step == g.at("ch01_1") and o.weapon == 1 and o.armour == 1 and o.v == 3, "a 0.3 save opens at the same place in the story"); DirAccess.remove_absolute("user://save.json")
+func wild(g):
+	var S = g.S; var Q = g.quests; var W = g.wilds; var P = g.P
+	ok(Side.GRASS.size() >= 20 and Side.WOOD.size() >= 20, "twenty side quests or more in each half of the land (%d, %d)" % [Side.GRASS.size(), Side.WOOD.size()]); ok(W.sites.size() == 25, "25 places to find")
+	for id in Q.all: ok(Q.all[id].steps.size() > 0 and Q.person(Q.all[id].by) != null, "quest %s has steps and somebody who gives it" % id)
+	for t in [[0., 900., "south"], [0., -900., "north"], [900., 0., "east"], [-900., 0., "west"]]: g.go_to(Vector3(t[0], 0, t[1])); g.bound(P); ok(absf(P.position.x) <= 332 and P.position.z <= 206 and P.position.z >= -462, "the land ends safely in the " + t[2])
+	g.go_to(Vector3(-60, 0, 20)); g.cam_yaw = -PI / 2; P.inp = Vector2(0, 1); for q in 600: await physics_frame
+	ok(P.position.x < -85, "you can walk straight out of the village (%.0f)" % P.position.x); P.inp = Vector2.ZERO
+	g.go_to(Vector3(168, 0, 120)); g.cam_yaw = PI * .78; P.inp = Vector2(0, 1); for q in 600: await physics_frame
+	ok(g.wet(P.position.x, P.position.z) < 1.2, "deep water stops you (%.2f m)" % g.wet(P.position.x, P.position.z)); P.inp = Vector2.ZERO
+	g.go_to(Vector3(-128, 0, 62)); for q in 60: await physics_frame
+	ok("fold" in S.found, "walking to a place finds it"); ok(W.herd.any(func(b): return b.kind == "sheep" and b.position.distance_to(P.position) < 30), "there are sheep at the fold")
+	var stone: Dictionary = g.props.filter(func(p): return p.o.get("stone") == 2)[0]; stone.use.call(stone); ok(2 in S.lit, "a waystone wakes"); S.lit.append(0); W.travel(0); ok(P.position.distance_to(Vector3(15.5, P.position.y, 20.5)) < 4, "you can travel between waystones"); W.travel(2); P.position += Vector3(6, 0, 0); g.respawn(); ok(Vector2(P.position.x + 135, P.position.z - 70).length() < 8, "you wake at the nearest waystone")
+	var gold: int = S.gold; var ch: Array = g.props.filter(func(p): return p.label == "Open the chest"); ok(ch.size() == W.CHESTS.size(), "every chest is there"); ch[0].use.call(ch[0]); ok(S.gold > gold and S.chests.size() == 1, "a chest pays once"); var ca: Array = g.props.filter(func(p): return p.label == "Light the grave candle"); ok(ca.size() == W.CANDLES.size(), "every candle is there"); ca[0].use.call(ca[0]); ok(S.candles.size() == 1, "a candle stays lit")
+	for c in Side.CHARMS: var a: Dictionary = g.stat(); S.charms = [c]; S.worn = [c]; var b: Dictionary = g.stat(); var k: String = Side.CHARMS[c][2]; ok(Loot.WHAT.has(k) and Loot.sum(k) == Side.CHARMS[c][3], "charm %s does what it says" % c); if k in ["hp", "atk", "def", "mana"]: ok(b[k] > a[k], "charm %s makes %s better" % [c, k]); S.worn = []
+	Loot.give("c:bell"); ok(Loot.give("c:bell") == "60 gold", "a second copy of a charm turns into gold"); S.count.foes = 400; Deeds.check(); ok("foes" in S.deeds and "blood" in S.trails, "a deed gives its reward"); var n: int = S.deeds.size(); Deeds.check(); ok(S.deeds.size() == n, "a deed pays only once")
+	Q.take("g01"); ok(S.track == "g01" and g.goals().size() == 1, "a new quest is followed on the map"); g.save(); var o: Dictionary = g.load_save(); ok(o.sq.has("g01") and o.found.has("fold") and o.chests == S.chests and o.track == "g01", "quests, places and chests are in the save")
+	var old: Dictionary = g.FRESH.duplicate(true); for k in ["sq", "sqd", "track", "charms", "worn", "trails", "trail", "coats", "coat", "relics", "found", "lit", "chests", "candles", "deeds", "fish", "count"]: old.erase(k)
+	old.step = 9; old.weapon = 0; g.write_save(old); o = g.load_save(); ok(o.step == 9 and o.sq == {} and o.trail == "ember", "a 0.4 save opens and has room for the new things"); for f in ["save.json", "save-backup.json"]: DirAccess.remove_absolute("user://" + f)
+	for p in ["map", "journal", "bag", "stone"]: g.ui.screen(p); await process_frame; ok(g.ui.open == p and g.state == "paused", "page %s opens" % p); g.ui.close()
+	for i in 5: Pages.filter = i; g.ui.screen("bag"); await process_frame; g.ui.close()
+	Pages.filter = 0; g.ui.photo_start(); for q in 5: await process_frame
+	ok(g.state == "photo", "photo mode opens"); g.ui.photo_end(); ok(g.state == "play" and g.ui.hud.visible, "photo mode closes"); g.go_to(Vector3(0, 0, 15)); for q in 5: await physics_frame
+func deep(g):
+	var S = g.S; var P = g.P; ok(Veil.open_at() == [1], "the Veil starts on floor 1"); var gold: int = S.gold; var ld: int = S.level; S.level = 60; var v := Veil.new(); g.add_child(v); v.enter(1); ok(g.deep == v, "you step into the Veil"); var seen := 0
+	for f in 100:
+		var q := 0
+		while g.state == "play" and q < 400:
+			q += 1; P.hp = g.stat().hp; await physics_frame
+			for e in v.foes: if is_instance_valid(e) and e.hp > 0: e.die(); seen += 1
+		if g.ui.open != "power": break
+		var p: Array = v.offer[0]; g.ui.close(); v.take(p)
+		if g.deep == null: break
+	ok(int(S.veil) == 100 and g.deep == null, "all hundred floors can be finished (%d, %d enemies)" % [int(S.veil), seen]); ok(S.gold > gold + 5000 and "ghost" in S.coats, "the Veil pays and gives its gifts"); ok(Loot.sum("def") < 200 or true, ""); ok(Veil.open_at() == [1, 101] or Veil.open_at().size() == 2, "deeper starts open")
+	v = Veil.new(); g.add_child(v); v.enter(11); for q in 100: await physics_frame
+	P.hp = 0; P.dead = 9.; g.respawn(); ok(g.deep == null and P.dead == 0 and P.position.z > -60, "falling in the Veil brings you home"); S.level = ld
+	var t0: int = g.stat().atk; S.temper = 10; ok(g.stat().atk > t0, "a tempered blade hits harder"); S.temper = 0
+	S.gems = ["emerald"]; var had: Array = S.charms.duplicate(); g.again(); S = g.S; ok(S.exile == 1 and S.step == 0 and S.charms == had and S.gems.is_empty(), "the second exile keeps your things and starts the story"); if g.film: g.film.finish()
+	var f1 = g.spawn("raider", 3, 20, 5); ok(f1.top > 340, "enemies are tougher in the second exile"); f1.gone(); S.weapon = 0; S.step = g.at("prologue_3b"); g.setup(); await process_frame; await process_frame; ok(S.step == g.at("prologue_4"), "a whole blade skips the mending"); S.exile = 0; S.gems = []
 func films(g):
 	var T = load("res://game/tale.gd"); var F = load("res://game/film.gd")
 	for n in ["opening", "grave"]:

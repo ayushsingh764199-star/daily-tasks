@@ -1,27 +1,30 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://mat/land.gdshader" id="1_r8yny"]
-[ext_resource type="Texture2D" path="res://tex/grass_ah.png" id="2_xnmsn"]
-[ext_resource type="Texture2D" path="res://tex/forest_ah.png" id="3_m3nko"]
-[ext_resource type="Texture2D" path="res://tex/rock_ah.png" id="4_fp36j"]
-[ext_resource type="Texture2D" path="res://tex/cobble_ah.png" id="5_jgntl"]
-[ext_resource type="Texture2D" path="res://tex/dirt_ah.png" id="6_5wdhx"]
-[ext_resource type="Texture2D" path="res://tex/grass_nr.png" id="7_irkgv"]
-[ext_resource type="Texture2D" path="res://tex/forest_nr.png" id="8_biai6"]
-[ext_resource type="Texture2D" path="res://tex/rock_nr.png" id="9_jdx0i"]
-[ext_resource type="Texture2D" path="res://tex/cobble_nr.png" id="10_4girl"]
-[ext_resource type="Texture2D" path="res://tex/dirt_nr.png" id="11_p78kw"]
+[ext_resource type="Shader" path="res://mat/land.gdshader" id="1_xnmsn"]
+[ext_resource type="Texture2D" path="res://tex/grass_ah.png" id="2_m3nko"]
+[ext_resource type="Texture2D" path="res://tex/forest_ah.png" id="3_fp36j"]
+[ext_resource type="Texture2D" path="res://tex/rock_ah.png" id="4_jgntl"]
+[ext_resource type="Texture2D" path="res://tex/cobble_ah.png" id="5_5wdhx"]
+[ext_resource type="Texture2D" path="res://tex/dirt_ah.png" id="6_irkgv"]
+[ext_resource type="Texture2D" path="res://tex/grass_nr.png" id="7_biai6"]
+[ext_resource type="Texture2D" path="res://tex/forest_nr.png" id="8_jdx0i"]
+[ext_resource type="Texture2D" path="res://tex/rock_nr.png" id="9_4girl"]
+[ext_resource type="Texture2D" path="res://tex/cobble_nr.png" id="10_p78kw"]
+[ext_resource type="Texture2D" path="res://tex/dirt_nr.png" id="11_hgb5a"]
+[ext_resource type="Texture2D" path="res://tex/stain.png" id="12_cttjt"]
 
 [resource]
 render_priority = 0
-shader = ExtResource("1_r8yny")
-shader_parameter/a0 = ExtResource("2_xnmsn")
-shader_parameter/a1 = ExtResource("3_m3nko")
-shader_parameter/a2 = ExtResource("4_fp36j")
-shader_parameter/a3 = ExtResource("5_jgntl")
-shader_parameter/a4 = ExtResource("6_5wdhx")
-shader_parameter/n0 = ExtResource("7_irkgv")
-shader_parameter/n1 = ExtResource("8_biai6")
-shader_parameter/n2 = ExtResource("9_jdx0i")
-shader_parameter/n3 = ExtResource("10_4girl")
-shader_parameter/n4 = ExtResource("11_p78kw")
+shader = ExtResource("1_xnmsn")
+shader_parameter/far_land = 0.0
+shader_parameter/a0 = ExtResource("2_m3nko")
+shader_parameter/a1 = ExtResource("3_fp36j")
+shader_parameter/a2 = ExtResource("4_jgntl")
+shader_parameter/a3 = ExtResource("5_5wdhx")
+shader_parameter/a4 = ExtResource("6_irkgv")
+shader_parameter/n0 = ExtResource("7_biai6")
+shader_parameter/n1 = ExtResource("8_jdx0i")
+shader_parameter/n2 = ExtResource("9_4girl")
+shader_parameter/n3 = ExtResource("10_p78kw")
+shader_parameter/n4 = ExtResource("11_hgb5a")
+shader_parameter/stain = ExtResource("12_cttjt")

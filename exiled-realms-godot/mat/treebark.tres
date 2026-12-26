@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://mat/tree.gdshader" id="1_qijkq"]
+[ext_resource type="Texture2D" path="res://tex/bark_a.png" id="2_gibtc"]
+[ext_resource type="Texture2D" path="res://tex/bark_n.png" id="3_j5naf"]
+[ext_resource type="Texture2D" path="res://tex/bark_orm.png" id="4_k7fnv"]
+[ext_resource type="Texture2D" path="res://tex/stain.png" id="5_1kq4g"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_qijkq")
+shader_parameter/albedo = ExtResource("2_gibtc")
+shader_parameter/bump = ExtResource("3_j5naf")
+shader_parameter/orm = ExtResource("4_k7fnv")
+shader_parameter/stain = ExtResource("5_1kq4g")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/grime = 0.55
+shader_parameter/moss = 0.5
+shader_parameter/deep = 1.2

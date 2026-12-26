@@ -1,3 +1,7 @@
 .godot/
 *.apk
 android/
+world/land/
+world/shader/
+world/land_assets.tres
+world/land_material.tres

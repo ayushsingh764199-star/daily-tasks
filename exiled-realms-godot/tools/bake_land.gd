@@ -1,63 +1,44 @@
 extends SceneTree
-# Turns the Terrain3D land into plain meshes, so the phone never has to run the add-on. godot --headless -s tools/bake_land.gd
-const N := 512; const O := Vector2(-256, -384)
-var hh := PackedFloat32Array(); var ww: Array[Color] = []; var tt: Array[Color] = []
-func h(i: int, j: int) -> float: return hh[clampi(j, 0, N - 1) * N + clampi(i, 0, N - 1)]
+## Turns the Terrain3D land into three pictures (height, ground layers, tint and water depth), the plant list and the map, which game/land.gd draws from.
+const N := 768
 func _initialize():
-	hh.resize(N * N); ww.resize(N * N); tt.resize(N * N); var root := Node3D.new(); root.name = "Land"; var cells := {}
+	var hh := PackedFloat32Array(); hh.resize(N * N); var ww := PackedByteArray(); ww.resize(N * N * 4); var tt := PackedByteArray(); tt.resize(N * N * 4); var got := 0
 	for f in DirAccess.get_files_at("res://world/land"):
 		if not f.ends_with(".res"): continue
-		var r = load("res://world/land/" + f); var at := Vector2i(r.location) * 256
+		var r = load("res://world/land/" + f); var at := Vector2i(r.location) * 256; var hd: PackedFloat32Array = r.height_map.get_data().to_float32_array(); var cd: PackedInt32Array = r.control_map.get_data().to_int32_array(); var ci: Image = r.color_map; ci.convert(Image.FORMAT_RGBA8); if ci.has_mipmaps(): ci.clear_mipmaps()
+		var td := ci.get_data()
 		for y in 256:
 			for x in 256:
-				var i := at.x + x + 256; var j := at.y + y + 384
+				var i := at.x + x + 384; var j := at.y + y + 512
 				if i < 0 or j < 0 or i >= N or j >= N: continue
-				var k := j * N + i; hh[k] = r.height_map.get_pixel(x, y).r
-				var c: int = Terrain3DUtil.as_uint(r.control_map.get_pixel(x, y).r); var v := [0., 0., 0., 0., 0.]; var bl := Terrain3DUtil.get_blend(c) / 255.; v[Terrain3DUtil.get_base(c)] += 1. - bl; v[Terrain3DUtil.get_overlay(c)] += bl
-				ww[k] = Color(v[1], v[2], v[3], v[4]); tt[k] = r.color_map.get_pixel(x, y)
-		if r.instances.has(0):
-			for cell in r.instances[0]:
-				var t = r.instances[0][cell]
-				for q in t[0].size():
-					var xf: Transform3D = t[0][q]; xf.origin += Vector3(at.x, 0, at.y); var key := Vector2i((Vector2(xf.origin.x, xf.origin.z) / 16.).floor()); if not cells.has(key): cells[key] = [[], []]
-					cells[key][0].append(xf); cells[key][1].append(t[1][q])
-	var img := Image.create_from_data(N, N, false, Image.FORMAT_RF, hh.to_byte_array()); ResourceSaver.save(img, "res://world/heights.res", ResourceSaver.FLAG_COMPRESS)
-	var m := ShaderMaterial.new(); m.shader = load("res://mat/land.gdshader"); var i := 0
-	for t in ["grass", "forest", "rock", "cobble", "dirt"]: m.set_shader_parameter("a%d" % i, load("res://tex/%s_ah.png" % t)); m.set_shader_parameter("n%d" % i, load("res://tex/%s_nr.png" % t)); i += 1
-	ResourceSaver.save(m, "res://mat/land.tres"); m = load("res://mat/land.tres")
-	var ground := Node3D.new(); ground.name = "Ground"; root.add_child(ground); ground.owner = root; var tris := 0
-	for ty in N / 32:
-		for tx in N / 32:
-			for l in 3:
-				var mi := MeshInstance3D.new(); mi.name = "g%d_%d_%d" % [tx, ty, l]; mi.mesh = tile(tx * 32, ty * 32, 1 << (l if l < 2 else 3)); mi.material_override = m; mi.position = Vector3(O.x + tx * 32, 0, O.y + ty * 32); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				mi.visibility_range_begin = [0., 62., 150.][l]; mi.visibility_range_end = [62., 150., 0.][l]; ground.add_child(mi); mi.owner = root
-	var body := StaticBody3D.new(); body.name = "Solid"; body.collision_layer = 1; body.collision_mask = 0; var cs := CollisionShape3D.new(); var hs := HeightMapShape3D.new(); hs.map_width = N; hs.map_depth = N; hs.map_data = hh; cs.shape = hs; body.position = Vector3(O.x + 255.5, 0, O.y + 255.5); root.add_child(body); body.owner = root; body.add_child(cs); cs.owner = root
-	var grass := Node3D.new(); grass.name = "Grass"; root.add_child(grass); grass.owner = root; var cl = load("res://world/clump.scn").instantiate(); var total := 0
-	for key in cells:
-		var c := Vector3(key.x * 16 + 8, 0, key.y * 16 + 8); var a: Array = cells[key][0]; total += a.size(); c.y = a[0].origin.y
-		var mm0: MultiMesh
-		for l in 3:
-			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = cl.get_child(l).mesh; mm.instance_count = a.size()
-			for q in a.size(): var xf: Transform3D = a[q]; xf.origin -= c; mm.set_instance_transform(q, xf); mm.set_instance_color(q, cells[key][1][q])
-			var mi := MultiMeshInstance3D.new(); mi.name = "c%d_%d_%d" % [key.x, key.y, l]; mi.multimesh = mm; mi.position = c; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.set_meta("l", l); grass.add_child(mi); mi.owner = root
-	var ps := PackedScene.new(); ps.pack(root); print("saved ", ResourceSaver.save(ps, "res://world/land.scn", ResourceSaver.FLAG_COMPRESS), " grass ", total, " cells ", cells.size()); quit()
-func tile(ax: int, ay: int, s: int) -> ArrayMesh:
-	var n := 32 / s + 1; var V := PackedVector3Array(); var NN := PackedVector3Array(); var C := PackedColorArray(); var W := PackedByteArray(); var I := PackedInt32Array()
-	var put := func(x: int, y: int, dn: float):
-		var i := ax + x * s; var j := ay + y * s; var k := clampi(j, 0, N - 1) * N + clampi(i, 0, N - 1); V.append(Vector3(x * s, h(i, j) - dn, y * s)); NN.append(Vector3(h(i - 1, j) - h(i + 1, j), 2, h(i, j - 1) - h(i, j + 1)).normalized()); C.append(tt[k]); var c := ww[k]; W.append_array([int(c.r * 255), int(c.g * 255), int(c.b * 255), int(c.a * 255)])
-	for y in n:
-		for x in n: put.call(x, y, 0.)
-	for y in n - 1:
-		for x in n - 1: var a := y * n + x; I.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
-	for e in 4: # short walls under the edges hide the seams between detail levels
-		for q in n:
-			var x: int = [q, n - 1, n - 1 - q, 0][e]; var y: int = [0, q, n - 1, n - 1 - q][e]; put.call(x, y, 0.); put.call(x, y, 1.2)
-			if q: var b := V.size() - 4; I.append_array([b, b + 1, b + 2, b + 1, b + 3, b + 2])
-	var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = V; A[Mesh.ARRAY_NORMAL] = NN; A[Mesh.ARRAY_COLOR] = C; A[Mesh.ARRAY_CUSTOM1] = wide(W); A[Mesh.ARRAY_INDEX] = I
-	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT); return m
-
-## The byte format reads as nothing in the simple graphics mode on phones, so store floats in the second slot.
-func wide(b: PackedByteArray) -> PackedFloat32Array:
-	var o := PackedFloat32Array(); o.resize(b.size())
-	for i in b.size(): o[i] = b[i] / 255.
-	return o
+				var k := j * N + i; var q := y * 256 + x; var h := hd[q]; hh[k] = h; got += 1
+				var c := cd[q]; var bl := Terrain3DUtil.get_blend(c); var a := Terrain3DUtil.get_base(c); var o := Terrain3DUtil.get_overlay(c)
+				if a > 0: ww[k * 4 + a - 1] += 255 - bl
+				if o > 0: ww[k * 4 + o - 1] += bl
+				for e in 3: tt[k * 4 + e] = td[q * 4 + e]
+				tt[k * 4 + 3] = int(clampf((-.55 - h) / 1.6, 0, 1) * 255)
+	print("points ", got)
+	ResourceSaver.save(Image.create_from_data(N, N, false, Image.FORMAT_RF, hh.to_byte_array()), "res://world/heights.res", ResourceSaver.FLAG_COMPRESS)
+	ResourceSaver.save(Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, ww), "res://world/layers.res", ResourceSaver.FLAG_COMPRESS)
+	ResourceSaver.save(Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, tt), "res://world/tint.res", ResourceSaver.FLAG_COMPRESS)
+	for far in 2:
+		var m := ShaderMaterial.new(); m.shader = load("res://mat/land.gdshader"); var i := 0
+		for t in ["grass", "forest", "rock", "cobble", "dirt"]: m.set_shader_parameter("a%d" % i, load("res://tex/%s_ah.png" % t)); m.set_shader_parameter("n%d" % i, load("res://tex/%s_nr.png" % t)); i += 1
+		m.set_shader_parameter("stain", load("res://tex/stain.png")); m.set_shader_parameter("far_land", float(far)); ResourceSaver.save(m, "res://mat/%s.tres" % ["land", "land_far"][far])
+	var gm := ShaderMaterial.new(); gm.shader = load("res://mat/grass.gdshader"); gm.set_shader_parameter("sheet", load("res://tex/plants.png")); ResourceSaver.save(gm, "res://mat/grass.tres"); gm = load("res://mat/grass.tres")
+	for l in 3: var tm := cards(l); tm.surface_set_material(0, gm); ResourceSaver.save(tm, "res://world/tuft%d.res" % l)
+	var pl := Image.new(); var b := FileAccess.get_file_as_bytes("/home/claude/er_raw/plants.bin"); var w := 2048; b.resize(int(ceil(b.size() / 4. / w)) * w * 4); pl = Image.create_from_data(w, b.size() / 4 / w, false, Image.FORMAT_RGBA8, b); ResourceSaver.save(pl, "res://world/plants.res", ResourceSaver.FLAG_COMPRESS)
+	quit()
+## A tuft: crossed picture cards, plus real blades in the closest version.
+func cards(l: int) -> ArrayMesh:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var r := RandomNumberGenerator.new(); r.seed = 3
+	var put := func(p: Vector3, uv: Vector2, n: Vector3, fine: float): st.set_normal(n); st.set_uv(uv); st.set_uv2(Vector2(fine, 0)); st.set_color(Color.WHITE); st.add_vertex(p)
+	var cn: int = [3, 2, 2][l]; var hw: float = [.58, .70, 1.0][l]
+	for i in cn:
+		var a := i * PI / cn + .3; var x := Vector3(cos(a), 0, sin(a)) * hw; var f := Vector3(-sin(a), 0, cos(a)); var y: float = [1., 1., 1.12][l]; var o := f * (.10 if l == 0 else 0.) * (i - 1)
+		for t in [[-1, 0], [1, 0], [-1, 1], [1, 0], [1, 1], [-1, 1]]: put.call(o + x * t[0] + Vector3(0, y * t[1], 0) + f * .10 * t[1], Vector2(t[0] * .5 + .5, 1. - t[1]), (Vector3.UP + f * .4).normalized(), 0.)
+	if l == 0:
+		for i in 7:
+			var a := r.randf() * TAU; var d := sqrt(r.randf()) * .52; var c := Vector3(cos(a) * d, 0, sin(a) * d); var y := r.randf() * TAU; var x := Vector3(cos(y), 0, sin(y)); var f := Vector3(-x.z, 0, x.x) * r.randf_range(.08, .34); var h := r.randf_range(.30, .72); var w := r.randf_range(.010, .017)
+			for t in [[c - x * w, 0.], [c + x * w, 0.], [c + f * .35 + Vector3(0, h * .55, 0) - x * w * .7, .55], [c + x * w, 0.], [c + f * .35 + Vector3(0, h * .55, 0) + x * w * .7, .55], [c + f * .35 + Vector3(0, h * .55, 0) - x * w * .7, .55], [c + f * .35 + Vector3(0, h * .55, 0) - x * w * .7, .55], [c + f * .35 + Vector3(0, h * .55, 0) + x * w * .7, .55], [c + f + Vector3(0, h, 0), 1.]]: put.call(t[0], Vector2(.5, 1. - t[1]), (Vector3.UP + f).normalized(), 1.)
+	st.index(); return st.commit()

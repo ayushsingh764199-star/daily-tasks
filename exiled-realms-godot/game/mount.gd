@@ -12,14 +12,21 @@ var g := 0.
 func _ready():
 	a = Actor.new("horse")
 	add_child(a)
+func dress():
+	var c: Array = Side.COATS[Game.S.coat]
+	var t: Color = Color(c[1]) * (c[2] if c.size() > 2 else 1.)
+	t.a = 1
+	a.mat.set_shader_parameter("tint", t)
 func call_in():
 	var P := Game.P
 	Game.fx.play("whistle" if ResourceLoader.exists("res://audio/sfx/x_whistle.ogg") else "ui", 1.6)
 	if position.distance_to(P.position) > 26 or not visible:
 		for q in [PI, 2.6, -2.6, 2.1, -2.1, 1.5]:
 			var w: float = Game.I.cam_yaw + q
-			var x := clampf(P.position.x + sin(w) * 20, -56, 56)
-			var z := clampf(P.position.z + cos(w) * 20, -176, 46)
+			var x := clampf(P.position.x + sin(w) * 20, -330, 330)
+			var z := clampf(P.position.z + cos(w) * 20, -460, 204)
+			if Game.wet(x, z) > .5:
+				continue
 			position = Vector3(x, Game.H(x, z), z)
 			if Game.I.clear_way(position, P.position):
 				break

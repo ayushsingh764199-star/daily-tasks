@@ -1,0 +1,729 @@
+class_name Quests extends Node3D
+## Runs the side quests. Each step has a kind:
+## go: get to a place. find: pick up or use things in several places. use: one thing in one place. talk: a conversation.
+## kill: enemies who live somewhere. hold: defend a place against waves. lead: walk somebody home. chase: follow something.
+## race: ride through rings. order: touch things in the right order. fish: catch fish. Then "back" to whoever asked.
+var all := {}
+var givers := {}
+var live := {} # quests in progress: things standing in the world for the current step
+var marks := {}
+var mt := 0.
+var gold_m: StandardMaterial3D
+func _ready():
+	name = "Quests"
+	for l in [Side.GRASS, Side.WOOD]:
+		for q in l:
+			q = q.duplicate()
+			q.wood = l == Side.WOOD
+			all[q.id] = q
+			if not givers.has(q.by):
+				givers[q.by] = []
+			givers[q.by].append(q.id)
+func take_bounty(id: String):
+	var q := Bounty.make(id, maxi(2, Game.S.level))
+	all[id] = q
+	Game.S.sq[id] = {"i": 0, "got": [], "lv": q.lv}
+	Game.S.track = id
+	Game.ui.toast(q.t, step(id).t, 4)
+	Game.fx.play("gem")
+	start(id)
+	Game.I.save()
+# --- what is going on ---
+static func on(id: String) -> bool:
+	return Game.S.sq.has(id)
+static func fin(id: String) -> bool:
+	return id in Game.S.sqd
+func at(id: String) -> int:
+	return int(Game.S.sq[id].i)
+func step(id: String) -> Dictionary:
+	var q: Dictionary = all[id]
+	var i := at(id)
+	return q.steps[i] if i < q.steps.size() else {"k": "back", "t": "Go back to " + q.by}
+func can(id: String) -> bool:
+	var q: Dictionary = all[id]
+	var S := Game.S
+	if on(id) or fin(id) or S.step < Game.I.at("ch01_1" if q.wood else "prologue_2") or S.level < q.lv - 3:
+		return false
+	if q.get("need") == "horse" and not S.horse:
+		return false
+	for a in q.get("after", []):
+		if (a == "boss" and S.gems.is_empty()) or (a != "boss" and not fin(a)):
+			return false
+	return true
+## The quest this person would talk about now: ready to finish, part of a step, or a new one.
+func about(who: String) -> Array:
+	for id in Game.S.sq:
+		var q: Dictionary = all[id]
+		var s := step(id)
+		if s.k == "back" and q.by == who:
+			return ["back", id]
+	for id in Game.S.sq:
+		if step(id).get("npc") == who:
+			return ["step", id]
+	for id in givers.get(who, []):
+		if can(id):
+			return ["new", id]
+	for id in Game.S.sq:
+		if all[id].by == who:
+			return ["wait", id]
+	return []
+func person(n: String) -> Folk:
+	for f in Game.life.folk:
+		if f.soul.size() and f.soul[1] == n:
+			return f
+	return null
+func spot(n: String) -> Vector3:
+	var f := person(n)
+	return f.position if f and not f.inside else f.door if f else Vector3.ZERO
+# --- taking and finishing ---
+func take(id: String):
+	Game.S.sq[id] = {"i": 0, "got": []}
+	Game.S.track = id
+	var q: Dictionary = all[id]
+	Game.ui.toast(q.t, step(id).t, 4)
+	Game.fx.play("gem")
+	start(id)
+	Game.I.save()
+func next(id: String):
+	var s := step(id)
+	stop(id)
+	if s.has("then"):
+		Game.ui.say(s.then, 7)
+	Game.S.sq[id].i = at(id) + 1
+	Game.S.sq[id].got = []
+	Game.fx.play("pick")
+	if at(id) >= all[id].steps.size() and all[id].get("self"):
+		finish(id)
+		return
+	Game.ui.toast("", step(id).t, 3.4)
+	start(id)
+	Game.I.save()
+func finish(id: String):
+	var q: Dictionary = all[id]
+	stop(id)
+	var S := Game.S
+	S.sq.erase(id)
+	if q.get("bounty"):
+		S.bdone = S.bdone.filter(func(x): return x.begins_with("b%d_" % int(S.day)))
+		S.bdone.append(id)
+		Deeds.add("bounty")
+	else:
+		S.sqd.append(id)
+	S.gold += roundi(q.gold * Game.boon("gold"))
+	S.dia += 1 if q.wood or q.lv > 3 else 0
+	var line := "%d gold, %d experience" % [roundi(q.gold * Game.boon("gold")), q.xp]
+	if q.wood or q.lv > 3:
+		line += ", a blue diamond"
+	var it := Loot.give(q.get("item", ""))
+	if S.track == id:
+		S.track = "main"
+		for o in S.sq:
+			S.track = o
+	Game.I.add_xp(q.xp)
+	Game.ui.toast(q.t, "Finished. " + line + "." + (" You get: " + it if it else ""), 5.5)
+	Game.fx.play("level")
+	Game.fx.burst(Game.P.position + Vector3.UP, 40, "#ffd27a", 4, 1.4, .1, 1.1)
+	Deeds.check()
+	Game.I.save()
+# --- the world side of a step ---
+func start(id: String):
+	stop(id)
+	var s := step(id)
+	var L := {"props": [], "foes": [], "npc": [], "t": 0., "w": -1, "n": 0, "id": id}
+	live[id] = L
+	var got: Array = Game.S.sq[id].got
+	match s.k:
+		"find":
+			for i in s.at.size():
+				if i in got or float(i) in got:
+					if s.get("keep"):
+						thing(s.look, s.at[i], L, true)
+					continue
+				var p := thing(s.look, s.at[i], L)
+				p.label = s.act
+				p.use = func(_p): found(id, i)
+		"use":
+			var p := thing(s.get("look", "none"), s.at, L)
+			p.label = s.act
+			p.use = func(_p): used(id)
+		"order":
+			for i in s.at.size():
+				var p := thing("none", s.at[i], L)
+				p.label = s.act
+				p.use = func(_p): tune(id, i)
+		"fish":
+			var p := thing("rod", s.at, L)
+			p.label = "Fish"
+			p.use = func(_p): Game.ui.fish_start(func(_f): if on(id) and step(id).k == "fish": Game.S.sq[id].got.append(Game.S.sq[id].got.size()); if Game.S.sq[id].got.size() >= s.n: next(id))
+		"talk":
+			if s.has("who"):
+				var f: Folk = body(s.who, s.at, s.at[2], s.get("ghost", false), L)
+				var p := thing("none", [f.position.x, f.position.z], L)
+				p.label = "Talk to " + s.who[1]
+				p.use = func(_p): speak(id, f)
+		"lead":
+			var a: Vector3 = spot(all[id].by) if s.at is String else Vector3(s.at[0], 0, s.at[1])
+			var c := []
+			for k in ["who", "two"]:
+				if s.has(k):
+					c.append(body(s[k], [a.x + c.size() * 1.1, a.z + c.size() * .6], 0., false, L))
+			var p := thing("none", [a.x, a.z], L)
+			p.label = "Lead " + s.who[1]
+			p.use = func(q): Game.I.unprop(q); L.props.erase(q); L.go = true; Game.ui.say(s.get("say", "Lead the way."), 6); Game.fx.play("talk")
+		"race":
+			var p := thing("ring", s.at, L)
+			p.label = "Start the race"
+			p.use = func(q): Game.I.unprop(q); L.props.erase(q); ring(L, s, 0); L.t = s.sec; Game.fx.play("bell"); Game.ui.say("Go!", 2)
+		"chase":
+			var o := Node3D.new()
+			add_child(o)
+			var a: Array = s.get("at", s.pts[0])
+			o.position = Vector3(a[0], Game.H(a[0], a[1]) + 1.5, a[1])
+			o.reset_physics_interpolation()
+			if s.get("look") == "dove":
+				dove(o)
+			else:
+				o.add_child(Game.I.shape(ball(.16), Boss.glow("#ffd890" if s.get("look") == "light" else "#9ad8ff", 5), Vector3.ZERO))
+				var l := OmniLight3D.new()
+				l.light_color = Color("#ffd890" if s.get("look") == "light" else "#9ad8ff")
+				l.light_energy = 2.4
+				l.omni_range = 8
+				o.add_child(l)
+			L.o = o
+			L.n = 0
+func stop(id: String):
+	if not live.has(id):
+		return
+	var L: Dictionary = live[id]
+	for p in L.props:
+		if p in Game.I.props:
+			Game.I.unprop(p)
+	for f in L.foes:
+		if is_instance_valid(f) and f.hp > 0:
+			f.gone()
+	for f in L.npc:
+		if is_instance_valid(f):
+			f.queue_free()
+	if L.has("o"):
+		L.o.queue_free()
+	live.erase(id)
+	if Game.ui.clock_id == id:
+		Game.ui.clock(-1., "")
+func all_start():
+	for id in live.keys():
+		stop(id)
+	for id in Game.S.sq.keys():
+		if id.begins_with("b"):
+			all[id] = Bounty.make(id, Game.S.sq[id].get("lv", 2))
+	for id in Game.S.sq.keys():
+		if all.has(id):
+			start(id)
+	# what was made stays
+	for p in Game.I.props.duplicate():
+		if p.o.has("made"):
+			Game.I.unprop(p)
+	for id in all:
+		if all[id].get("bounty"):
+			continue
+		var n: int = all[id].steps.size() if fin(id) else at(id) if on(id) else 0
+		for i in n:
+			var s: Dictionary = all[id].steps[i]
+			if s.get("keep"):
+				for a in (s.at if s.at[0] is Array else [s.at]):
+					thing(s.get("look", "none"), a, {}, true)
+	var noll := person("Noll Harrow")
+	if noll:
+		noll.hide = on("w07") or fin("w07")
+func reset_fights(): # after a defeat
+	for id in live.keys():
+		if step(id).k in ["kill", "hold", "race", "lead"]:
+			start(id)
+func found(id: String, i: int):
+	var s := step(id)
+	var got: Array = Game.S.sq[id].got
+	got.append(i)
+	Game.fx.play("ember" if s.look in ["candle", "lamp"] else "pick")
+	var line: String = s.say[i] if s.has("say") else "%s %d of %d." % [s.item, got.size(), s.at.size()]
+	Game.ui.say(line, 5. if s.has("say") else 2.5)
+	Game.fx.burst(Vector3(s.at[i][0], Game.H(s.at[i][0], s.at[i][1]) + .8, s.at[i][1]), 12, "#ffd27a", 1.6, 1.4, .07, .8, -1)
+	if got.size() >= s.at.size():
+		if s.has("say"):
+			var t: String = s.get("then", "")
+			next(id)
+			Game.ui.say(line + ("\n" + t if t else ""), 6)
+		else:
+			next(id)
+	else:
+		start(id)
+		Game.I.save()
+func used(id: String):
+	var s := step(id)
+	if s.has("sound"):
+		Game.fx.play(s.sound)
+	Game.P.a.play("k_Interact", .15)
+	if s.get("keep"):
+		thing(s.get("look", "none"), s.at, {}, true)
+	if id == "w12":
+		Game.I.wilds.beacon()
+	next(id)
+func tune(id: String, i: int):
+	var s := step(id)
+	var got: Array = Game.S.sq[id].got
+	Game.fx.play("bell", [.6, 1.5, .85, 1.2][i])
+	if s.right[got.size()] == i:
+		got.append(i)
+		Game.ui.say(s.at[i][2], 3)
+		if got.size() == s.right.size():
+			next(id)
+	else:
+		got.clear()
+		Game.fx.play("bad")
+		Game.ui.say("%s That was wrong. Something is offended." % s.at[i][2], 4)
+		foes(live[id], s.foes, Game.P.position, s.lv, 9)
+func speak(id: String, f: Folk):
+	var s := step(id)
+	Game.ui.scene(f, s.get("npc", s.who[1] if s.has("who") else ""), s.lines, s.get("pick", []), func(k): Game.S.sq[id].pick = k; next(id))
+## --- making things ---
+func body(w: Array, p: Array, yw: float, ghost: bool, L: Dictionary):
+	if w[0] in ["dog", "sheep", "wolf"]:
+		var b := Beast.new().setup(w[0], Vector3(p[0], 0, p[1]), .78)
+		b.hold = true
+		add_child(b)
+		L.npc.append(b)
+		return b
+	var f := Folk.new().setup(w[0], p[0], p[1], yw, {"job": "w_stand", "story": true, "tint": Color(.62, .92, 1.35) if ghost else Color.WHITE, "s": .84 if w[1].begins_with("Elin") else .72 if w[1].begins_with("Wynn") else 1.})
+	f.soul = []
+	if ghost:
+		var l := OmniLight3D.new()
+		l.light_color = Color("#8ad0ff")
+		l.light_energy = 1.6
+		l.omni_range = 5
+		l.position.y = 1.4
+		f.add_child(l)
+	add_child(f)
+	L.npc.append(f)
+	return f
+func foes(L: Dictionary, kinds: Array, c: Vector3, lv: int, r: float, on_ := true, boss := []):
+	var n := kinds.size() + (1 if boss.size() else 0)
+	for i in n:
+		var a := i * TAU / n + .7
+		var x := c.x + sin(a) * r
+		var z := c.z + cos(a) * r
+		if Game.wet(x, z) > .6:
+			x = c.x + sin(a) * r * .5
+			z = c.z + cos(a) * r * .5
+		var big := i == kinds.size()
+		var k: String = kinds[i] if not big else "wolf" if boss[0].begins_with("wolf") else "revenant" if boss[0] == "revenant" else "raider"
+		var f := Foe.new().setup(k, x, z, Game.I.foe_level(lv + 2) if not big else maxi(lv, Game.S.level), on_)
+		if big:
+			f.grow(boss)
+		Game.I.add_child(f)
+		Game.I.push_out(f, .6)
+		f.home = f.position
+		f.job = "sq"
+		f.reset_physics_interpolation()
+		L.foes.append(f)
+static func ball(r_: float) -> SphereMesh:
+	var m := SphereMesh.new()
+	m.radius = r_
+	m.height = r_ * 2
+	m.radial_segments = 12
+	m.rings = 6
+	return m
+static func bx(a: float, b: float, c: float) -> BoxMesh:
+	var m := BoxMesh.new()
+	m.size = Vector3(a, b, c)
+	return m
+static func cyl(a: float, b: float, h: float, n := 10) -> CylinderMesh:
+	var m := CylinderMesh.new()
+	m.top_radius = a
+	m.bottom_radius = b
+	m.height = h
+	m.radial_segments = n
+	return m
+static func flat(c: String, rough := .9) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(c)
+	m.roughness = rough
+	return m
+## Small objects you find. Built from simple shapes and the same wood, stone and cloth as everything else.
+func thing(look: String, p: Array, L: Dictionary, made := false) -> Dictionary:
+	var g := Node3D.new()
+	var M := func(n: String) -> Material: return load("res://mat/%s.tres" % n)
+	var add := func(m: Mesh, mt_: Material, q := Vector3.ZERO, e := Vector3.ZERO):
+		var s: MeshInstance3D = Game.I.shape(m, mt_, q)
+		s.rotation = e
+		g.add_child(s)
+	var y := 1.2
+	match look:
+		"paw":
+			for q in [[0, 0, .13], [-.12, .16, .06], [0, .2, .06], [.12, .16, .06]]:
+				add.call(cyl(q[2], q[2], .02), flat("#2a1c12"), Vector3(q[0], .03, q[1]))
+		"wool":
+			for i in 5:
+				add.call(ball(.16), flat("#e6decb", 1.), Vector3(sin(i * 1.3) * .2, .14, cos(i * 1.3) * .2))
+		"carve", "rune":
+			add.call(bx(.5, .34, .04), M.call("wood" if look == "carve" else "dstone"), Vector3(0, .7 if look == "carve" else .4, 0), Vector3(-.5, 0, 0))
+			for i in 4:
+				add.call(bx(.05, .14, .02), Boss.glow("#ffb060" if look == "carve" else "#7dffd0", 2.2), Vector3(-.15 + i * .1, .72 if look == "carve" else .42, .035), Vector3(-.5, 0, (i % 3 - 1) * .5))
+		"hive":
+			for i in 5:
+				var r_: float = [.30, .34, .32, .25, .14][i]
+				add.call(cyl(r_ * .92, r_, .15, 16), M.call("thatch"), Vector3(0, .55 + i * .14, 0))
+			add.call(cyl(.05, .05, .02), flat("#120c08"), Vector3(0, .62, .335), Vector3(PI / 2, 0, 0))
+			add.call(bx(.8, .08, .8), M.call("wood"), Vector3(0, .44, 0))
+			for q in [[-.3, -.3], [.3, -.3], [-.3, .3], [.3, .3]]:
+				add.call(bx(.07, .42, .07), M.call("wood"), Vector3(q[0], .2, q[1]))
+			y = 1.7
+		"herb", "rose":
+			for i in 6:
+				var a := i * 1.05
+				add.call(cyl(.004, .012, .38, 5), flat("#3f6a30"), Vector3(sin(a) * .08, .18, cos(a) * .08), Vector3(cos(a) * .35, 0, -sin(a) * .35))
+				add.call(ball(.045 if look == "herb" else .06), Boss.glow("#d8ecff", 1.4) if look == "herb" else flat("#a81c2c"), Vector3(sin(a) * .15, .36, cos(a) * .15))
+		"sack":
+			add.call(ball(.3), M.call("cloth"), Vector3(0, .24, 0))
+			add.call(cyl(.13, .07, .16), M.call("cloth"), Vector3(0, .54, 0))
+		"barrel":
+			add.call(cyl(.24, .24, .62, 14), M.call("wood"), Vector3(0, .31, 0))
+			for q in [.12, .5]:
+				add.call(cyl(.25, .25, .04, 14), M.call("iron"), Vector3(0, q, 0))
+		"plank":
+			for i in 3:
+				add.call(bx(.24, .05, 1.7), M.call("wood"), Vector3(i * .1 - .1, .06 + i * .06, 0), Vector3(0, i * .3, 0))
+		"boat":
+			for q in [-1, 1]:
+				add.call(bx(.02, .12, .42), flat("#efe7d2"), Vector3(q * .08, .12, 0), Vector3(0, 0, -q * .5))
+			var pm := PrismMesh.new()
+			pm.size = Vector3(.2, .2, .02)
+			add.call(pm, flat("#f6f0de"), Vector3(0, .24, 0), Vector3(0, PI / 2, 0))
+			g.position.y = .0
+		"candle":
+			add.call(cyl(.05, .06, .34), M.call("wax"), Vector3(0, .17, 0))
+			if made:
+				add.call(ball(.05), M.call("flame"), Vector3(0, .42, 0))
+				glow_(g, "#ffb060", 1.6, 5, .5)
+		"lamp":
+			if made:
+				add.call(cyl(.15, .15, .34, 6), M.call("flame2"), Vector3(0, 1.24, 0))
+				glow_(g, "#ffb765", 1.6, 7, 1.5)
+			y = 2.4
+		"ribbon":
+			add.call(cyl(.015, .02, .8, 5), M.call("wood"), Vector3(0, .4, 0), Vector3(.1, 0, .1))
+			add.call(bx(.30, .07, .01), flat("#2f62b8"), Vector3(.12, .72, 0), Vector3(0, 0, -.4))
+			add.call(bx(.26, .07, .01), flat("#2f62b8"), Vector3(-.12, .70, 0), Vector3(0, 0, .5))
+		"pot":
+			add.call(cyl(.34, .22, .4, 16), M.call("iron"), Vector3(0, .35, 0))
+			add.call(cyl(.31, .31, .03, 16), flat("#6a4020"), Vector3(0, .54, 0))
+			add.call(cyl(.3, .34, .14), M.call("ember"), Vector3(0, .07, 0))
+		"swing":
+			for q in [-.45, .45]:
+				add.call(cyl(.10, .13, 3.2, 8), M.call("log"), Vector3(q * 3.2, 1.6, 0), Vector3(0, 0, q * .2))
+				if made:
+					add.call(cyl(.015, .015, 2.3, 5), M.call("cloth"), Vector3(q, 1.95, 0))
+			add.call(cyl(.08, .08, 3.2, 8), M.call("log"), Vector3(0, 3.1, 0), Vector3(0, 0, PI / 2))
+			if made:
+				add.call(bx(1.1, .06, .34), M.call("wood"), Vector3(0, .8, 0))
+			y = 2.2
+		"helm":
+			add.call(ball(.17), M.call("iron"), Vector3(0, .95, 0))
+			add.call(cyl(.23, .23, .02, 16), M.call("iron"), Vector3(0, .92, 0))
+			add.call(bx(.5, .8, .5), M.call("dstone"), Vector3(0, .4, 0))
+		"letter":
+			add.call(bx(.28, .02, .2), flat("#e8dcc0"), Vector3(0, .95, 0), Vector3(.5, .3, 0))
+			add.call(bx(.7, .85, .4), M.call("dstone"), Vector3(0, .42, -.1))
+		"crow":
+			add.call(cyl(.05, .06, 1.9), M.call("log"), Vector3(0, .95, 0))
+			add.call(bx(1.5, .3, .16), M.call("cloth"), Vector3(0, 1.45, 0))
+			add.call(bx(.55, .8, .3), M.call("red"), Vector3(0, 1.2, 0))
+			add.call(ball(.19), M.call("cloth"), Vector3(0, 1.85, 0))
+			add.call(cyl(.10, .32, .22, 12), M.call("thatch"), Vector3(0, 2.05, 0))
+			y = 2.7
+		"scarf":
+			add.call(bx(.7, .03, .2), M.call("red"), Vector3(0, .08, 0), Vector3(0, .5, .04))
+			add.call(cyl(.02, .02, .8, 6), M.call("wood"), Vector3(.2, .1, .2), Vector3(PI / 2, .8, 0))
+			add.call(bx(.05, .16, .22), M.call("iron"), Vector3(.5, .1, .45))
+		"toy":
+			add.call(ball(.09), M.call("wood"), Vector3(0, .5, 0))
+			add.call(bx(.16, .24, .10), flat("#8a3a2a"), Vector3(0, .32, 0))
+			for q in [-1, 1]:
+				add.call(bx(.05, .2, .05), M.call("wood"), Vector3(q * .05, .10, 0))
+				add.call(bx(.04, .2, .04), M.call("wood"), Vector3(q * .12, .34, 0), Vector3(0, 0, q * .5))
+		"cage":
+			for i in 9:
+				var a := i * TAU / 9
+				add.call(cyl(.03, .03, 1.9, 5), M.call("iron"), Vector3(sin(a) * .8, .95, cos(a) * .8))
+			add.call(cyl(.86, .86, .10, 14), M.call("wood"), Vector3(0, 1.95, 0))
+			var f := Actor.new(["f06", "f02", "f03"][absi(int(p[0])) % 3], Color.WHITE, false)
+			f.crowd()
+			g.add_child(f)
+			f.play("k_Sit_Floor_Idle", 0)
+			f.step(.4, 1)
+			y = 2.5
+		"shade":
+			var f := Actor.new(["f03", "f16", "f04", "f07"][absi(int(p[1])) / 6 % 4], Color(.55, .9, 1.4), false)
+			f.crowd()
+			f.scale = Vector3.ONE * (.62 if f.kind == "f16" else 1.)
+			g.add_child(f)
+			f.play("w_mourn", 0)
+			f.step(.6, 1)
+			glow_(g, "#8ad0ff", 1.4, 4, 1.2)
+			y = 2.3
+		"glow":
+			add.call(ball(.12), Boss.glow("#cfe8ff", 4), Vector3(0, .25, 0))
+			glow_(g, "#bfe0ff", 2.4, 8, .8)
+		"rod":
+			add.call(cyl(.012, .025, 2.6, 6), M.call("wood"), Vector3(0, 1.1, .5), Vector3(.7, 0, 0))
+			y = 1.8
+		"ring":
+			var t := TorusMesh.new()
+			t.inner_radius = 2.1
+			t.outer_radius = 2.35
+			t.rings = 30
+			t.ring_segments = 6
+			add.call(t, Boss.glow("#ffc45a", 2.6), Vector3(0, 2.2, 0), Vector3(PI / 2, 0, 0))
+			y = 2.2
+	var o := {"node": g, "y": y, "mark": not made and look != "ring", "c": "#8ad0ff"}
+	o["made" if made else "sq"] = 1
+	var d := Game.I.prop(p[0], p[1], null if made else "", Callable(), o)
+	if look == "boat":
+		g.position.y = maxf(g.position.y, -.56)
+	if L.has("props"):
+		L.props.append(d)
+	return d
+func glow_(g: Node3D, c: String, e: float, r_: float, y: float):
+	var l := OmniLight3D.new()
+	l.light_color = Color(c)
+	l.light_energy = e
+	l.omni_range = r_
+	l.position.y = y
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 34
+	l.distance_fade_length = 10
+	g.add_child(l)
+func dove(o: Node3D):
+	var w := flat("#f2efe6")
+	o.add_child(Game.I.shape(ball(.09), w, Vector3.ZERO))
+	o.add_child(Game.I.shape(ball(.055), w, Vector3(0, .07, .10)))
+	for q in [-1, 1]:
+		var s: MeshInstance3D = Game.I.shape(bx(.30, .015, .14), w, Vector3(q * .19, .03, 0))
+		s.set_meta("wing", q)
+		o.add_child(s)
+	o.add_child(Game.I.shape(bx(.04, .03, .02), flat("#2f62b8"), Vector3(0, -.08, .0)))
+func ring(L: Dictionary, s: Dictionary, i: int):
+	L.n = i
+	var a: Array = s.pts[i]
+	var p := thing("ring", a, L)
+	p.label = null
+	var b: Array = s.pts[mini(i + 1, s.pts.size() - 1)] if i < s.pts.size() - 1 else s.pts[i - 1]
+	p.g.rotation.y = atan2(b[0] - a[0], b[1] - a[1])
+	L.ring = p
+# --- every step ---
+func tick(dt: float):
+	var P := Game.P
+	mt -= dt
+	if mt <= 0:
+		mt = .6
+		signs()
+	for id in live.keys():
+		if not live.has(id):
+			continue
+		var L: Dictionary = live[id]
+		var s := step(id)
+		var here := Vector2(P.position.x, P.position.z)
+		match s.k:
+			"go":
+				if here.distance_to(Vector2(s.at[0], s.at[1])) < s.r:
+					if s.get("night") and Game.life.n < .5:
+						L.t -= dt
+						if L.t <= 0:
+							L.t = 20.
+							Game.ui.say("Too much daylight. Rest at a waystone or an inn until night.", 5)
+					else:
+						next(id)
+			"kill":
+				var d := here.distance_to(Vector2(s.at[0], s.at[1]))
+				if L.w < 0:
+					if d < 62 and P.dead <= 0:
+						L.w = 0
+						foes(L, s.foes, Vector3(s.at[0], 0, s.at[1]), s.lv, 3.5 + s.foes.size() * .7, false, s.get("boss", []))
+				elif d > 130:
+					start(id)
+				elif not L.foes.any(func(f): return is_instance_valid(f) and f.hp > 0):
+					next(id)
+			"hold":
+				if L.w < 0:
+					if here.distance_to(Vector2(s.at[0], s.at[1])) < 13 and P.dead <= 0:
+						L.w = 0
+						L.t = 1.5
+						P.unride()
+						Game.ui.toast("", s.t, 3)
+						Game.fx.play("bell")
+				elif L.t > 0:
+					L.t -= dt
+					if L.t <= 0:
+						foes(L, s.waves[L.w], Vector3(s.at[0], 0, s.at[1]), s.lv, 17)
+						Game.I.music()
+				elif here.distance_to(Vector2(s.at[0], s.at[1])) > 70:
+					Game.ui.say("You left. They will come back.", 3)
+					start(id)
+				elif not L.foes.any(func(f): return is_instance_valid(f) and f.hp > 0):
+					L.w += 1
+					L.foes.clear()
+					if L.w >= s.waves.size():
+						next(id)
+						Game.I.music()
+					else:
+						L.t = 1.6
+						Game.ui.say("More of them. %d of %d." % [L.w + 1, s.waves.size()], 2.5)
+			"lead":
+				if L.get("go"):
+					lead(L, s, dt, id)
+				else:
+					for b in L.npc:
+						if b is Beast:
+							b.tick(dt)
+						else:
+							b.tick(dt)
+			"talk":
+				for b in L.npc:
+					b.tick(dt)
+			"race":
+				if L.t > 0:
+					L.t -= dt
+					Game.ui.clock(L.t, "%d of %d" % [L.n, s.pts.size()], id)
+					var a: Array = s.pts[L.n]
+					if here.distance_to(Vector2(a[0], a[1])) < (5.5 if P.mounted else 3.5):
+						Game.fx.play("gem")
+						Game.fx.burst(P.position + Vector3.UP * 1.5, 24, "#ffc45a", 4, 1, .12, .8)
+						Game.I.unprop(L.ring)
+						L.props.erase(L.ring)
+						if L.n + 1 >= s.pts.size():
+							Game.ui.clock(-1., "")
+							next(id)
+						else:
+							ring(L, s, L.n + 1)
+					elif L.t <= 0:
+						Game.ui.clock(-1., "")
+						Game.ui.say("Out of time. The first ring is waiting if you want another go.", 4)
+						Game.fx.play("bad")
+						start(id)
+			"chase":
+				var o: Node3D = L.o
+				var a: Array = s.pts[L.n]
+				var q := Vector3(a[0], Game.H(a[0], a[1]) + 1.7, a[1])
+				var tm := Time.get_ticks_msec() * .001
+				var fd := Vector2(q.x - o.position.x, q.z - o.position.z).length()
+				if fd > .6:
+					var v := (q - o.position).normalized() * minf(9., fd * 3 + 1) * dt
+					o.position += v
+					o.position.y = lerpf(o.position.y, Game.H(o.position.x, o.position.z) + 1.7 + minf(3., fd * .12) + .15 * sin(tm * 3), minf(1, dt * 4))
+					o.rotation.y = lerp_angle(o.rotation.y, atan2(v.x, v.z), minf(1, dt * 6))
+				elif here.distance_to(Vector2(o.position.x, o.position.z)) < 7:
+					L.n += 1
+					Game.fx.play("whisper", 1.6)
+					if L.n >= s.pts.size():
+						next(id)
+						continue
+				for c in o.get_children():
+					if c.has_meta("wing"):
+						c.rotation.z = c.get_meta("wing") * sin(tm * (18. if fd > .6 else 0.)) * .8
+func lead(L: Dictionary, s: Dictionary, dt: float, id: String):
+	var P := Game.P
+	var to: Vector3 = spot(all[id].by) if s.to is String else Vector3(s.to[0], 0, s.to[1])
+	var n := 0
+	for b in L.npc:
+		var d: float = b.position.distance_to(P.position)
+		var jam: float = b.get_meta("jam", 0.) # no closer than a moment ago
+		var was: float = b.get_meta("was", 0.)
+		jam = jam + dt if d > 5 and P.speed < 1. and d > was - dt * .8 else maxf(0., jam - dt * .5)
+		b.set_meta("was", d)
+		b.set_meta("jam", jam)
+		if d > 42 or jam > 1.6: # lost or stuck behind something: catch up out of sight
+			b.set_meta("jam", 0.)
+			var w := P.yaw + PI
+			b.position = P.position + Vector3(sin(w + n * .3), 0, cos(w + n * .3)) * (12 if d > 42 else 3.4)
+			Game.I.push_out(b, .6)
+			b.reset_physics_interpolation()
+		if b is Beast:
+			b.follow(dt)
+		else:
+			b.a.visible = true
+			b.go(P.position, dt, d, 2.5 + n * .8, minf(9. if s.get("fast") or P.mounted else 6., 1.6 + d * .7))
+			b.a.play("w_stand" if b.sp < .3 else "LightWalking" if b.sp < 2.4 else "LightRunning", .2, 1. if b.sp < .3 else b.sp / (1.4 if b.sp < 2.4 else 4.2))
+			b.position.y = Game.H(b.position.x, b.position.z)
+			b.a.rotation.y = b.yaw
+			b.a.shadow(d < 24)
+		n += 1
+	if s.has("ambush") and L.w < 0 and Vector2(P.position.x - s.ambush[1][0], P.position.z - s.ambush[1][1]).length() < 26:
+		L.w = 0
+		foes(L, s.ambush[0], P.position, s.ambush[2], 11)
+		Game.ui.say("Behind you!", 2)
+	var b0: Node3D = L.npc[0]
+	if Vector2(b0.position.x - to.x, b0.position.z - to.z).length() < 6.5 and not L.foes.any(func(f): return is_instance_valid(f) and f.hp > 0):
+		next(id)
+## A small sign over anybody with something to ask, or something to hear.
+func signs():
+	for f in Game.life.folk:
+		if f.soul.is_empty():
+			continue
+		var n: String = f.soul[1]
+		var near: bool = f.a.visible and f.position.distance_to(Game.P.position) < 46
+		if not near and not marks.has(n):
+			continue
+		var a := about(n) if near else []
+		if a.is_empty() or a[0] == "wait":
+			if marks.has(n):
+				marks[n].queue_free()
+				marks.erase(n)
+			continue
+		if not marks.has(n):
+			var e := Sprite3D.new()
+			e.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			e.shaded = false
+			e.pixel_size = .0052
+			f.add_child(e)
+			e.position.y = 2.32 * f.a.scale.y
+			marks[n] = e
+		marks[n].texture = Ui.tx("ask" if a[0] == "new" else "quest")
+		marks[n].modulate = Color("#ffd27a") if a[0] == "new" else Color("#8ad8ff") if a[0] == "step" else Color("#9dff9a")
+## Where the yellow mark points for one quest.
+func target(id: String) -> Vector3:
+	var s := step(id)
+	var P := Game.P.position
+	var L: Dictionary = live.get(id, {})
+	match s.k:
+		"back":
+			return spot(all[id].by)
+		"find", "order":
+			var b := Vector3.INF
+			for i in s.at.size():
+				if s.k == "find" and (i in Game.S.sq[id].got or float(i) in Game.S.sq[id].got):
+					continue
+				if s.k == "order" and i != s.right[mini(Game.S.sq[id].got.size(), s.right.size() - 1)]:
+					continue
+				var v := Vector3(s.at[i][0], 0, s.at[i][1])
+				if b == Vector3.INF or v.distance_squared_to(P) < b.distance_squared_to(P):
+					b = v
+			return b
+		"talk":
+			return spot(s.npc) if s.has("npc") else Vector3(s.at[0], 0, s.at[1])
+		"lead":
+			if L.get("go"):
+				return spot(all[id].by) if s.to is String else Vector3(s.to[0], 0, s.to[1])
+			return spot(all[id].by) if s.at is String else Vector3(s.at[0], 0, s.at[1])
+		"chase":
+			return L.o.position if L.has("o") else Vector3(s.pts[0][0], 0, s.pts[0][1])
+		"race":
+			var a: Array = s.pts[L.n] if L.get("t", 0.) > 0 else s.at
+			return Vector3(a[0], 0, a[1])
+	return Vector3(s.at[0], 0, s.at[1])
+func words(id: String) -> Array:
+	var s := step(id)
+	var c := ""
+	if s.k == "find":
+		c = "%d of %d" % [Game.S.sq[id].got.size(), s.at.size()]
+	elif s.k == "fish":
+		c = "%d of %d" % [Game.S.sq[id].got.size(), s.n]
+	elif s.k == "go" and s.get("night") and Game.life.n < .5:
+		c = "only at night"
+	return [s.t, c]

@@ -6,10 +6,16 @@ static var fx: Fx
 static var ui: Ui
 static var S := {}
 static var D := {}
-static var land: Node3D
-static var hh: PackedFloat32Array
+static var land: Land
+static var data := {}
 const AR := Vector2(0, -205)
-const FRESH := {"v": 3, "level": 1, "xp": 0, "gold": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "weapon": -2, "armour": 0, "horse": false, "time": 6.5, "job": null, "jobs": [], "ore": 0, "pots": {"health_small": 2, "mana_small": 0}, "stock": {"health_small": 12, "mana_small": 10, "rare_ore": 4}, "step": 0, "prog": [], "side": {}, "met": [], "ledger": [], "gems": [], "pos": [0, 15], "diff": "Normal"}
+const EDGE := {"x": 332., "s": 206., "n": 462.}
+static func wet(x: float, z: float) -> float: # how deep the water is here
+	return maxf(0., -.55 - Land.h(x, z))
+static func in_town(p: Vector3) -> bool:
+	return absf(p.x) < 52 and p.z > -39 and p.z < 47
+const FRESH := {"v": 3, "level": 1, "xp": 0, "gold": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "weapon": -2, "armour": 0, "horse": false, "time": 6.5, "job": null, "jobs": [], "known": {}, "ore": 0, "pots": {"health_small": 2, "mana_small": 0}, "stock": {"health_small": 12, "mana_small": 10, "rare_ore": 4}, "step": 0, "prog": [], "side": {}, "met": [], "ledger": [], "gems": [], "pos": [0, 15], "diff": "Normal",
+	"sq": {}, "sqd": [], "track": "main", "charms": [], "worn": [], "trails": ["ember"], "trail": "ember", "coats": ["bay"], "coat": "bay", "relics": [], "found": [], "lit": [], "chests": [], "candles": [], "deeds": [], "fish": {}, "count": {}, "day": 1, "bdone": [], "veil": 0, "temper": 0, "exile": 0}
 var cfg := {"gfx": "Auto", "sens": 1., "shake": true, "sfx": .9, "mus": .8, "left": false, "fp": false, "fps": 60, "buzz": true, "calm": false, "big": false, "lay": {}}
 var state := "load"
 var world: Node3D
@@ -29,8 +35,13 @@ var boss: Boss
 var folk := {}
 static var life: Life
 var film: Film
+var mate: Folk # who the hero is talking to
+var shot := []
 var mini: Mini
 var horse: Mount
+var quests: Quests
+var wilds: Wilds
+var deep: Veil
 var raid_t := 0.
 var idx := {}
 var crowd := []
@@ -49,23 +60,24 @@ var scale_t := 0.
 var auto_t := 60.
 var slow := 0.
 var testing := false
+var plain := 1.
 static func H(x: float, z: float) -> float:
-	var a := clampf(x + 256, 0, 510.99)
-	var b := clampf(z + 384, 0, 510.99)
-	var i := int(a)
-	var k := int(b) * 512 + i
-	var u := a - i
-	return lerpf(lerpf(hh[k], hh[k + 1], u), lerpf(hh[k + 512], hh[k + 513], u), b - int(b))
+	return Land.h(x, z)
 static func forest(z: float) -> float:
 	return smoothstep(52., 92., -z)
 static func road(z: float) -> float:
 	return 9 * sin(z * .042) * smoothstep(16., 40., -z) * (1 - smoothstep(150., 182., -z))
 # --- numbers ---
+static func boon(k: String) -> float:
+	return 1. + Loot.sum(k) / 100.
 static func xp_next(l: int) -> int:
 	return int(100 + 38 * l + 5.2 * pow(l, 1.55))
 static func stat() -> Dictionary:
 	var l: int = S.level
-	return {"hp": roundi(650 * 1.35 * (1 + .035 * (l - 1)) * (1 + .03 * S.sur)), "mana": 80. + 2 * (l - 1), "atk": (roundf(27 * (1 + .023 * (l - 1))) + (D.WEAPONS[S.weapon][4] if S.weapon >= 0 else Tale.HANDS[int(S.weapon)][1])) * (1 + .03 * S.off), "def": roundf(Tale.ARMOUR[S.armour][2] + l * .6)}
+	var atk: float = (roundf(27 * (1 + .023 * (l - 1))) + (D.WEAPONS[S.weapon][4] if S.weapon >= 0 else Tale.HANDS[int(S.weapon)][1])) * (1 + .03 * S.off) * (1 + .012 * int(S.get("temper", 0))) * boon("atk")
+	if Loot.sum("night") and life and life.n > .5:
+		atk *= boon("night")
+	return {"hp": roundi(650 * 1.35 * (1 + .035 * (l - 1)) * (1 + .03 * S.sur) * boon("hp")), "mana": 80. + 2 * (l - 1) + Loot.sum("mana"), "atk": atk, "def": roundf(Tale.ARMOUR[S.armour][2] + l * .6) + Loot.sum("def")}
 static func damage(atk: float, co: float, df: float, mul := 1.) -> int:
 	return maxi(1, int(atk * co * 100 / (100 + df) * mul))
 func q() -> Dictionary:
@@ -128,6 +140,14 @@ func load_save() -> Dictionary:
 				o.pots[k] = int(o.pots[k])
 			for k in o.stock:
 				o.stock[k] = int(o.stock[k])
+			for k in ["lit", "chests", "candles"]:
+				o[k] = o[k].map(func(x): return int(x))
+			for k in o.count:
+				o.count[k] = int(o.count[k])
+			for k in o.sq.keys():
+				o.sq[k] = {"i": int(o.sq[k].i), "got": o.sq[k].got.map(func(x): return int(x)), "pick": o.sq[k].get("pick", 0), "lv": int(o.sq[k].get("lv", 1))}
+			for k in ["day", "veil", "temper", "exile"]:
+				o[k] = int(o[k])
 			o.prog = o.prog.map(func(x): return int(x) if x is float else x)
 			return o
 	return {}
@@ -145,7 +165,7 @@ func grant(id: String, r: Dictionary) -> bool:
 	add_xp(int(r.get("xp", 0)))
 	return true
 func add_xp(n: int):
-	S.xp += n
+	S.xp += roundi(n * boon("xp"))
 	var up := 0
 	while S.level < 100 and S.xp >= xp_next(S.level):
 		S.xp -= xp_next(S.level)
@@ -185,7 +205,8 @@ func _ready():
 	S = {}
 	Foe.tokens = 0
 	testing = "--test" in OS.get_cmdline_user_args()
-	D = JSON.parse_string(FileAccess.get_file_as_string("res://game/data.json")).D
+	data = JSON.parse_string(FileAccess.get_file_as_string("res://game/data.json"))
+	D = data.D
 	if FileAccess.file_exists("user://settings.json"):
 		var c = JSON.parse_string(FileAccess.get_file_as_string("user://settings.json"))
 		if c is Dictionary:
@@ -204,10 +225,9 @@ func _ready():
 	camera()
 	ui.loading(.2, "Growing the forest")
 	await step_frame()
-	hh = (load("res://world/heights.res") as Image).get_data().to_float32_array()
-	land = load("res://world/land.scn").instantiate()
+	land = Land.new()
 	add_child(land)
-	land.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	land.open(data)
 	ui.loading(.45, "Building Hearthcross")
 	await step_frame()
 	world = load("res://world/world.scn").instantiate()
@@ -215,7 +235,6 @@ func _ready():
 	for m in world.get_node("Built").get_children(): # small things cast no shadow of their own
 		if m.visibility_range_end > 0 or m.name.begins_with("ridge") or m.name.begins_with("log"):
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	land.propagate_call("set", ["cast_shadow", GeometryInstance3D.SHADOW_CASTING_SETTING_OFF])
 	extras()
 	ui.loading(.65, "Waking the villagers")
 	await step_frame()
@@ -223,10 +242,14 @@ func _ready():
 	add_child(P)
 	life = Life.new()
 	add_child(life)
-	life.setup(JSON.parse_string(FileAccess.get_file_as_string("res://game/data.json")).places)
+	life.setup(data.places)
 	people()
 	await get_tree().physics_frame
 	life.people()
+	quests = Quests.new()
+	add_child(quests)
+	wilds = Wilds.new()
+	add_child(wilds)
 	horse = Mount.new()
 	add_child(horse)
 	apply_gfx()
@@ -253,7 +276,7 @@ func self_test():
 		im.save_png("user://shot_%s.png" % n)
 		print("shot ", n, " ", im.get_size(), " fps ", Engine.get_frames_per_second(), " at ", Time.get_ticks_msec())
 	await shot.call("1_title")
-	for t in [["2_village", 1, 6, 0., 15.], ["3_forest", 9, 8, 1., -100.], ["4_boss", 15, 12, 0., -176.]]:
+	for t in [["2_village", 1, 6, 0., 15.], ["3_forest", 9, 8, 1., -100.], ["5_fields", 9, 9, -112., 74.], ["4_boss", 15, 12, 0., -176.]]:
 		var s := FRESH.duplicate(true)
 		s.step = t[1]
 		s.level = t[2]
@@ -298,10 +321,8 @@ func apply_gfx():
 	if life:
 		life.most = {"Low": 26, "Medium": 38}.get(g, 99)
 	var r: float = {"Low": 7., "Medium": 10., "Auto": 13., "High": 18.}[g]
-	for c in land.get_node("Grass").get_children():
-		var l: int = c.get_meta("l")
-		c.visibility_range_begin = [0., r, r * 2][l]
-		c.visibility_range_end = [r, r * 2, r * 3.8][l]
+	land.near_g = r
+	land.cell = Vector2i(999, 999)
 func light():
 	var we := WorldEnvironment.new()
 	env = Environment.new()
@@ -315,6 +336,9 @@ func light():
 	env.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = .45
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility": # the simple mode does not see the night sky as light
+		env.ambient_light_sky_contribution = .3
+		plain = 7.
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_white = 6.
 	env.glow_enabled = true
@@ -342,9 +366,9 @@ func light():
 	sun.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 const LOOKS := [ # meadow at dawn, forest at night, the ossuary under the moon
 	{"top": "#3a76c0", "mid": "#a5c6e6", "low": "#ffdfb4", "sun_c": "#ffd59a", "sun": "#ffcf94", "e": 1.9, "dir": Vector3(-.70, .44, -.40), "amb": 1.45, "fog": "#dccfb8", "dens": .0032, "hd": .010, "exp": .80, "cl": .62, "cc": "#fff6e8", "st": 0., "rim": "#ffe9c8", "disc": 1., "moon": 0.},
-	{"top": "#0b1530", "mid": "#2a3a55", "low": "#50667f", "sun_c": "#cfe0ff", "sun": "#a9c6ff", "e": 1.15, "dir": Vector3(.40, .52, -.55), "amb": 1.5, "fog": "#3c5676", "dens": .0125, "hd": .055, "exp": 1.05, "cl": .75, "cc": "#2b3a58", "st": .8, "rim": "#a9ccff", "disc": 0., "moon": 0.},
-	{"top": "#06080e", "mid": "#141c2b", "low": "#2f3d4c", "sun_c": "#e2ecff", "sun": "#cfdcf5", "e": 1.7, "dir": Vector3(.05, .42, -.75), "amb": 1.8, "fog": "#243040", "dens": .0085, "hd": .030, "exp": 1.1, "cl": .8, "cc": "#1d2943", "st": .7, "rim": "#b9d4ff", "disc": 0., "moon": 1.},
-	{"top": "#0a1430", "mid": "#24365c", "low": "#4a5f86", "sun_c": "#d6e4ff", "sun": "#9dbcf5", "e": .85, "dir": Vector3(-.45, .55, -.55), "amb": 1.75, "fog": "#2c3f60", "dens": .0046, "hd": .016, "exp": 1.0, "cl": .45, "cc": "#24324f", "st": 1., "rim": "#a9ccff", "disc": 0., "moon": 1.}]
+	{"top": "#0b1530", "mid": "#2a3a55", "low": "#50667f", "sun_c": "#cfe0ff", "sun": "#a9c6ff", "e": 1.35, "dir": Vector3(.40, .62, -.55), "amb": 3.4, "fog": "#3c5676", "dens": .0125, "hd": .055, "exp": 1.05, "cl": .75, "cc": "#2b3a58", "st": .8, "rim": "#a9ccff", "disc": 0., "moon": 0.},
+	{"top": "#06080e", "mid": "#141c2b", "low": "#2f3d4c", "sun_c": "#e2ecff", "sun": "#cfdcf5", "e": 1.7, "dir": Vector3(.05, .42, -.75), "amb": 2.7, "fog": "#243040", "dens": .0085, "hd": .030, "exp": 1.1, "cl": .8, "cc": "#1d2943", "st": .7, "rim": "#b9d4ff", "disc": 0., "moon": 1.},
+	{"top": "#0a1430", "mid": "#24365c", "low": "#4a5f86", "sun_c": "#d6e4ff", "sun": "#9dbcf5", "e": .85, "dir": Vector3(-.45, .55, -.55), "amb": 2.7, "fog": "#2c3f60", "dens": .0046, "hd": .016, "exp": 1.0, "cl": .45, "cc": "#24324f", "st": 1., "rim": "#a9ccff", "disc": 0., "moon": 1.}]
 func look(f: float, a: float, dk: float, n := 0.):
 	var c := func(k):
 		return Color(LOOKS[0][k]).lerp(Color(LOOKS[3][k]), n).lerp(Color(LOOKS[1][k]), f).lerp(Color(LOOKS[2][k]), a)
@@ -359,7 +383,7 @@ func look(f: float, a: float, dk: float, n := 0.):
 	sun.light_color = c.call("sun")
 	sun.light_energy = m.call("e") * (1 - .45 * dk)
 	env.ambient_light_color = c.call("mid").lerp(c.call("low"), .45)
-	env.ambient_light_energy = m.call("amb") * (1 - .4 * dk)
+	env.ambient_light_energy = m.call("amb") * (1 - .4 * dk) * lerpf(1., plain, maxf(maxf(f, a), n * .7))
 	env.fog_light_color = c.call("fog").darkened(.5 * dk)
 	env.fog_density = m.call("dens") * (1 + .8 * dk)
 	env.fog_height_density = m.call("hd")
@@ -421,16 +445,6 @@ func extras():
 	lamp(9.4, -7.4, 1.7, "#ff8a3a", 1.1)
 	for p in [[-14, -199], [14, -199], [-4, -188], [4, -188]]:
 		lamp(p[0], p[1], .8, "#ffb765", .5)
-	var w := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(28, 28)
-	w.mesh = pm
-	var m := ShaderMaterial.new()
-	m.shader = load("res://mat/water.gdshader")
-	m.set_shader_parameter("n1", load("res://tex/rock_n.png"))
-	w.material_override = m
-	w.position = Vector3(34, -.55, 20)
-	add_child(w)
 	var way: Node3D = world.get_node("Waystone")
 	way.material_override = load("res://mat/rock.tres")
 	for i in 8:
@@ -474,13 +488,6 @@ func people():
 		var o := Folk.new().setup(f[0], f[1], f[2], f[3], {"job": f[4], "story": true})
 		add_child(o)
 		folk[f[0]] = o
-	for p in [[-46, -26, 1.], [-50, -20, .84], [48, -24, .92]]:
-		var o := Folk.new().setup("deer", p[0], p[1], randf() * 6, {"job": "deer", "s": p[2]})
-		o.r = .55
-		add_child(o)
-		crowd.append(o)
-	for i in crowd.size():
-		crowd[i].i = 1
 func begin(s: Dictionary):
 	S = s
 	for f in foes():
@@ -505,9 +512,12 @@ func begin(s: Dictionary):
 	horse.reset_physics_interpolation()
 	state = "play"
 	places()
+	wilds.begin()
+	quests.all_start()
 	setup()
 	sides()
 	roam()
+	horse.dress()
 	zone = -1
 	ui.play()
 	if S.step == 0 and not testing:
@@ -515,6 +525,23 @@ func begin(s: Dictionary):
 	if S.step == 0:
 		ui.toast("Into the Exiled Realms", "Hearthcross, at dawn", 4.5)
 		ui.say("Left thumb: move. Right thumb: look around. Tap the small map to open the big one.", 9)
+## Put the hero somewhere else at once.
+func go_to(p: Vector3, yw := 0.):
+	P.unride()
+	for f in foes():
+		if f.summoned:
+			f.gone()
+	P.lock = null
+	P.vel = Vector3.ZERO
+	P.position = Vector3(p.x, H(p.x, p.z), p.z)
+	P.set_meta("ok", P.position)
+	P.yaw = yw
+	cam_yaw = yw
+	P.reset_physics_interpolation()
+	focus.position = P.position + Vector3.UP * 1.6
+	pc.teleport_position()
+	land.follow(P.position, true)
+	save()
 func foes() -> Array:
 	return get_tree().get_nodes_in_group("foe").filter(func(f): return not f.is_queued_for_deletion())
 func targets() -> Array:
@@ -537,26 +564,28 @@ func roam():
 	if S.step >= at("ch01_1") and S.gems.is_empty():
 		for p in [[-20, -88, "revenant"], [25, -106, "wisp"], [22, -100, "revenant"], [-27, -121, "revenant"], [-22, -136, "wisp"], [15, -138, "revenant"], [-10, -148, "revenant"], [30, -158, "wisp"], [26, -166, "revenant"], [-20, -160, "revenant"]]:
 			spawn(p[2], p[0], p[1], foe_level(10))
-func shoot(p: Vector3, yw: float, dmg: float):
+func shoot(p: Vector3, yw: float, dmg: float, arrow := false):
 	var m := MeshInstance3D.new()
 	var s := SphereMesh.new()
 	s.radius = .17
 	s.height = .34
-	m.mesh = s
-	m.material_override = Boss.glow("#7df0ff", 4)
+	m.mesh = Quests.bx(.03, .03, .8) if arrow else s
+	m.material_override = load("res://mat/wood.tres") if arrow else Boss.glow("#7df0ff", 4)
+	m.rotation.y = yw
 	add_child(m)
 	m.position = p + Vector3(sin(yw) * .6, 1.4, cos(yw) * .6)
 	m.reset_physics_interpolation()
-	shots.append({"m": m, "yaw": yw, "d": dmg, "t": 3.2, "from": p})
-	fx.play("bad")
+	shots.append({"m": m, "yaw": yw, "d": dmg, "t": 3.2, "from": p, "a": arrow})
+	fx.play("dodge" if arrow else "bad")
 func tick_shots(dt: float):
 	for s in shots.duplicate():
 		s.t -= dt
 		var m: MeshInstance3D = s.m
 		var v := P.position - m.position
-		s.yaw += clampf(angle_difference(s.yaw, atan2(v.x, v.z)), -.8 * dt, .8 * dt)
-		m.position += Vector3(sin(s.yaw) * 8, (v.y + 1.1) * 2, cos(s.yaw) * 8) * dt
-		if randf() < .4:
+		s.yaw += clampf(angle_difference(s.yaw, atan2(v.x, v.z)), (-.8 if not s.a else -.12) * dt, (.8 if not s.a else .12) * dt)
+		var sp := 17. if s.a else 8.
+		m.position += Vector3(sin(s.yaw) * sp, (v.y + 1.1) * 2, cos(s.yaw) * sp) * dt
+		if not s.a and randf() < .4:
 			fx.burst(m.position, 2, "#6ae8ff", .5, .3, .1, .4, 0)
 		var hit := Vector2(v.x, v.z).length() < .55 and P.jy < 1.
 		if hit and P.inv <= 0:
@@ -565,12 +594,29 @@ func tick_shots(dt: float):
 		pq.position = m.position
 		pq.collision_mask = 2
 		if (hit and P.inv <= .45) or s.t < 0 or not get_world_3d().direct_space_state.intersect_point(pq, 1).is_empty():
-			fx.burst(m.position, 12, "#8af0ff", 2.5, 1, .1, .5)
+			fx.burst(m.position, 4 if s.a else 12, "#8a7a5a" if s.a else "#8af0ff", 2.5, 1, .1, .5)
 			m.queue_free()
 			shots.erase(s)
+func can_go(o: Vector3, x: float, z: float) -> bool:
+	var h := H(x, z)
+	var h0 := H(o.x, o.z)
+	var l := Vector2(x - o.x, z - o.z).length()
+	return l < .0001 or ((h - h0) / l < 1.15 or h < .8) and (h > -1.65 or h >= h0)
 func bound(b: Node3D):
-	b.position.x = clampf(b.position.x, -60, 60)
-	b.position.z = clampf(b.position.z, -227, 50)
+	b.position.x = clampf(b.position.x, -EDGE.x, EDGE.x)
+	b.position.z = clampf(b.position.z, -EDGE.n, EDGE.s)
+	# too steep to climb, or water too deep to stand in
+	var o: Vector3 = b.get_meta("ok", b.position)
+	var go := Vector2(b.position.x - o.x, b.position.z - o.z)
+	if go.length() < 3 and go.length() > .0001 and not can_go(o, b.position.x, b.position.z):
+		if can_go(o, b.position.x, o.z):
+			b.position.z = o.z
+		elif can_go(o, o.x, b.position.z):
+			b.position.x = o.x
+		else:
+			b.position.x = o.x
+			b.position.z = o.z
+	b.set_meta("ok", b.position)
 	for f in folk.values() + crowd + life.folk + foes():
 		if f is Folk and f.mob and (f.inside or P.mounted):
 			continue
@@ -581,12 +627,7 @@ func bound(b: Node3D):
 			if l < r and l > .001:
 				b.position.x = f.position.x + v.x / l * r
 				b.position.z = f.position.z + v.y / l * r
-	var w := Vector2(b.position.x - 34, b.position.z - 20)
-	if w.length() < 9.5:
-		w = w.normalized() * 9.5
-		b.position.x = 34 + w.x
-		b.position.z = 20 + w.y
-	if boss and not boss.over:
+	if (boss and not boss.over) or deep:
 		var v := Vector2(b.position.x - AR.x, b.position.z - AR.y)
 		if v.length() > 16.6:
 			v = v.normalized() * 16.6
@@ -620,7 +661,18 @@ func respawn():
 	P.jy = 0
 	P.unride()
 	P.a.play(P.anim("HeavyIdle"), .1)
+	if deep:
+		P.a.play(P.anim("HeavyIdle"), .1)
+		deep.leave()
+		P.position = Vector3(0, H(0, 12), 12)
 	var to := Vector2(0, 14)
+	var bd := Vector2(P.position.x, P.position.z).distance_to(to)
+	for i in S.lit:
+		var q: Array = data.shrines[i]
+		var d := Vector2(P.position.x - q[0], P.position.z - q[1]).length()
+		if d < bd:
+			bd = d
+			to = Vector2(q[0] + sin(q[2]) * 2.2, q[1] + cos(q[2]) * 2.2)
 	if boss:
 		end_boss()
 		setup()
@@ -635,7 +687,7 @@ func respawn():
 		life.alarm = false
 		raid_t = -3
 		setup()
-	elif P.position.z < -60:
+	elif forest(P.position.z) > .5 and bd > Vector2(P.position.x, P.position.z).distance_to(Vector2(2, -106)):
 		to = Vector2(2, -106)
 	P.position = Vector3(to.x, H(to.x, to.y), to.y)
 	P.reset_physics_interpolation()
@@ -644,6 +696,9 @@ func respawn():
 	for f in foes():
 		f.gone()
 	Foe.tokens = 0
+	P.set_meta("ok", P.position)
+	wilds.clear()
+	quests.reset_fights()
 	roam()
 	if escort:
 		escort.position = Vector3(-18, H(-18, -168), -168)
@@ -651,7 +706,7 @@ func respawn():
 		ui.say("Bram in Hearthcross can sell you better armour. You have the money.", 7)
 	music()
 func music():
-	fx.sing("boss%d" % maxi(1, boss.phase) if boss else "boss1" if mini else "fight" if not fight.is_empty() else "forest" if forest(P.position.z) > .5 else "meadow")
+	fx.sing("boss%d" % maxi(1, boss.phase) if boss else "boss1" if mini else "fight" if not fight.is_empty() or deep or quests.live.values().any(func(L): return L.w >= 0 and L.foes.size() > 2) else "forest" if forest(P.position.z) > .5 else "meadow")
 # --- every step ---
 func _physics_process(dt: float):
 	if state in ["load", "paused"]:
@@ -660,6 +715,7 @@ func _physics_process(dt: float):
 		var a := Time.get_ticks_msec() * .00005 + 2.2
 		cam.position = Vector3(sin(a) * 15, 4.5, 4 + cos(a) * 15)
 		cam.look_at(Vector3(0, 2.6, 4))
+		land.follow(cam.position)
 		return
 	auto_t -= dt
 	if auto_t <= 0 and state == "play" and boss == null and fight.is_empty() and P.dead <= 0:
@@ -681,6 +737,8 @@ func _physics_process(dt: float):
 			f.tick(dt)
 	if boss:
 		boss.tick(dt)
+	if state == "talk" and mate:
+		talk_step(dt)
 	if state != "menu":
 		for f in folk.values() + crowd:
 			f.tick(dt)
@@ -689,7 +747,18 @@ func _physics_process(dt: float):
 			horse.tick(dt)
 	if state == "play":
 		tick_shots(dt)
-		quests(dt)
+		if deep:
+			deep.tick(dt)
+		else:
+			steps(dt)
+			quests.tick(dt)
+			wilds.tick(dt)
+		if P.mounted:
+			S.count.ride_ = S.count.get("ride_", 0.) + P.speed * dt
+			if S.count.ride_ > 50.:
+				S.count.ride_ = 0.
+				Deeds.add("ride", 50)
+				Deeds.check()
 	fx.tick(dt)
 	dark = move_toward(dark, dark_to, dt * .8)
 	var vm: ShaderMaterial = veil.material_override
@@ -698,7 +767,7 @@ func _physics_process(dt: float):
 	if film:
 		look(film.look[0], film.look[1], film.look[2], film.look[3])
 	else:
-		look(forest(P.position.z), smoothstep(176., 190., -P.position.z), dark, life.n)
+		look(forest(P.position.z), 1. - smoothstep(24., 46., Vector2(P.position.x, P.position.z).distance_to(AR)), .25 if deep else dark, life.n)
 	var big := boss != null and not boss.over
 	var c := cos(cam_yaw)
 	var s := sin(cam_yaw)
@@ -720,7 +789,7 @@ func _process(dt: float):
 		shk *= exp(-9 * dt)
 		cam.h_offset = randf_range(-shk, shk) * .2
 		cam.v_offset = randf_range(-shk, shk) * .2
-		P.a.mesh.visible = not cfg.fp or state in ["cine", "film"]
+		P.a.mesh.visible = not cfg.fp or state in ["cine", "film", "talk"]
 		if P.a.armed:
 			P.a.armed.visible = not P.mounted
 	if state == "cine" and boss:
@@ -729,6 +798,7 @@ func _process(dt: float):
 		var r := lerpf(8.5, 12., smoothstep(2., 6., t))
 		cine.position = Vector3(AR.x + sin(a) * r, H(AR.x, AR.y) + lerpf(1.1, 1.9, smoothstep(0., 6., t)), boss.position.z + cos(a) * r)
 		cine.look_at(Vector3(boss.position.x, lerpf(1., 4.9, smoothstep(.8, 4., t)), boss.position.z))
+	land.follow(cam.global_position)
 	ui.tick(dt)
 	steady(dt)
 func steady(dt: float): # on Auto, draw slightly fewer pixels if the phone can't keep up
@@ -796,7 +866,7 @@ func advance():
 			x += xp_next(l)
 	if n.has("floor"):
 		while S.level < int(n.floor):
-			add_xp(xp_next(S.level) - S.xp)
+			add_xp(ceili((xp_next(S.level) - S.xp) / boon("xp")))
 	save()
 	fx.play("gem")
 	if n.ch != a.ch:
@@ -806,7 +876,11 @@ func setup():
 	for p in props.duplicate():
 		if p.o.has("q"):
 			unprop(p)
+	ring_open()
 	var a := q()
+	if a.kind == "arm" and S.weapon >= 0: # a second exile starts with the blade already whole
+		advance.call_deferred()
+		return
 	var wood: Material = load("res://mat/dstone.tres")
 	var stone: Material = load("res://mat/stone.tres")
 	if a.kind == "collect":
@@ -1053,6 +1127,16 @@ func hunt():
 			var f := spawn(j[4], j[6] + sin(i * 2.1) * 3, j[7] + cos(i * 2.1) * 3, maxi(j[8], S.level - 1))
 			f.job = j[0]
 func killed(f: Foe):
+	Deeds.add("foes")
+	if f.type == "wolf":
+		Deeds.add("wolf")
+	if not f.elite.is_empty():
+		Deeds.add("elite")
+		ui.toast(f.c.name, "Beaten", 3)
+	var lh := Loot.sum("leech")
+	if lh:
+		P.hp = minf(stat().hp, P.hp + lh)
+	Deeds.check()
 	if f.job == "" or S.job == null or S.job.id != f.job:
 		return
 	var j := job(f.job)
@@ -1093,6 +1177,8 @@ func sleep(night: bool):
 		advance()
 		raid_t = 0
 	else:
+		if not night:
+			S.day = int(S.day) + 1
 		S.time = 21. if night else 7.
 		life.n = 1. if night else 0.
 		ui.toast("You rest at the inn", "Health and mana restored, new stock in the shops, new work on the board")
@@ -1104,6 +1190,21 @@ func places():
 	for i in life.inns.size():
 		var n: Array = life.inns[i]
 		prop(n[0].x + sin(n[1]) * .7, n[0].z + cos(n[1]) * .7, "Enter the inn", func(_p): ui.inn = i; ui.screen("inn"), {"fix": 1, "mark": false})
+## The ring in the square opens once it has been mended.
+func ring_open():
+	if S.step > at("prologue_4") and not props.any(func(p): return p.o.has("veil")):
+		prop(0, 6.4, "Step into the Veil", func(_p): ui.screen("veil"), {"fix": 1, "veil": 1, "mark": false})
+## After the end: the story again, with everything you own, and a world that hits harder.
+func again():
+	var s := FRESH.duplicate(true)
+	for k in ["level", "xp", "gold", "dia", "sp", "off", "role", "sur", "ore", "pots", "weapon", "armour", "charms", "worn", "trails", "trail", "coats", "coat", "relics", "found", "lit", "deeds", "fish", "count", "known", "day", "veil", "temper", "exile", "diff"]:
+		s[k] = S[k]
+	s.exile = int(S.exile) + 1
+	s.worn = s.worn.slice(0, 2)
+	for x in sockets:
+		x.material_override = Boss.glow("#1a1a1e", 1)
+	begin(s)
+	save()
 func clear_way(a: Vector3, b: Vector3) -> bool:
 	var r := PhysicsRayQueryParameters3D.create(a * Vector3(1, 0, 1) + Vector3(0, H(a.x, a.z) + 1, 0), b * Vector3(1, 0, 1) + Vector3(0, H(b.x, b.z) + 1, 0), 2)
 	return get_world_3d().direct_space_state.intersect_ray(r).is_empty()
@@ -1112,11 +1213,11 @@ func film_opening():
 func call_horse():
 	if P.mounted:
 		P.unride()
-	elif not S.horse or boss or mini or P.position.z < -172:
+	elif not S.horse or boss or mini or deep or Vector2(P.position.x, P.position.z).distance_to(AR) < 34:
 		ui.say("Bramble won’t come here.", 2)
 	elif not horse.coming:
 		horse.call_in()
-func quests(dt: float):
+func steps(dt: float):
 	var a := q()
 	if a.kind == "roster":
 		ros += dt
@@ -1142,7 +1243,7 @@ func quests(dt: float):
 				advance()
 				roam()
 				music()
-	if a.kind == "raid" and fight.is_empty() and mini == null and P.dead <= 0 and P.position.z > -34:
+	if a.kind == "raid" and fight.is_empty() and mini == null and P.dead <= 0 and in_town(P.position) and P.position.z > -34:
 		raid_t += dt
 		if raid_t > 2.5:
 			raid_t = -8
@@ -1175,13 +1276,15 @@ func quests(dt: float):
 	var z := 1 if forest(P.position.z) > .5 else 0
 	if z != zone and boss == null and mini == null and fight.is_empty():
 		if zone >= 0:
-			ui.toast("Haunted Forest" if z else "Hearthcross", "Recommended level 10" if z else "Open Grassland")
+			ui.toast("Haunted Forest" if z else "Open Grassland", "Recommended level 8 and up" if z else "")
 	if z != zone and boss == null and fight.is_empty():
 		zone = z
 		music()
 		save()
 func nearest() -> Dictionary:
 	var b := {}
+	if deep:
+		return b
 	var bd := 2.7
 	for f in folk.values():
 		if not f.hide and not f.follow:
@@ -1201,8 +1304,14 @@ func nearest() -> Dictionary:
 		b = {"label": "Ride Bramble", "go": func(): P.ride(horse)}
 	if b.is_empty():
 		for f in life.folk:
-			if f.line != "" and f.a.visible and not f.inside and f.position.distance_to(P.position) < 2.2:
-				b = {"label": "Greet", "go": func(): ui.say("“" + f.line + "”", 4); fx.play("talk")}
+			var d: float = f.position.distance_to(P.position)
+			if f.soul.size() and f.a.visible and not f.inside and d < bd - .3 and not life.alarm:
+				bd = d + .3
+				b = {"label": "Talk to " + f.soul[1].get_slice(" ", 0) if f.soul[1] in S.known else "Greet", "go": ui.meet.bind(f)}
+	if b.is_empty() and boss == null and mini == null and wet(P.position.x, P.position.z) < .35:
+		var q := P.position + Vector3(sin(P.yaw), 0, cos(P.yaw)) * 2.6
+		if wet(q.x, q.z) > .35 and P.speed < 2.:
+			b = {"label": "Fish", "go": ui.fish_start.bind(func(_f): pass)}
 	if boss and boss.phase == 3 and not boss.over:
 		for g in boss.graves:
 			if g.visible and Vector2(g.position.x - P.position.x, g.position.z - P.position.z).length() < 2.9:
@@ -1211,6 +1320,10 @@ func nearest() -> Dictionary:
 func goals() -> Array:
 	var a := q()
 	var c := []
+	if deep:
+		return c
+	if S.track != "main" and quests.on(S.track) and fight.is_empty():
+		return gate_way([quests.target(S.track)])
 	if a.kind == "talk":
 		for w in a.who:
 			if not w in S.prog:
@@ -1230,12 +1343,74 @@ func goals() -> Array:
 	if not fight.is_empty():
 		c.clear()
 	c.sort_custom(func(x, y): return x.distance_squared_to(P.position) < y.distance_squared_to(P.position))
+	return gate_way(c)
+func gate_way(c: Array) -> Array:
 	# the palisade is in the way: point at the gate first
-	if not c.is_empty() and c[0].z < -42 and P.position.z > -40.5 and absf(P.position.x + 8.95) + absf(P.position.z + 39.5) > 3:
+	if not c.is_empty() and c[0].z < -42 and in_town(P.position) and absf(P.position.x + 8.95) + absf(P.position.z + 39.5) > 3:
 		c.push_front(Vector3(-8.95, 0, -37.5 if absf(P.position.x + 8.95) > 1.6 else -43.))
-	elif not c.is_empty() and c[0].z > -37 and P.position.z < -38.5 and absf(P.position.x + 8.95) + absf(P.position.z + 39.5) > 3:
+	elif not c.is_empty() and in_town(c[0]) and P.position.z < -38.5 and absf(P.position.x) < 60 and absf(P.position.x + 8.95) + absf(P.position.z + 39.5) > 3:
 		c.push_front(Vector3(-8.95, 0, -41.5 if absf(P.position.x + 8.95) > 1.6 else -36.))
 	return c
+## --- a conversation: both stop, turn to each other, and the camera steps in close ---
+func converse(f: Folk):
+	mate = f
+	f.talking = true
+	f.speaks = true
+	f.chat = -1
+	P.lock = null
+	P.crouch = false
+	P.move = {}
+	state = "talk"
+	var v := P.position - f.position
+	v.y = 0
+	v = v.normalized() if v.length() > .05 else Vector3(sin(f.yaw), 0, cos(f.yaw))
+	var gap := 1.55
+	var spot := f.position + v * gap
+	var side := v.cross(Vector3.UP)
+	shot = []
+	for k in [1., -1., .55, -.55, .1]: # over whichever shoulder has room
+		var c: Vector3 = spot + v * .42 + side * .98 * k
+		if clear_way(f.position + v * .5, c + v * .3):
+			shot = [c, side * k]
+			break
+	if shot.is_empty():
+		shot = [spot + v * .1 + side * .5, side]
+	cam_yaw = atan2(-v.x, -v.z)
+	cam_pitch = .1
+	turn = Vector2.ZERO
+	cine.tween_resource.duration = .6
+	frame_talk()
+	if cine.priority != 30:
+		cine.priority = 30
+func frame_talk():
+	var c: Vector3 = shot[0]
+	var tall: float = 1.62 * mate.a.scale.y
+	cine.position = Vector3(c.x, H(c.x, c.z) + lerpf(1.35, 1.72, clampf(mate.a.scale.y * 1.6 - .8, 0, 1)), c.z)
+	cine.look_at(mate.position + Vector3.UP * (tall - .52) + shot[1] * .16)
+func talk_step(dt: float):
+	var v := mate.position - P.position
+	v.y = 0
+	var d := v.length()
+	var w := atan2(v.x, v.z)
+	P.vel = P.vel.lerp(Vector3.ZERO, minf(1, dt * 9))
+	var go := clampf(d - 1.55, -1.3, 1.3) if absf(d - 1.55) > .12 else 0.
+	P.position += (P.vel if P.vel.length() > .4 else v / maxf(d, .01) * go) * dt
+	push_out(P, .42)
+	P.position.y = H(P.position.x, P.position.z)
+	P.yaw += angle_difference(P.yaw, w) * minf(1, dt * 8)
+	P.a.rotation = Vector3(0, P.yaw, 0)
+	P.a.position.y = 0
+	P.speed = 0
+	P.a.play("LightWalking" if absf(go) > .3 or P.vel.length() > .8 else "w_stand" if mate.speaks else "w_talk", .3, -1. if go < -.3 else 1.)
+	frame_talk()
+func end_talk():
+	if mate:
+		mate.talking = false
+		mate.wait = 1.2
+		mate = null
+	if cine.priority != 0:
+		cine.priority = 0
+	state = "play"
 func start_boss(filmed := false):
 	if not filmed and not testing and not "morthael" in S.met:
 		S.met.append("morthael")
@@ -1269,6 +1444,7 @@ func start_boss(filmed := false):
 	P.a.play(P.anim("HeavyIdle"))
 	S.pots.health_small = maxi(5, S.pots.health_small)
 	fx.sing("")
+	cine.tween_resource.duration = .01
 	state = "cine"
 	boss = Boss.new()
 	add_child(boss)

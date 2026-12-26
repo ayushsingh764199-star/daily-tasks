@@ -27,12 +27,14 @@ jobs:
           if [ ! -f android_release.apk ]; then curl -fsSLo t.tpz $U/Godot_v$V-stable_export_templates.tpz; unzip -qj t.tpz 'templates/android_*.apk' templates/version.txt; rm t.tpz; fi
           unzip -qo g.zip -d ~/gd; sudo ln -sf ~/gd/Godot_v$V-stable_linux.x86_64 /usr/local/bin/godot
           T=~/.local/share/godot/export_templates/$V.stable; mkdir -p $T; cp android_*.apk version.txt $T/
+      - uses: actions/cache@v4
+        with: { path: ~/keep, key: test-signing-key-v1 } # the same key every time, so an update keeps the player's save
       - name: Set up Android signing
         run: |
-          keytool -genkeypair -keystore ~/debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p ~/keep; [ -f ~/keep/debug.keystore ] || keytool -genkeypair -keystore ~/keep/debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           mkdir -p ~/.config/godot
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.config/godot/editor_settings-4.6.tres
-          { echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$HOME/debug.keystore"; echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=androiddebugkey"; echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=android"; } >> $GITHUB_ENV
+          { echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$HOME/keep/debug.keystore"; echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=androiddebugkey"; echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=android"; } >> $GITHUB_ENV
       - name: Build
         run: |
           cd exiled-realms-godot

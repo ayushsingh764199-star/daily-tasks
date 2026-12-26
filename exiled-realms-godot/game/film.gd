@@ -70,6 +70,7 @@ func _ready():
 	s.custom_minimum_size = Vector2(150, 72)
 	s.position = Vector2(v.x - 176 - G.ui.safe.z, 10)
 	G.P.visible = false
+	G.cine.tween_resource.duration = .01
 	G.cine.priority = 30
 	next()
 func next():

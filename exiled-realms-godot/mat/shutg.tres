@@ -1,20 +1,19 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://tex/dwall_a.png" id="1_3byw2"]
-[ext_resource type="Texture2D" path="res://tex/dwall_orm.png" id="2_xfbsa"]
-[ext_resource type="Texture2D" path="res://tex/dwall_n.png" id="3_cbdm1"]
+[ext_resource type="Shader" path="res://mat/build.gdshader" id="1_cbdm1"]
+[ext_resource type="Texture2D" path="res://tex/dwall_a.png" id="2_2qa4j"]
+[ext_resource type="Texture2D" path="res://tex/dwall_n.png" id="3_s5cmp"]
+[ext_resource type="Texture2D" path="res://tex/dwall_orm.png" id="4_ob56i"]
+[ext_resource type="Texture2D" path="res://tex/stain.png" id="5_cyqhu"]
 
 [resource]
-vertex_color_use_as_albedo = true
-albedo_color = Color(0.43529412, 0.6039216, 0.44705883, 1)
-albedo_texture = ExtResource("1_3byw2")
-metallic_specular = 0.35
-roughness_texture = ExtResource("2_xfbsa")
-roughness_texture_channel = 1
-normal_enabled = true
-normal_scale = 1.1
-normal_texture = ExtResource("3_cbdm1")
-ao_enabled = true
-ao_light_affect = 0.4
-ao_texture = ExtResource("2_xfbsa")
-texture_filter = 5
+render_priority = 0
+shader = ExtResource("1_cbdm1")
+shader_parameter/albedo = ExtResource("2_2qa4j")
+shader_parameter/bump = ExtResource("3_s5cmp")
+shader_parameter/orm = ExtResource("4_ob56i")
+shader_parameter/stain = ExtResource("5_cyqhu")
+shader_parameter/tint = Color(0.43529412, 0.6039216, 0.44705883, 1)
+shader_parameter/grime = 0.55
+shader_parameter/moss = 0.0
+shader_parameter/deep = 1.2

@@ -1,5 +1,20 @@
 # Changes
 
+## 0.5.0
+- **Open world.** You can walk anywhere: grassland, a lake, a river, hills and a deep forest, with mountains at the edge. 25 places to find.
+- **40 side quests**, 20 in each region, given by the people you meet: rescues, tracking, races, puzzles, defending places, following lights and fishing.
+- **Real conversations.** Both people stop, turn and talk, the camera comes close, and every villager has their own story, worry and question. Neighbours stop to greet each other.
+- Fixed: all grown villagers shared one body and one greeting in 0.4. Now they are different people.
+- **Bounties:** three new jobs every day, without end.
+- **The Veil:** 100 floors behind the ring in the village square, with a new power after every floor.
+- **A second exile:** after Morthael, start the story again with everything you own, against stronger enemies.
+- New animals and enemies: wolves, boars, archers, sheep, a sheepdog, deer herds, and named enemies.
+- 32 charms, 7 blade trails, 5 coats for Bramble, 30 chests, 24 grave candles, 10 kinds of fish, deeds, blade tempering.
+- Waystones for resting and fast travel. New painted map, journal and bag. Photo mode.
+- New look: far more grass and plants, better ground, stains and moss on walls, painted screens and buttons.
+- The first start could freeze while graphics were being prepared. After a setting change it no longer did in testing.
+- Builds now try to keep the same signing key, so later versions can install over this one and keep the save.
+
 ## 0.4.1
 - Safe graphics now shows the cobbled streets and the right clothing colours. The simulated phone test found this.
 

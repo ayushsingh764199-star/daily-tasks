@@ -1,19 +1,19 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://tex/bark_a.png" id="1_2h0b3"]
-[ext_resource type="Texture2D" path="res://tex/bark_orm.png" id="2_xtnk2"]
-[ext_resource type="Texture2D" path="res://tex/bark_n.png" id="3_7axhn"]
+[ext_resource type="Shader" path="res://mat/build.gdshader" id="1_7axhn"]
+[ext_resource type="Texture2D" path="res://tex/bark_a.png" id="2_7p8ik"]
+[ext_resource type="Texture2D" path="res://tex/bark_n.png" id="3_gn1po"]
+[ext_resource type="Texture2D" path="res://tex/bark_orm.png" id="4_l6x11"]
+[ext_resource type="Texture2D" path="res://tex/stain.png" id="5_7arej"]
 
 [resource]
-vertex_color_use_as_albedo = true
-albedo_texture = ExtResource("1_2h0b3")
-metallic_specular = 0.35
-roughness_texture = ExtResource("2_xtnk2")
-roughness_texture_channel = 1
-normal_enabled = true
-normal_scale = 1.1
-normal_texture = ExtResource("3_7axhn")
-ao_enabled = true
-ao_light_affect = 0.4
-ao_texture = ExtResource("2_xtnk2")
-texture_filter = 5
+render_priority = 0
+shader = ExtResource("1_7axhn")
+shader_parameter/albedo = ExtResource("2_7p8ik")
+shader_parameter/bump = ExtResource("3_gn1po")
+shader_parameter/orm = ExtResource("4_l6x11")
+shader_parameter/stain = ExtResource("5_7arej")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/grime = 0.55
+shader_parameter/moss = 0.5
+shader_parameter/deep = 1.2

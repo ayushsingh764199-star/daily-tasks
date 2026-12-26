@@ -1,20 +1,19 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://tex/ochre_a.png" id="1_i33q6"]
-[ext_resource type="Texture2D" path="res://tex/ochre_orm.png" id="2_kqsqr"]
-[ext_resource type="Texture2D" path="res://tex/ochre_n.png" id="3_p8npv"]
+[ext_resource type="Shader" path="res://mat/build.gdshader" id="1_p8npv"]
+[ext_resource type="Texture2D" path="res://tex/ochre_a.png" id="2_ga7wo"]
+[ext_resource type="Texture2D" path="res://tex/ochre_n.png" id="3_j6h0n"]
+[ext_resource type="Texture2D" path="res://tex/ochre_orm.png" id="4_sfd7g"]
+[ext_resource type="Texture2D" path="res://tex/stain.png" id="5_uy4dc"]
 
 [resource]
-vertex_color_use_as_albedo = true
-albedo_color = Color(0.76862746, 0.40784314, 0.23529412, 1)
-albedo_texture = ExtResource("1_i33q6")
-metallic_specular = 0.35
-roughness_texture = ExtResource("2_kqsqr")
-roughness_texture_channel = 1
-normal_enabled = true
-normal_scale = 1.1
-normal_texture = ExtResource("3_p8npv")
-ao_enabled = true
-ao_light_affect = 0.4
-ao_texture = ExtResource("2_kqsqr")
-texture_filter = 5
+render_priority = 0
+shader = ExtResource("1_p8npv")
+shader_parameter/albedo = ExtResource("2_ga7wo")
+shader_parameter/bump = ExtResource("3_j6h0n")
+shader_parameter/orm = ExtResource("4_sfd7g")
+shader_parameter/stain = ExtResource("5_uy4dc")
+shader_parameter/tint = Color(0.76862746, 0.40784314, 0.23529412, 1)
+shader_parameter/grime = 0.55
+shader_parameter/moss = 0.4
+shader_parameter/deep = 1.2

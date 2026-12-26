@@ -26,13 +26,14 @@ func run():
 	if s.step >= g.at("ch01_5"): s.pos = [0, -172]
 	if a.size() > 4: s.weapon = int(a[4]); s.armour = int(a[5])
 	g.begin(s)
+	if "veil" in a: var v = Veil.new(); g.add_child(v); v.enter(1)
 	var end := float(a[3])
 	while t < end and g.S.step < g.at("end"):
 		await physics_frame
 		t += 1 / 60.
 		think()
 		if int(t * 60) % 1200 == 0:
-			print(g.S.prog, " ", g.goals(), " st ", g.P.move);print('  ..%d %s pos %s hp %d boss %s foes %d near %s' % [t, g.state, g.P.position.snappedf(.1), g.P.hp, ([g.boss.phase, int(g.boss.hp), g.boss.s, g.boss.seals.size()] if g.boss else null), g.foes().size(), g.nearest().get('label')])
+			print(g.ui.open, " ", g.deep, g.S.prog, " ", g.goals(), " st ", g.P.move);print('  ..%d %s pos %s hp %d boss %s foes %d near %s' % [t, g.state, g.P.position.snappedf(.1), g.P.hp, ([g.boss.phase, int(g.boss.hp), g.boss.s, g.boss.seals.size()] if g.boss else null), g.foes().size(), g.nearest().get('label')])
 	print("END t=%d step=%d level=%d deaths=%d state=%s" % [t, g.S.step, g.S.level, deaths, g.state])
 	quit()
 func press(n: String) -> bool:
@@ -53,14 +54,17 @@ func think():
 	if g.state == "film":
 		g.film.skip(); return
 	if g.state == "paused":
+		if g.ui.open == "power": var x = g.deep; print("  floor %d done at %ds hp %d/%d" % [x.floor_, t, g.P.hp, g.stat().hp]); g.ui.close(); x.take(x.offer[0]); return
 		if not press("Enter") and not press("pick_kael") and not (g.ui.open == "inn" and press("Rest")) and not (g.ui.open == "forge" and g.S.gold >= 80 and press("Mend")):
 			g.ui.close()
 		return
+	if g.state == "fish": g.ui.fish_end()
 	if g.state != "play":
 		return
 	var P = g.P
 	if g.S.step >= g.at("ch01_1") and g.S.armour == 0 and g.S.gold >= 220 and g.S.dia >= 1: g.S.gold -= 220; g.S.dia -= 1; g.S.armour = 1; g.gear(); print("  bought mail")
 	if P.dead > 0:
+		if not dd and g.deep: print("  fell on floor ", g.deep.floor_)
 		if not dd:
 			dd = true
 			deaths += 1
@@ -106,7 +110,7 @@ func think():
 		P.roll()
 		return
 	var n: Dictionary = g.nearest()
-	if not T and not n.is_empty() and n.label != "Greet" and (d < 2.6 or n.label == "Cleanse the grave"):
+	if not T and not n.is_empty() and n.label not in ["Greet", "Fish"] and (d < 2.6 or n.label == "Cleanse the grave"):
 		n.go.call()
 		return
 	if d > (1.6 if T else .8):

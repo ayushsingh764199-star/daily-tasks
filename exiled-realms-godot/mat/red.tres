@@ -1,9 +1,15 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
+[ext_resource type="Texture2D" path="res://tex/awn_red.png" id="1_who4c"]
+[ext_resource type="Texture2D" path="res://tex/awn_n.png" id="2_dah8v"]
+
 [resource]
 cull_mode = 2
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.3529412, 0.16470589, 0.14901961, 1)
+albedo_color = Color(1.5, 1.5, 1.5, 1)
+albedo_texture = ExtResource("1_who4c")
 roughness = 0.85
+normal_enabled = true
+normal_texture = ExtResource("2_dah8v")
 backlight_enabled = true
-backlight = Color(0.1764706, 0.08235294, 0.07450981, 0.5)
+backlight = Color(0.20784314, 0.1764706, 0.13333334, 0.5)

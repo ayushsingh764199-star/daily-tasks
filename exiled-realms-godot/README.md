@@ -2,7 +2,7 @@
 
 A 3D action game for Android phones. Made with Godot 4.6.3.
 
-**What you can play now (0.4.1):** an opening film, Hearthcross with 24 buildings and more than 50 people, day and night with raids on the village, two inns with work to take, a horse, 15 story quests, the villains Garrick Vane, Orsa and Ser Aldric, and the fight with Morthael, the Grave God. You play as Kael, who starts with nothing and earns his blade and armour.
+**What you can play now (0.5.0):** an open land you can walk anywhere in, with 25 places to find. Hearthcross with more than 50 people to talk to, day and night, raids, inns and a horse. The main story up to Morthael, the Grave God, 40 side quests, endless bounties, and the Veil, a challenge of 100 floors. You play as Kael, who starts with nothing and earns his blade and armour.
 
 ## Built with
 
@@ -13,7 +13,7 @@ A 3D action game for Android phones. Made with Godot 4.6.3.
 | [Phantom Camera](https://github.com/ramokz/phantom-camera) | Camera | MIT |
 | [LimboAI](https://github.com/limbonaut/limboai) | Enemy behaviour | MIT |
 | [Terrain3D](https://github.com/TokisanGames/Terrain3D) | Building the land and grass (not in the app) | MIT |
-| [ambientCG](https://ambientcg.com) | Ground and rock textures | CC0 |
+| [ambientCG](https://ambientcg.com) and [cgbookcase](https://www.cgbookcase.com) | Ground, plant, wall and rock textures | CC0 |
 
 Full licence texts are in `licences/`. The story, heroes and villains belong to The Exiled Realms.
 
@@ -26,6 +26,6 @@ GitHub builds the phone app by itself on every change to this folder.
 
 ## Folders
 
-- `game/` the code: `main.gd` world and quests, `player.gd`, `foe.gd`, `boss.gd`, `folk.gd` villagers, `ui.gd` screens and buttons
+- `game/` the code: `main.gd` world and quests, `player.gd`, `foe.gd`, `boss.gd`, `folk.gd` villagers, `land.gd` the open land, `side.gd` and `quests.gd` side quests, `wilds.gd` places and camps, `veil.gd`, `ui.gd` screens and buttons
 - `char/` people and animals, `anim/` motions, `world/` the land and buildings, `tex/` and `mat/` surfaces
 - `tools/` scripts used to make and test the game. They are not in the phone app

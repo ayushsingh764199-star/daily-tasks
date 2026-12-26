@@ -55,6 +55,8 @@ var knock := Vector3.ZERO
 var lunge := .6
 var stepd := 0.
 var held := 0.
+var chain := 0 # hits in a row without being hit
+var chain_t := 0.
 var lean := 0.
 var ward: MeshInstance3D
 var streak: MeshStreak
@@ -117,6 +119,7 @@ func outfit():
 	if k == wearing:
 		return
 	wearing = k
+	trail()
 	var old := a
 	old.remove_child(ward)
 	a = Actor.new("kael%d" % Game.S.armour)
@@ -133,6 +136,10 @@ func outfit():
 	a.play(anim("HeavyIdle"), 0)
 	if mounted:
 		a.ap.stop()
+func trail():
+	var t: Array = Side.TRAILS[Game.S.trail]
+	var g: Gradient = (streak.custom_material.albedo_texture as GradientTexture1D).gradient
+	g.colors = [Color(Color(t[1]), .8), Color(Color(t[2]), 0)]
 func anim(n: String) -> String:
 	if Game.S.get("weapon", -2) >= 0:
 		return n
@@ -303,7 +310,7 @@ func skill(i: int):
 		Game.ui.say("Not enough mana.", 1.5)
 		return
 	mana -= s.mana
-	cd[i] = s.cd * (1 - .03 * mini(5, Game.S.role))
+	cd[i] = s.cd * (1 - .03 * mini(5, Game.S.role)) / Game.boon("cool")
 	go(s.id)
 	match s.id:
 		"ward":
@@ -329,7 +336,7 @@ func potion():
 		return
 	Game.S.pots.health_small -= 1
 	pot = 25.
-	regen.append({"t": 3., "hp": Game.stat().hp * .25 / 3})
+	regen.append({"t": 3., "hp": Game.stat().hp * .25 / 3 * Game.boon("pot")})
 	Game.fx.play("pick")
 	Game.fx.burst(position + Vector3.UP * .8, 16, "#ff7a6a", 1.2, 1.5, .09, .9, -1)
 func toggle_lock():
@@ -353,7 +360,7 @@ func strike(f, co: float, st: int):
 	if crit:
 		mul *= 1.6
 	if sneak:
-		mul *= 1.4
+		mul *= 1.4 * Game.boon("first")
 		Game.ui.say("Hit from hiding", 1.2)
 	if boss and f.sealed():
 		mul *= .2
@@ -373,13 +380,19 @@ func strike(f, co: float, st: int):
 	var v: Vector3 = (f.global_position - position) * .7
 	Game.fx.burst(position + Vector3(v.x, minf(1.4, f.h * .5) + v.y, v.z), 14, "#ffd27a" if crit else "#ff7a3a", 5, 1, .09, .5)
 	Game.fx.flash(f.global_position + Vector3.UP * 1.3, 4)
+	chain += 1
+	if chain > int(Game.S.count.get("combo", 0)):
+		Game.S.count.combo = chain
+		if chain == 25:
+			Deeds.check()
+	chain_t = 5.
 	f.on_hit(st)
 	if f.hp <= 0:
 		f.die()
 func hurt(n: float, from, big := false) -> bool:
 	if dead > 0 or inv > 0 or Game.I.state != "play":
 		return false
-	n *= Game.D.DIFF[Game.S.diff][0]
+	n *= Game.D.DIFF[Game.S.diff][0] * (1. + .22 * int(Game.S.get("exile", 0)))
 	if ward_t > 0 and from != null and absf(angle_difference(yaw, atan2(from.x - position.x, from.z - position.z))) < 1.35:
 		res = mini(3, res + 1)
 		empower = true
@@ -397,6 +410,7 @@ func hurt(n: float, from, big := false) -> bool:
 		m *= .5
 	var d := maxi(1, roundi(n * 100 / (100 + Game.stat().def) * m))
 	hp -= d
+	chain = 0
 	inv = .45
 	Game.ui.num(position + Vector3.UP * 2.1, str(d), "#ff7a6a")
 	Game.ui.hurt = .9
@@ -430,10 +444,13 @@ func tick(dt: float):
 	inv = maxf(0, inv - dt)
 	quiet = maxf(0, quiet - dt)
 	combo_t = maxf(0, combo_t - dt)
+	chain_t -= dt
+	if chain_t <= 0:
+		chain = 0
 	guard = maxf(0, guard - dt)
 	ward_t = maxf(0, ward_t - dt)
 	if quiet <= 0:
-		stam = minf(100, stam + 20 * dt * (1 + .03 * Game.S.role))
+		stam = minf(100, stam + 20 * dt * (1 + .03 * Game.S.role) * Game.boon("stam"))
 	mana = minf(st.mana, mana + 2.4 * dt)
 	for g in regen.duplicate():
 		g.t -= dt
@@ -526,7 +543,7 @@ func tick(dt: float):
 			combo_t = .6
 			streak.emitting = false
 	else:
-		var run := 11.5 if mounted else 2.2 if crouch else 3.2 if ward_t > 0 else 5.6
+		var run := (11.5 if mounted else 2.2 if crouch else 3.2 if ward_t > 0 else 5.6) * (Game.boon("ride") if mounted else Game.boon("run")) * (1. - .55 * clampf(Game.wet(position.x, position.z) / .7, 0, 1))
 		var w := wish()
 		if mag > 0:
 			v = Vector3(sin(w), 0, cos(w)) * run * mag

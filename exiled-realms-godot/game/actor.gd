@@ -29,7 +29,7 @@ func _init(k: String, tint := Color.WHITE, cloak := true):
 		mats.append(q)
 	for i in sk.get_bone_count():
 		bones[sk.get_bone_name(i)] = i
-	if k not in ["morthael", "deer", "horse"]:
+	if k not in ["morthael", "deer", "horse", "wolf", "wolf2", "dog", "sheep", "boar"]:
 		if lib == null:
 			lib = load("res://anim/people.res")
 			stand("w_stand", {"uaL": Vector3(.04, 0, .05), "uaR": Vector3(.04, 0, -.05), "faL": Vector3(-.10, 0, 0), "faR": Vector3(-.10, 0, 0)}, {"chest": Vector3(.022, .05, .012), "head": Vector3(.03, .30, .02), "hips": Vector3(0, .02, .014), "uaL": Vector3(.03, 0, .015), "uaR": Vector3(.03, 0, -.015), "thL": Vector3(0, 0, -.014), "thR": Vector3(0, 0, -.014)})

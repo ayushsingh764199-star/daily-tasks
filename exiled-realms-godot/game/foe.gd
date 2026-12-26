@@ -3,7 +3,10 @@ class_name Foe extends CharacterBody3D
 const KIND := {
 	"raider": {"hp": 150, "per": 22, "dmg": 42, "pd": 9, "sp": 3.5, "reach": 2.0, "wind": .78, "h": 2.15, "name": "Raider", "idle": "LightIdle", "walk": "LightWalking", "run": "LightRunning", "ready": ["SlashCharge", 0., 1.6], "hit": ["SlashRelease", .36, 1.25]},
 	"revenant": {"hp": 210, "per": 26, "dmg": 52, "pd": 9, "sp": 3.0, "reach": 2.15, "wind": .92, "h": 2.35, "name": "Thorn Revenant", "idle": "HurtIdle", "walk": "LightWalking", "run": "LightRunning", "ready": ["Slash1", .0, .42], "hit": ["Slash1", .47, 1.2]},
-	"wisp": {"hp": 110, "per": 16, "dmg": 40, "pd": 8, "sp": 2.6, "reach": 9.0, "wind": 1.0, "h": 2.4, "name": "Grave Wisp", "idle": "k_Idle", "walk": "k_Idle", "run": "k_Idle", "ready": ["k_Spellcast_Long", 0., 1.1], "hit": ["k_Spellcast_Shoot", .20, 1.0]}}
+	"wisp": {"hp": 110, "per": 16, "dmg": 40, "pd": 8, "sp": 2.6, "reach": 9.0, "wind": 1.0, "h": 2.4, "name": "Grave Wisp", "idle": "k_Idle", "walk": "k_Idle", "run": "k_Idle", "ready": ["k_Spellcast_Long", 0., 1.1], "hit": ["k_Spellcast_Shoot", .20, 1.0]},
+	"archer": {"hp": 110, "per": 16, "dmg": 36, "pd": 8, "sp": 3.2, "reach": 12.0, "wind": 1.05, "h": 2.15, "name": "Raider archer", "idle": "LightIdle", "walk": "LightWalking", "run": "LightRunning", "ready": ["k_Spellcast_Long", 0., 1.2], "hit": ["k_Throw", .30, 1.3]},
+	"wolf": {"hp": 90, "per": 14, "dmg": 34, "pd": 7, "sp": 5.4, "reach": 1.9, "wind": .60, "h": 1.35, "name": "Wolf", "beast": true, "idle": "idle", "walk": "walk", "run": "run", "ready": ["low", 0., 1.], "hit": ["bite", 0., 1.]},
+	"boar": {"hp": 210, "per": 24, "dmg": 56, "pd": 9, "sp": 4.4, "reach": 2.1, "wind": .85, "h": 1.25, "name": "Boar", "beast": true, "idle": "idle", "walk": "walk", "run": "run", "ready": ["low", 0., 1.], "hit": ["bite", 0., 1.]}}
 var type: String
 var c: Dictionary
 var a: Actor
@@ -35,8 +38,32 @@ var st := {}
 var hitdone := false
 var via := [] # corners to walk through first, such as the gate
 var job := ""
+var elite := [] # model, name, size, health times
+var mode := "idle"
+var bst := {"ph": 0., "g": 0., "k": 0.}
+var shootr := false
 var fl_t := 0.
 static var tokens := 0
+## People play their motions; animals only remember which one, and Beast works out the legs.
+func act(n: String, blend := .18, speed := 1.0, from := 0.0, again := false):
+	if c.get("beast"):
+		if mode != n:
+			mode = n
+			bst.k = 0.
+	else:
+		a.play(n, blend, speed, from, again)
+func grow(e: Array) -> Foe:
+	elite = e
+	c = c.duplicate()
+	c.name = e[1]
+	c.h *= e[2]
+	h = c.h
+	c.reach *= lerpf(1, e[2], .7)
+	c.dmg *= 1.25
+	hp = roundf(hp * e[3])
+	top = hp
+	r *= e[2]
+	return self
 func setup(k: String, x: float, z: float, lv: int, on := false) -> Foe:
 	type = k
 	c = KIND[k]
@@ -44,13 +71,14 @@ func setup(k: String, x: float, z: float, lv: int, on := false) -> Foe:
 	position = Vector3(x, Game.H(x, z), z)
 	home = position
 	yaw = randf() * TAU
-	hp = roundf(c.hp + c.per * lv)
+	hp = roundf((c.hp + c.per * lv) * (1. + .35 * int(Game.S.get("exile", 0))))
 	top = hp
 	def = 12 + 2 * lv
 	h = c.h
 	awake = on
 	summoned = on
 	fl = k == "wisp"
+	shootr = k in ["wisp", "archer"]
 	cool = randf_range(.4, 1.4)
 	return self
 func _ready():
@@ -64,10 +92,12 @@ func _ready():
 	cs.shape.height = 1.7
 	cs.position.y = 1
 	add_child(cs)
-	a = Actor.new(type if type != "raider" else ["raider", "raider2", "raider3"].pick_random())
+	a = Actor.new(elite[0] if not elite.is_empty() else ["raider", "raider2", "raider3"].pick_random() if type in ["raider", "archer"] else type)
 	add_child(a)
-	a.scale = Vector3.ONE * c.get("s", randf_range(.97, 1.06))
-	a.play(c.idle)
+	a.scale = Vector3.ONE * (elite[2] if not elite.is_empty() else c.get("s", randf_range(.97, 1.06)))
+	if type == "archer" and elite.is_empty():
+		a.arm("stick")
+	act(c.idle)
 	hsm = LimboHSM.new()
 	add_child(hsm)
 	hsm.update_mode = LimboHSM.MANUAL
@@ -88,7 +118,7 @@ func _ready():
 	hsm.set_active(true)
 	if awake and type in ["revenant", "wisp"]: # these rise out of the ground
 		Game.fx.burst(position + Vector3.UP * .6, 18, "#6affb0", 2.5, 1.5, .12)
-		a.play("Spawn", 0, 1.2, 0, true)
+		act("Spawn", 0, 1.2, 0, true)
 		cool = 1.6
 func to_hero() -> Vector3:
 	return Game.P.position - position
@@ -140,11 +170,10 @@ func in_idle():
 func do_idle(dt: float):
 	t -= dt
 	var P := Game.P
-	var see := 4.2 if P.crouch else 9. if Game.S.step < 3 and type == "raider" else 11.
+	var see := (4.2 if P.crouch else 9. if Game.S.step < 3 and type == "raider" else 11.) * (1.35 if type == "wolf" else .7 if type == "boar" else 1.)
 	if dist() < see and P.dead <= 0:
 		awake = true
-		if type != "raider":
-			Game.fx.play("whisper")
+		Game.fx.play({"raider": "talk", "archer": "talk", "wolf": "howl", "boar": "growl"}.get(type, "whisper"))
 	if awake:
 		hsm.dispatch(&"notice")
 		return
@@ -170,12 +199,12 @@ func do_chase(dt: float):
 		hsm.dispatch(&"lose")
 		return
 	yaw += angle_difference(yaw, py) * minf(1, dt * 6)
-	var want: float = 6.5 if fl else c.reach * .8
+	var want: float = 6.5 if fl else 9. if shootr else c.reach * .8
 	var s := 0.
 	var mv := py
 	if d > want + .3:
-		s = c.sp * (.45 if cool > .6 and d < 5 and not fl else 1.)
-	elif d < want - (1.8 if fl else .7):
+		s = c.sp * (.45 if cool > .6 and d < 5 and not shootr else 1.)
+	elif d < want - (1.8 if fl else 3. if shootr else .7):
 		s = -1.3
 	if cool > 0 and d < 5.5:
 		mv += (1. if home.x > 0 else -1.) * .9
@@ -201,18 +230,18 @@ func do_chase(dt: float):
 	walk(mv, s, dt)
 	legs()
 func wants(d: float) -> bool:
-	return cool <= 0 and d < (11. if fl else c.reach + .5) and tokens < 2 and Game.I.state == "play"
+	return cool <= 0 and d < (11. if fl else 13. if shootr else c.reach + .5) and tokens < 2 and Game.I.state == "play"
 func in_wind():
 	t = c.wind * Game.D.DIFF[Game.S.diff][1]
-	a.play(c.ready[0], .15, c.ready[2] / Game.D.DIFF[Game.S.diff][1], c.ready[1], true)
-	if fl:
-		Game.fx.play("whisper")
+	act(c.ready[0], .15, c.ready[2] / Game.D.DIFF[Game.S.diff][1], c.ready[1], true)
+	if shootr:
+		Game.fx.play("whisper" if fl else "swing")
 	else:
 		dec = Game.fx.warn(1, position.x, position.z, c.reach + .75, dir(), t, .85)
 		yaw = dir()
 func do_wind(dt: float):
 	t -= dt
-	if fl:
+	if shootr:
 		yaw += angle_difference(yaw, dir()) * minf(1, dt * 6)
 	walk(yaw, 0, dt)
 	if t <= 0:
@@ -220,22 +249,22 @@ func do_wind(dt: float):
 func in_strike():
 	t = .55
 	dec = null
-	a.play(c.hit[0], .06, c.hit[2], c.hit[1], true)
-	if fl:
-		Game.I.shoot(position, yaw, c.dmg + c.pd * level)
+	act(c.hit[0], .06, c.hit[2], c.hit[1], true)
+	if shootr:
+		Game.I.shoot(position, yaw, c.dmg + c.pd * level, not fl)
 	else:
-		Game.fx.play("swing")
+		Game.fx.play("growl" if c.get("beast") else "swing")
 		if Fx.inside(1, position.x, position.z, c.reach + .75, yaw, .85, Game.P.position):
 			Game.P.hurt(c.dmg + c.pd * level, position)
 func do_strike(dt: float):
 	t -= dt
-	walk(yaw, 1.6 if t > .35 and not fl else 0., dt)
+	walk(yaw, 0. if t <= .35 or shootr else 6. if c.get("beast") else 1.6, dt)
 	if t <= 0:
 		free_token()
-		cool = randf_range(1.1, 2.2)
+		cool = randf_range(1.1, 2.2) * (.75 if not elite.is_empty() else 1.)
 		hsm.dispatch(&"done")
 func in_stagger():
-	a.play("Hurt1" if randf() < .5 else "Hurt2", .05, 1.3 if t < .5 else .7, 0, true)
+	act("Hurt1" if randf() < .5 else "Hurt2", .05, 1.3 if t < .5 else .7, 0, true)
 func do_stagger(dt: float):
 	t -= dt
 	velocity = kv * maxf(0, t) * 3
@@ -249,19 +278,19 @@ func in_dead():
 	t = 0
 	collision_mask = 0
 	remove_from_group("foe")
-	a.play("Die1", .08, 1.15, 0, true)
-	Game.S.gold += 4 + randi() % 7
-	Game.I.add_xp(8 + 2 * level)
+	act("Die1", .08, 1.15, 0, true)
+	Game.S.gold += roundi((4 + randi() % 7) * (0. if c.get("beast") else 6. if not elite.is_empty() else 1.) * Game.boon("gold"))
+	Game.I.add_xp((8 + 2 * level) * (5 if not elite.is_empty() else 1))
 	Game.I.killed(self)
-	if type != "raider":
+	if type in ["revenant", "wisp"]:
 		Game.fx.play("whisper")
-		if randf() < .1 and Game.S.ore < 9:
+		if randf() < .1 and Game.S.ore < 99:
 			Game.S.ore += 1
 			Game.ui.say("Found grave-root ore.", 2.5)
 func do_dead(dt: float):
 	t += dt
 	if randf() < .3:
-		Game.fx.burst(position + Vector3.UP * .4, 2, "#5a4a3a" if type == "raider" else "#7dffb0", .8, 1.5, .1, .8, -1.5)
+		Game.fx.burst(position + Vector3.UP * .4, 2, "#5a4a3a" if type not in ["revenant", "wisp"] else "#7dffb0", .8, 1.5, .1, .8, -1.5)
 	if t > 1.6:
 		a.position.y -= dt * .8
 	if t > 3.0:
@@ -293,11 +322,11 @@ func walk(mv: float, s: float, dt: float):
 			ds = 1. if randf() < .5 else -1.
 func legs():
 	if sp < .3:
-		a.play(c.idle, .2)
+		act(c.idle, .2)
 	elif sp < 2.2:
-		a.play(c.walk, .2, sp / 1.4)
+		act(c.walk, .2, sp / 1.4)
 	else:
-		a.play(c.run, .18, sp / 4.2)
+		act(c.run, .18, sp / 4.2)
 func tick(dt: float):
 	var d := position.distance_to(Game.P.position)
 	var see := d < 62
@@ -306,9 +335,16 @@ func tick(dt: float):
 		return
 	a.shadow(d < 24)
 	hsm.update(dt)
+	if c.get("beast"):
+		bst.k += dt
+		var k: float = bst.k
+		Beast.legs(a, bst, sp if hp > 0 else 0., dt, 1. if mode == "idle" and not awake and sin(k * .4) > .3 else 0., minf(1, k * 5) if mode == "low" else 0., maxf(0, 1. - k * 2.4) if mode == "bite" else 0.)
+		a.rotation.z = lerpf(a.rotation.z, 1.45 if hp <= 0 else .35 * sin(k * 20) if mode.begins_with("Hurt") and k < .3 else 0., minf(1, dt * 7))
 	fl_t = maxf(0, fl_t - dt)
 	a.flash(fl_t * 4)
 	a.rotation.y = yaw
+	if dec and not is_instance_valid(dec.m):
+		dec = null
 	if dec:
 		dec.m.position = Vector3(position.x, 0, position.z)
 	if fl and hp > 0:

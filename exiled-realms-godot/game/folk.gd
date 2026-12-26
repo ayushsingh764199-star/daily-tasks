@@ -22,6 +22,14 @@ var clang := 0.
 var follow := false
 var ambush := false
 var guard := false
+var soul := []
+var talking := false # in a conversation with the hero
+var speaks := true
+var chat := -30. # seconds left with a neighbour, then a rest until the next one
+var mate: Folk
+var word := ""
+var word_t := 0.
+var seen := -20.
 var door := Vector3.ZERO
 var roam := false
 var kid := false
@@ -40,6 +48,7 @@ func setup(kind: String, x: float, z: float, yw: float, o := {}) -> Folk:
 	job = o.get("job", "w_talk")
 	path = o.get("path", [])
 	line = o.get("line", "")
+	soul = o.get("soul", [])
 	story = o.get("story", false)
 	mob = o.get("crowd", false)
 	roam = o.get("walk", false)
@@ -89,6 +98,11 @@ func tick(dt: float):
 	if d >= 58:
 		return
 	a.shadow(d < 24)
+	if talking:
+		stand_talk(dt)
+		if mob:
+			a.step(dt, 1)
+		return
 	if id == "deer":
 		deer(d, dt)
 		return
@@ -122,6 +136,19 @@ func tick(dt: float):
 					Game.fx.burst(a.at("haR", Vector3(0, 0, .4)), 10, "#ffb347", 2.4, 1.2, .05, .5)
 	position.y = Game.H(position.x, position.z)
 	a.rotation.y = yaw
+## Stop, turn round and give the hero your full attention.
+func stand_talk(dt: float):
+	sp = lerpf(sp, 0, minf(1, dt * 9))
+	face(Game.P.position, dt, 6)
+	a.visible = true
+	a.play("w_talk" if speaks else "w_stand", .35)
+	position.y = Game.H(position.x, position.z)
+	a.rotation.y = yaw
+func hail(o: Folk, t: float, w: String, late: float):
+	mate = o
+	chat = t
+	word = w
+	word_t = late
 ## One of the fifty: does a job, walks the lanes, goes home at night and runs when the bell rings.
 func town(dt: float, d: float):
 	var L := Game.life
@@ -152,10 +179,32 @@ func town(dt: float, d: float):
 			return
 		go(door, dt, q, .8, 4.4 if L.alarm else 1.5)
 		a.play("LightRunning" if sp > 2.4 else "LightWalking", .2, maxf(.5, sp / (4.2 if sp > 2.4 else 1.4)))
+	elif chat > 0 and is_instance_valid(mate):
+		chat -= dt
+		word_t -= dt
+		if word_t <= 0 and word != "":
+			Game.ui.hail(self, word)
+			word = ""
+		sp = lerpf(sp, 0, minf(1, dt * 8))
+		if sp > .3:
+			position += Vector3(sin(yaw), 0, cos(yaw)) * sp * dt
+		face(mate.position, dt, 5)
+		a.play("w_talk" if fmod(chat + float(get_meta("late", 0.)) * 3., 3.) < 1.6 else "w_stand", .4)
+		if chat <= 0:
+			chat = -1
 	elif roam:
 		lost = 0
+		chat = maxf(-31., chat - dt)
+		seen -= dt
+		# somebody walks up to them: they stop and nod
+		if not kid and d < 2.7 and seen < -20. and Game.I.state == "play" and P.speed < 3. and not P.mounted:
+			seen = 3.2
+			Game.ui.hail(self, "Good day, sir knight." if Game.S.get("known", {}).get(soul[1] if soul.size() else "", 0) == 0 else "Good to see you again.")
 		if kid and d < 9 and d > 2.4 and Game.I.state == "play" and Game.P.speed > .5 and not Game.P.mounted:
 			go(P.position, dt, d, 2.2, 3.6)
+		elif seen > 0:
+			sp = lerpf(sp, 0, minf(1, dt * 7))
+			face(P.position, dt, 5)
 		elif wait > 0:
 			wait -= dt
 			sp = lerpf(sp, 0, minf(1, dt * 6))
@@ -212,7 +261,7 @@ func deer(d: float, dt: float):
 	var P := Game.P
 	if d < (2.6 if P.crouch else 8.) and P.speed > .4 and sp < 4:
 		var q := atan2(position.x - P.position.x, position.z - P.position.z) + randf_range(-.5, .5)
-		to = Vector3(clampf(position.x + sin(q) * 17, -52, 52), 0, clampf(position.z + cos(q) * 17, -46, 40))
+		to = Vector3(position.x + sin(q) * 17, 0, position.z + cos(q) * 17)
 		run = 3
 		wait = 0
 	run = maxf(0, run - dt)
@@ -222,7 +271,7 @@ func deer(d: float, dt: float):
 		wait -= dt
 	elif l < 1:
 		wait = randf_range(3, 9)
-		to = Vector3(clampf(home.x + randf_range(-11, 11), -52, 52), 0, clampf(home.z + randf_range(-11, 11), -44, 38))
+		to = Vector3(home.x + randf_range(-11, 11), 0, home.z + randf_range(-11, 11))
 	else:
 		want = 6.5 if run > 0 else 1.1
 		face(to, dt, 5. if run > 0 else 1.6)

@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://mat/build.gdshader" id="1_8dcuy"]
+[ext_resource type="Texture2D" path="res://tex/plaster_a.png" id="2_78he5"]
+[ext_resource type="Texture2D" path="res://tex/plaster_n.png" id="3_uqoir"]
+[ext_resource type="Texture2D" path="res://tex/plaster_orm.png" id="4_1gm55"]
+[ext_resource type="Texture2D" path="res://tex/stain.png" id="5_n35xn"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_8dcuy")
+shader_parameter/albedo = ExtResource("2_78he5")
+shader_parameter/bump = ExtResource("3_uqoir")
+shader_parameter/orm = ExtResource("4_1gm55")
+shader_parameter/stain = ExtResource("5_n35xn")
+shader_parameter/tint = Color(0.8117647, 0.76862746, 0.6509804, 1)
+shader_parameter/grime = 0.55
+shader_parameter/moss = 0.0
+shader_parameter/deep = 1.2

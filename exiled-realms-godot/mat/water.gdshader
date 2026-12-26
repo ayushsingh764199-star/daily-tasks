@@ -1,12 +1,12 @@
 shader_type spatial;
 render_mode specular_schlick_ggx;
-uniform sampler2D n1 : hint_normal, repeat_enable, filter_linear_mipmap;
-uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
-uniform vec3 deep : source_color = vec3(.06, .20, .22);
-uniform vec3 shallow : source_color = vec3(.30, .48, .40);
-varying vec3 w;
+// All still water lies at one height. The alpha of the tint picture says how deep it is.
+uniform sampler2D n1 : hint_normal, repeat_enable, filter_linear_mipmap; uniform sampler2D tm : filter_linear, repeat_disable;
+uniform vec3 deep : source_color = vec3(.045, .17, .20); uniform vec3 shallow : source_color = vec3(.30, .46, .38);
+global uniform float wind; varying vec3 w;
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec2 p = w.xz; vec3 a = texture(n1, p * .11 + TIME * .012).xyz, b = texture(n1, p * .23 - TIME * .017).xyz; NORMAL_MAP = (a + b) * .5; NORMAL_MAP_DEPTH = .35;
-	float d = length(p - vec2(34.0, 20.0)); float e = smoothstep(12.5, 5.0, d); ALBEDO = mix(shallow, deep, e); ROUGHNESS = .06; METALLIC = 0.0; SPECULAR = .6; ALPHA = mix(.35, .93, e);
+	float d = texture(tm, (p + vec2(384.5, 512.5)) / 768.0).a; if (d < .01) discard; float e = smoothstep(.05, .85, d); float foam = smoothstep(.12, .02, d) * smoothstep(.45, .62, a.x * .6 + b.y * .4 + .06 * sin(TIME * 1.2 + d * 60.0));
+	ALBEDO = mix(mix(shallow, deep, e), vec3(.8, .84, .82), foam * .6); ROUGHNESS = mix(.05, .6, foam); METALLIC = 0.0; SPECULAR = .6; ALPHA = mix(.28, .94, e) * smoothstep(.0, .05, d) + foam * .25;
 }
