@@ -1,0 +1,500 @@
+12-26 02:38:05.209  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdDrawClusterHUAWEI
+12-26 02:38:05.209  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdDrawClusterIndirectHUAWEI
+12-26 02:38:05.209  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetCalibratedTimestampsKHR
+12-26 02:38:05.209  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetRenderingAttachmentLocationsKHR
+12-26 02:38:05.209  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetRenderingInputAttachmentIndicesKHR
+12-26 02:38:05.210  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetLineStippleKHR
+12-26 02:38:05.210  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdBindIndexBuffer2KHR
+12-26 02:38:05.210  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetDeviceImageSubresourceLayoutKHR
+12-26 02:38:05.210  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetImageSubresourceLayout2KHR
+12-26 02:38:05.210  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetRenderingAreaGranularityKHR
+12-26 02:38:05.210  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdBindDescriptorSets2KHR
+12-26 02:38:05.210  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdPushConstants2KHR
+12-26 02:38:05.210  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdPushDescriptorSet2KHR
+12-26 02:38:05.210  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdPushDescriptorSetWithTemplate2KHR
+12-26 02:38:05.210  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdBindDescriptorBufferEmbeddedSamplers2EXT
+12-26 02:38:05.210  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetDescriptorBufferOffsets2EXT
+12-26 02:38:05.210  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkMapMemory2KHR
+12-26 02:38:05.210  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkUnmapMemory2KHR
+12-26 02:38:05.210  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetEncodedVideoSessionParametersKHR
+12-26 02:38:05.211  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdCudaLaunchKernelNV
+12-26 02:38:05.211  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCreateCudaFunctionNV
+12-26 02:38:05.211  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCreateCudaModuleNV
+12-26 02:38:05.211  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkDestroyCudaFunctionNV
+12-26 02:38:05.211  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkDestroyCudaModuleNV
+12-26 02:38:05.211  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetCudaModuleCacheNV
+12-26 02:38:05.211  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdUpdatePipelineIndirectBufferNV
+12-26 02:38:05.211  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetPipelineIndirectDeviceAddressNV
+12-26 02:38:05.211  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetPipelineIndirectMemoryRequirementsNV
+12-26 02:38:05.211  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetLatencyTimingsNV
+12-26 02:38:05.211  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkLatencySleepNV
+12-26 02:38:05.211  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkQueueNotifyOutOfBandNV
+12-26 02:38:05.211  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkSetLatencyMarkerNV
+12-26 02:38:05.211  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkSetLatencySleepModeNV
+12-26 02:38:05.213  3455  3710 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetExclusiveScissorEnableNV
+12-26 02:38:05.366  1649  2034 I SP.AiAi : Scheduling: download registered, 1 started, 2 paused, 0 scheduled, 4 pending: manifests:kg_collections_table-21051103 @ {W:b:u:l, bg}, manifests:actions-ranking-table-211005 @ {W:b:u:l, bg}, manifests:spelling_correction-22110320 {W:b:I:l, bg}, manifests:captions_i18n_v0_background-20210623 @ * {W:b:u:l, bg}
+12-26 02:38:05.424  3455  3710 I godot   : Vulkan 1.3.0 - Forward Mobile - Using Device #0: Unknown - SwiftShader Device (Subzero)
+12-26 02:38:05.798     0     0 I binder  : 523:574 ioctl 400c620e 7690d960cb30 returned -11
+12-26 02:38:05.799     0     0 I binder  : 523:574 ioctl 400c620e 7690d960cb30 returned -11
+12-26 02:38:06.249  1422  1521 I HeterodyneSyncer: Removed 0 invalid users [CONTEXT service_id=51 ]
+12-26 02:38:06.489  1853  1853 W YT.MDX.acet: CastAppId for type 0 not found. Defaulting to mainCastAppId.
+12-26 02:38:06.503  1853  1853 W YT.MDX.acet: CastAppId for type 0 not found. Defaulting to mainCastAppId.
+12-26 02:38:06.552  1853  1853 W YT.MDX.acet: CastAppId for type 0 not found. Defaulting to mainCastAppId.
+12-26 02:38:06.667   859   859 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: realms.exiled.godot, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-26 02:38:06.711  2968  2968 I DialerTaskSchedulerJobService: com.android.voicemail.impl.scheduling.TaskSchedulerJobService.scheduleJob:185 job 0 scheduled [CONTEXT enable_persistent_logger=true ]
+12-26 02:38:06.879   523   764 D ConnectivityService: requestNetwork for uid/pid:10139/1853 activeRequest: null callbackRequest: 97 [NetworkRequest [ REQUEST id=98, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10139 RequestorUid: 10139 RequestorPkg: com.google.android.youtube UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:38:06.990   859   859 I HibernationPolicy: user 0 is a profileowner. Running hibernation job.
+12-26 02:38:07.109   523  2217 D ConnectivityService: requestNetwork for uid/pid:1000/523 asUid: 10176 activeRequest: null callbackRequest: 99 [NetworkRequest [ REQUEST id=100, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10176 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:38:07.128   523  2227 D ConnectivityService: requestNetwork for uid/pid:10176/3859 activeRequest: null callbackRequest: 101 [NetworkRequest [ REQUEST id=102, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10176 RequestorUid: 10176 RequestorPkg: com.google.android.rkpdapp UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:38:07.334     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:38:07.353     0     0 I servicemanager: Since 'android.hardware.drm.IDrmFactory/clearkey' could not be found, trying to start it as a lazy AIDL service. (if it's not configured to be a lazy service, it may be stuck starting or still starting).
+12-26 02:38:07.358     0     0 I init    : starting service 'vendor.drm-clearkey-service'...
+12-26 02:38:07.371     0     0 I init    : ... started service 'vendor.drm-clearkey-service' has pid 3912
+12-26 02:38:07.372     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/android.hardware.drm.IDrmFactory/clearkey' from pid: 133 (/system/bin/servicemanager)
+12-26 02:38:07.500     0     0 I servicemanager: Found android.hardware.drm.IDrmFactory/clearkey in device VINTF manifest.
+12-26 02:38:07.501     0     0 I BpBinder: onLastStrongRef automatically unlinking death recipients:
+12-26 02:38:07.603     0     0 I servicemanager: Notifying android.hardware.drm.IDrmFactory/clearkey they do (previously: don't) have clients when we now have a record of a client
+12-26 02:38:07.633     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:38:07.681     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:38:07.667   523  1999 D ConnectivityService: requestNetwork for uid/pid:1000/523 asUid: 10154 activeRequest: null callbackRequest: 103 [NetworkRequest [ REQUEST id=104, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10154 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:38:07.996     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+12-26 02:38:07.997     0     0 I binder  : undelivered transaction 167691, process died.
+12-26 02:38:07.998     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+12-26 02:38:07.999     0     0 I binder  : undelivered transaction 167997, process died.
+12-26 02:38:07.841  2968  2968 I DialerTaskSchedulerJobService: com.android.voicemail.impl.scheduling.TaskSchedulerJobService.onStartJob:99 starting 0 [CONTEXT enable_persistent_logger=true ]
+12-26 02:38:08.220  1422  3856 I NearbyDiscovery: Show notifications: 0 total, no changes since last shown, no-op. [CONTEXT service_id=265 ]
+12-26 02:38:08.311  1558  1707 I SP      : GC for 'delight' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:38:08.435   523  2227 D ConnectivityService: requestNetwork for uid/pid:10131/1422 activeRequest: null callbackRequest: 105 [NetworkRequest [ REQUEST id=106, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10131 RequestorUid: 10131 RequestorPkg: com.google.android.gms UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:38:08.740   523  1999 D ConnectivityService: requestNetwork for uid/pid:1000/523 asUid: 10131 activeRequest: null callbackRequest: 108 [NetworkRequest [ REQUEST id=109, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10131 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:38:09.259     0     0 I binder  : 523:574 ioctl 400c620e 7690d960cb30 returned -11
+12-26 02:38:09.260     0     0 I binder  : 523:574 ioctl 400c620e 7690d960cb30 returned -11
+12-26 02:38:09.309     0     0 I binder  : release 3984:4054 transaction 189703 out, still active
+12-26 02:38:09.310     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+12-26 02:38:09.314     0     0 I binder  : 2229:523 reply target not found
+12-26 02:38:09.315     0     0 I binder  : 523:2229 transaction reply to 0:0 failed 189891/29189/0, size 344-0 line 3140
+12-26 02:38:09.317     0     0 I binder  : send failed reply for transaction 189703, target dead
+12-26 02:38:09.752  3941  4036 I org.webrtc.Logging: CrashStartupListener: Checking conference crashes for 0 account(s).
+12-26 02:38:10.223  1422  3856 I NearbyDiscovery: Show notifications: 0 total, no changes since last shown, no-op. [CONTEXT service_id=265 ]
+12-26 02:38:10.827     0     0 I logd    : start watching /data/system/packages.list ...
+12-26 02:38:10.828     0     0 I logd    : ReadPackageList, total packages: 200
+12-26 02:38:10.659  1649  2028 I SP.AiAi : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 3 pending: manifests:actions-ranking-table-211005 @ {W:b:u:l, bg}, manifests:spelling_correction-22110320 {W:b:I:l, bg}, manifests:captions_i18n_v0_background-20210623 @ {W:b:u:l, bg}
+12-26 02:38:11.046  1500  1500 D Backup  : [D2dTransport] Moved from state 0 to 0
+12-26 02:38:11.393  1649  1988 I LanguagePackMaintenance: Background downloading 0 packs, for an ideal set of 0 total packs
+12-26 02:38:11.414  1649  1988 I LanguagePackMaintenance: Background deleting 0 stale packs: 
+12-26 02:38:11.773   523  2239 D ConnectivityService: requestNetwork for uid/pid:1000/523 asUid: 10143 activeRequest: null callbackRequest: 110 [NetworkRequest [ REQUEST id=111, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10143 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:38:11.983   336  4180 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:11.983   336  4179 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:11.992   336  4183 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:11.995   336  4182 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:12.603     0     0 I servicemanager: Notifying android.hardware.drm.IDrmFactory/clearkey they don't (previously: do) have clients when we now have no record of a client
+12-26 02:38:12.606     0     0 I servicemanager: Unregistering android.hardware.drm.IDrmFactory/clearkey
+12-26 02:38:12.415  3912  3912 I AidlLazyServiceRegistrar: Process has 0 (of 1 available) client(s) in use after notification android.hardware.drm.IDrmFactory/clearkey has clients: 0
+12-26 02:38:12.607     0     0 I BpBinder: onLastStrongRef automatically unlinking death recipients:
+12-26 02:38:12.609     0     0 I init    : Service 'vendor.drm-clearkey-service' (pid 3912) exited with status 0 oneshot service took 5.249000 seconds in background
+12-26 02:38:12.611     0     0 I init    : Sending signal 9 to service 'vendor.drm-clearkey-service' (pid 3912) process group...
+12-26 02:38:12.613     0     0 I libprocessgroup: Successfully killed process cgroup uid 1013 pid 3912 in 0ms
+12-26 02:38:12.691  1649  2028 I SP.AiAi : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 2 pending: manifests:spelling_correction-22110320 {W:b:I:l, bg}, manifests:captions_i18n_v0_background-20210623 @ {W:b:u:l, bg}
+12-26 02:38:12.962     0     0 I logd    : logdr: UID=10131 GID=10131 PID=1500 n tail=0 logMask=4 pid=0 start=0ns deadline=0ns
+12-26 02:38:13.197     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:38:13.591  4216  4346 I GmsAccounts: GMSCore Auth returned 0 accounts.
+12-26 02:38:13.591  4216  4346 I GmsAccounts: GoogleOwnersProvider returned 0 accounts.
+12-26 02:38:13.877     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 3646) process group...
+12-26 02:38:13.884     0     0 I libprocessgroup: Successfully killed process cgroup uid 1000 pid 3646 in 5ms
+12-26 02:38:13.885     0     0 I init    : Control message: Processed ctl.stop for 'idmap2d' from pid: 523 (system_server)
+12-26 02:38:13.887     0     0 I init    : Service 'idmap2d' (pid 3646) received signal 9
+12-26 02:38:13.890     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:38:13.740  1649  2034 I SP.AiAi : Scheduling: download registered, 0 started, 0 paused, 0 scheduled, 3 pending: manifests:spelling_correction-22110320 {W:b:I:l, bg}, manifests:captions_i18n_v0_background-20210623 @ {W:b:u:l, bg}, kg_collections_table:collections_table_main_21980965fbd997111d89f86c16e9e090 {W:b:u:l, bg}
+12-26 02:38:13.896  1649  2034 I SP.AiAi : Scheduling: download registered, 0 started, 0 paused, 0 scheduled, 4 pending: manifests:spelling_correction-22110320 {W:b:I:l, bg}, manifests:captions_i18n_v0_background-20210623 @ {W:b:u:l, bg}, kg_collections_table:collections_table_main_21980965fbd997111d89f86c16e9e090 {W:b:u:l, bg}, actions-ranking-table:table_5f787033cc44fc7a8804e0030b2bf848 {W:b:u:l, bg}
+12-26 02:38:14.123   859  1198 D BasePermissionEventStorage: 0 old permission events removed
+12-26 02:38:14.143   523   764 D ConnectivityService: requestNetwork for uid/pid:1000/523 asUid: 10130 activeRequest: null callbackRequest: 112 [NetworkRequest [ REQUEST id=113, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:38:14.166  1500  2768 I BlockstoreStorage: Clearing Blockstore Data for package realms.exiled.godot [CONTEXT service_id=258 ]
+12-26 02:38:14.992  1036  1283 D BtGatt.GattService: onScanFilterConfig() - clientIf=2, action = 0 status = 0, filterType=0, availableSpace=0
+12-26 02:38:14.993  1036  1283 D BtGatt.GattService: onScanFilterConfig() - clientIf=2, action = 0 status = 0, filterType=0, availableSpace=0
+12-26 02:38:14.993  1036  1283 D BtGatt.GattService: onScanFilterConfig() - clientIf=2, action = 0 status = 0, filterType=0, availableSpace=0
+12-26 02:38:14.993  1036  1283 D BtGatt.GattService: onScanFilterConfig() - clientIf=2, action = 0 status = 0, filterType=0, availableSpace=0
+12-26 02:38:14.993  1036  1283 D BtGatt.GattService: onScanFilterConfig() - clientIf=2, action = 0 status = 0, filterType=0, availableSpace=0
+12-26 02:38:16.761     0     0 I binder_alloc: 1422: binder_alloc_buf size 1056768 failed, no address space
+12-26 02:38:16.801     0     0 I binder_alloc: allocated: 4160 (num: 8 largest: 2672), free: 1036224 (num: 6 largest: 1027200)
+12-26 02:38:16.803     0     0 I binder  : cannot allocate buffer: no space left
+12-26 02:38:16.803     0     0 I binder  : 1500:3528 transaction call to 1422:0 failed 229449/29201/-28, size 1056768-0 line 3406
+12-26 02:38:16.876  1649  2028 I SP.AiAi : Scheduling: download stopped, 0 started, 0 paused, 3 scheduled, 3 pending: manifests:spelling_correction-22110320 * {W:b:I:l, bg}, kg_collections_table:collections_table_main_21980965fbd997111d89f86c16e9e090 * {W:b:u:l, bg}, actions-ranking-table:table_5f787033cc44fc7a8804e0030b2bf848 * {W:b:u:l, bg}
+12-26 02:38:17.101     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+12-26 02:38:17.090  1500  3530 I Checkin : [CheckinOperation] Starting Checkin: Default Task Reason : 5 Force : false UserId : 0 Start time : 70493
+12-26 02:38:18.591     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:38:18.742  1649  2028 I SP.AiAi : Scheduling: job start ({W:b:u:l, bg}), 2 started, 0 paused, 1 scheduled, 3 pending: manifests:spelling_correction-22110320 * {W:b:I:l, bg}, kg_collections_table:collections_table_main_21980965fbd997111d89f86c16e9e090 @ * {W:b:u:l, bg}, actions-ranking-table:table_5f787033cc44fc7a8804e0030b2bf848 @ * {W:b:u:l, bg}
+12-26 02:38:18.891  1422  3856 I NearbyDiscovery: Show notifications: 0 total, no changes since last shown, no-op. [CONTEXT service_id=265 ]
+12-26 02:38:19.040  1649  2034 I SP.AiAi : Scheduling: download registered, 1 started, 2 paused, 0 scheduled, 4 pending: manifests:spelling_correction-22110320 {W:b:I:l, bg}, kg_collections_table:collections_table_main_21980965fbd997111d89f86c16e9e090 @ {W:b:u:l, bg}, actions-ranking-table:table_5f787033cc44fc7a8804e0030b2bf848 @ {W:b:u:l, bg}, captions_i18n_v0_mandatory:sound_recognition_v1 @ * {W:b:u:l, bg}
+12-26 02:38:19.142  1649  2034 I SP.AiAi : Scheduling: download registered, 1 started, 0 paused, 0 scheduled, 5 pending: manifests:spelling_correction-22110320 {W:b:I:l, bg}, kg_collections_table:collections_table_main_21980965fbd997111d89f86c16e9e090 @ {W:b:u:l, bg}, actions-ranking-table:table_5f787033cc44fc7a8804e0030b2bf848 @ {W:b:u:l, bg}, captions_i18n_v0_mandatory:sound_recognition_v1 @ {W:b:u:l, bg}, captions_i18n_v0_en-US:asr_en-US_v3003 @ * {W:b:u:l, bg}
+12-26 02:38:19.416  3455  3710 D ms.exiled.godot: PlayerBase::PlayerBase()
+12-26 02:38:19.416  3455  3710 D ms.exiled.godot: TrackPlayerBase::TrackPlayerBase()
+12-26 02:38:19.416  3455  3710 I libOpenSLES: Emulating old channel mask behavior (ignoring positional mask 0x3, using default mask 0x3 based on channel count of 2)
+12-26 02:38:19.424  3455  3710 I godot   : 
+12-26 02:38:19.624     0     0 I binder  : 1524:1422 cannot find target node
+12-26 02:38:19.625     0     0 I binder  : 1422:1524 transaction async to 0:0 failed 241902/29189/-22, size 176-0 line 3210
+12-26 02:38:19.506  1500  4461 I AlarmManager: setExactAndAllowWhileIdle [name: RemindersNSREFRESH_TIME_REMINDERS_ALARM type: 0 triggerAtMillis: 1798329600000]
+12-26 02:38:19.819  1649  2028 I SP.AiAi : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 5 pending: manifests:spelling_correction-22110320 {W:b:I:l, bg}, kg_collections_table:collections_table_main_21980965fbd997111d89f86c16e9e090 {W:b:u:l, bg}, actions-ranking-table:table_5f787033cc44fc7a8804e0030b2bf848 @ {W:b:u:l, bg}, captions_i18n_v0_mandatory:sound_recognition_v1 @ {W:b:u:l, bg}, captions_i18n_v0_en-US:asr_en-US_v3003 @ {W:b:u:l, bg}
+12-26 02:38:19.824  1649  2028 I SP.AiAi : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 5 pending: manifests:spelling_correction-22110320 {W:b:I:l, bg}, kg_collections_table:collections_table_main_21980965fbd997111d89f86c16e9e090 {W:b:u:l, bg}, actions-ranking-table:table_5f787033cc44fc7a8804e0030b2bf848 {W:b:u:l, bg}, captions_i18n_v0_mandatory:sound_recognition_v1 @ {W:b:u:l, bg}, captions_i18n_v0_en-US:asr_en-US_v3003 @ {W:b:u:l, bg}
+12-26 02:38:20.612  1649  2028 I SP.AiAi : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 4 pending: manifests:spelling_correction-22110320 {W:b:I:l, bg}, kg_collections_table:collections_table_main_21980965fbd997111d89f86c16e9e090 {W:b:u:l, bg}, actions-ranking-table:table_5f787033cc44fc7a8804e0030b2bf848 {W:b:u:l, bg}, captions_i18n_v0_en-US:asr_en-US_v3003 @ {W:b:u:l, bg}
+12-26 02:38:20.645  1558  1605 I KeyboardGroupDefParser: KeyboardGroupDefParser.parseKeyboardGroupDef():88 parseKeyboardGroupDef() 2132214024 -> 0_resource_name_obfuscated : WaitTime = 0 ms : RunTime = 3 ms
+12-26 02:38:20.664  1558  1603 I ContentCacheModule: ContentCacheModule.lambda$loadKeywordMappingsAsync$3():266 Loaded 0 keyword --> image mappings and 0 keyword --> timestamp mappings
+12-26 02:38:20.888     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:38:21.046     0     0 I init    : starting service 'idmap2d'...
+12-26 02:38:21.048     0     0 I init    : ... started service 'idmap2d' has pid 4519
+12-26 02:38:21.049     0     0 I init    : Control message: Processed ctl.start for 'idmap2d' from pid: 523 (system_server)
+12-26 02:38:20.879  1558  1707 I SP      : Scheduling: download registered, 0 started, 0 paused, 1 scheduled, 1 pending: manifests:content_cache-2020101916 * {W:b:u:l, bg}
+12-26 02:38:20.914  1649  1649 I AiAiEcho: AppFetcherImplV2 updateApps package:[realms.exiled.godot], userId:[0], reason:[package is added.].
+12-26 02:38:21.052  1558  1707 I SP      : Scheduling: job start ({W:b:u:l, bg}), 1 started, 0 paused, 0 scheduled, 1 pending: manifests:content_cache-2020101916 @ * {W:b:u:l, bg}
+12-26 02:38:21.247  1558  1707 I SP      : Scheduling: download registered, 0 started, 0 paused, 1 scheduled, 1 pending: content_cache:3514c1e9a5c7d614d5646bd12032bfa6 * {m:b:u:l, bg}
+12-26 02:38:21.259  1558  1707 I SP      : Scheduling: job start ({m:b:u:l, bg}), 1 started, 0 paused, 0 scheduled, 1 pending: content_cache:3514c1e9a5c7d614d5646bd12032bfa6 @ * {m:b:u:l, bg}
+12-26 02:38:21.503  1649  2034 I SP.AiAi : GC for 'captions_i18n_v0_mandatory' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:38:21.519  1558  1707 I SP      : GC for 'content_cache' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:38:21.685  1649  1649 I AiAiEcho: AppFetcherImpl onPackageChanged realms.exiled.godot.
+12-26 02:38:21.686  1649  3473 I AiAiEcho: AppIndexer Package:[realms.exiled.godot] UserProfile:[0] Enabled:[true].
+12-26 02:38:21.686  1649  3473 I AiAiEcho: AppFetcherImplV2 updateApps package:[realms.exiled.godot], userId:[0], reason:[package is updated.].
+12-26 02:38:22.142  1649  2034 I SP.AiAi : Scheduling: download registered, 0 started, 0 paused, 0 scheduled, 5 pending: manifests:spelling_correction-22110320 {W:b:I:l, bg}, kg_collections_table:collections_table_main_21980965fbd997111d89f86c16e9e090 {W:b:u:l, bg}, actions-ranking-table:table_5f787033cc44fc7a8804e0030b2bf848 {W:b:u:l, bg}, captions_i18n_v0_en-US:asr_en-US_v3003 @ {W:b:u:l, bg}, manifests:text-classifier-annotator-272525175 {W:b:u:l, bg}
+12-26 02:38:22.144  1558  1603 I ContentDownloadTask: ContentDownloadTask.lambda$getKeywordToRequiredContentMap$8():374 Retaining 0 cached images for 0 keyword(s)
+12-26 02:38:22.178  1558  1603 I ContentManager: ContentManager.onContentMappingUpdated():145 Deleting 0 images
+12-26 02:38:22.178  1558  1603 I ContentManager: ContentManager.onContentMappingUpdated():158 Retaining 0 images
+12-26 02:38:22.254  1649  2034 I SP.AiAi : Scheduling: download registered, 0 started, 0 paused, 0 scheduled, 6 pending: manifests:spelling_correction-22110320 {W:b:I:l, bg}, kg_collections_table:collections_table_main_21980965fbd997111d89f86c16e9e090 {W:b:u:l, bg}, actions-ranking-table:table_5f787033cc44fc7a8804e0030b2bf848 {W:b:u:l, bg}, captions_i18n_v0_en-US:asr_en-US_v3003 @ {W:b:u:l, bg}, manifests:text-classifier-annotator-272525175 {W:b:u:l, bg}, manifests:text-classifier-actions-1140547708 {W:b:u:l, bg}
+12-26 02:38:22.273  3455  3710 I SwappyDisplayManager: Using internal com/google/androidgamesdk/SwappyDisplayManager class from dex bytes.
+12-26 02:38:22.285  3455  4572 I SwappyDisplayManager: Starting looper thread
+12-26 02:38:22.289  1649  2034 I SP.AiAi : Scheduling: download registered, 0 started, 0 paused, 0 scheduled, 7 pending: manifests:spelling_correction-22110320 {W:b:I:l, bg}, kg_collections_table:collections_table_main_21980965fbd997111d89f86c16e9e090 {W:b:u:l, bg}, actions-ranking-table:table_5f787033cc44fc7a8804e0030b2bf848 {W:b:u:l, bg}, captions_i18n_v0_en-US:asr_en-US_v3003 @ {W:b:u:l, bg}, manifests:text-classifier-annotator-272525175 {W:b:u:l, bg}, manifests:text-classifier-actions-1140547708 {W:b:u:l, bg}, manifests:text-classifier-langid-1941001461 {W:b:u:l, bg}
+12-26 02:38:22.386  3455  3710 E godot   : ERROR: QueuePresentKHR failed with error: 5
+12-26 02:38:22.388  3455  3710 E godot   :    at: command_queue_execute_and_present (drivers/vulkan/rendering_device_driver_vulkan.cpp:3064)
+12-26 02:38:22.756     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:38:23.165  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:23.167  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:23.199  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:23.200  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:23.277  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:23.277  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:23.301  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:23.301  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:23.343  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:23.343  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:23.405  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:23.405  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:23.431  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:23.433  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:23.682  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:23.684  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:23.851  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:23.851  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:23.884  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:23.886  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:23.919  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:23.921  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:23.956  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:23.958  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:23.972  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:23.973  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:23.997  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:23.997  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:24.187     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:38:24.015  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:24.016  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:24.053  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:24.053  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:24.412  4599  4599 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-26 02:38:24.616     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-26 02:38:24.633  1558  1603 I KeywordsRequiringContentDownload: KeywordsRequiringContentDownload.writeToDisk():103 Successfully wrote set of 0 keywords requiring update to disk
+12-26 02:38:25.431     0     0 I logd    : logdr: UID=10131 GID=10131 PID=1500 n tail=0 logMask=4 pid=0 start=0ns deadline=0ns
+12-26 02:38:25.788     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:38:25.675   523  2238 W PlatformKeyManager: Platform generation ID was 0 but no entry was present in AndroidKeyStore. Generating fresh key.
+12-26 02:38:25.884     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:38:26.100  3455  3710 V Godot   : OnGodotSetupCompleted
+12-26 02:38:26.503  3455  3710 V Godot   : OnGodotMainLoopStarted
+12-26 02:38:26.930  3455  3710 E godot   : ERROR: QueuePresentKHR failed with error: 5
+12-26 02:38:26.933  3455  3710 E godot   :    at: command_queue_execute_and_present (drivers/vulkan/rendering_device_driver_vulkan.cpp:3064)
+12-26 02:38:27.258  1500  3530 I Checkin : [CheckinOperation] Starting Checkin: Default Task Reason : 8 Force : false UserId : 0 Start time : 80662
+12-26 02:38:27.641     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:38:29.111  4216  4682 W ProviderInstaller: Failed to load providerinstaller module: No acceptable module com.google.android.gms.providerinstaller.dynamite found. Local version is 0 and remote version is 0.
+12-26 02:38:29.435   523   536 D ConnectivityService: requestNetwork for uid/pid:10130/4632 activeRequest: null callbackRequest: 114 [NetworkRequest [ REQUEST id=115, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.apps.messaging UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:38:29.641  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:29.641  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:29.673  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:29.674  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:29.674  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:29.674  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:29.674  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:29.685  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:29.685  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:29.686  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:29.687  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:29.688  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:29.688  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:29.689  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:29.698  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:29.699  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:29.738  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:29.738  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:29.740  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:29.741  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:29.741  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:29.741  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:29.741  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:29.742  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:29.743  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:29.743  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:29.744  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:29.744  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:29.745  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:29.747  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:29.751  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:29.751  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:30.146   523   537 W PlatformKeyManager: Platform generation ID was 0 but no entry was present in AndroidKeyStore. Generating fresh key.
+12-26 02:38:30.450     0     0 I logd    : logdr: UID=10131 GID=10131 PID=1500 n tail=0 logMask=4 pid=0 start=0ns deadline=0ns
+12-26 02:38:30.302  3455  3710 E godot   : ERROR: QueuePresentKHR failed with error: 5
+12-26 02:38:30.306  3455  3710 E godot   :    at: command_queue_execute_and_present (drivers/vulkan/rendering_device_driver_vulkan.cpp:3064)
+12-26 02:38:30.722     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:38:30.801     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:38:31.093     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 4519) process group...
+12-26 02:38:31.100     0     0 I libprocessgroup: Successfully killed process cgroup uid 1000 pid 4519 in 5ms
+12-26 02:38:31.103     0     0 I init    : Control message: Processed ctl.stop for 'idmap2d' from pid: 523 (system_server)
+12-26 02:38:31.105     0     0 I init    : Service 'idmap2d' (pid 4519) received signal 9
+12-26 02:38:31.480   523   764 D ConnectivityService: requestNetwork for uid/pid:10128/2968 activeRequest: null callbackRequest: 116 [NetworkRequest [ REQUEST id=117, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10128 RequestorUid: 10128 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:38:31.775  1500  3530 I Checkin : [CheckinOperation] Starting Checkin: Default Task Reason : 1 Force : false UserId : 0 Start time : 85179
+12-26 02:38:32.005   523   764 D ConnectivityService: requestNetwork for uid/pid:10130/4216 activeRequest: null callbackRequest: 118 [NetworkRequest [ REQUEST id=119, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.apps.messaging UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:38:33.211  1649  2028 I SP.AiAi : Scheduling: download stopped, 0 started, 0 paused, 6 scheduled, 6 pending: manifests:spelling_correction-22110320 * {W:b:I:l, bg}, kg_collections_table:collections_table_main_21980965fbd997111d89f86c16e9e090 * {W:b:u:l, bg}, actions-ranking-table:table_5f787033cc44fc7a8804e0030b2bf848 * {W:b:u:l, bg}, manifests:text-classifier-annotator-272525175 * {W:b:u:l, bg}, manifests:text-classifier-actions-1140547708 * {W:b:u:l, bg}, manifests:text-classifier-langid-1941001461 * {W:b:u:l, bg}
+12-26 02:38:33.406  1649  2028 I SP.AiAi : Scheduling: job start ({W:b:u:l, bg}), 5 started, 0 paused, 1 scheduled, 6 pending: manifests:spelling_correction-22110320 * {W:b:I:l, bg}, kg_collections_table:collections_table_main_21980965fbd997111d89f86c16e9e090 @ * {W:b:u:l, bg}, actions-ranking-table:table_5f787033cc44fc7a8804e0030b2bf848 @ * {W:b:u:l, bg}, manifests:text-classifier-annotator-272525175 @ * {W:b:u:l, bg}, manifests:text-classifier-actions-1140547708 @ * {W:b:u:l, bg}, manifests:text-classifier-langid-1941001461 @ * {W:b:u:l, bg}
+12-26 02:38:33.564  1649  2028 I SP.AiAi : Scheduling: download stopped, 0 started, 0 paused, 1 scheduled, 5 pending: manifests:spelling_correction-22110320 * {W:b:I:l, bg}, actions-ranking-table:table_5f787033cc44fc7a8804e0030b2bf848 @ {W:b:u:l, bg}, manifests:text-classifier-annotator-272525175 @ {W:b:u:l, bg}, manifests:text-classifier-actions-1140547708 @ {W:b:u:l, bg}, manifests:text-classifier-langid-1941001461 @ {W:b:u:l, bg}
+12-26 02:38:33.668  1649  2028 I SP.AiAi : Scheduling: download stopped, 0 started, 0 paused, 1 scheduled, 4 pending: manifests:spelling_correction-22110320 * {W:b:I:l, bg}, manifests:text-classifier-annotator-272525175 @ {W:b:u:l, bg}, manifests:text-classifier-actions-1140547708 @ {W:b:u:l, bg}, manifests:text-classifier-langid-1941001461 @ {W:b:u:l, bg}
+12-26 02:38:33.744  1649  2028 I SP.AiAi : Scheduling: download stopped, 0 started, 0 paused, 1 scheduled, 3 pending: manifests:spelling_correction-22110320 * {W:b:I:l, bg}, manifests:text-classifier-actions-1140547708 @ {W:b:u:l, bg}, manifests:text-classifier-langid-1941001461 @ {W:b:u:l, bg}
+12-26 02:38:33.796  1649  2028 I SP.AiAi : Scheduling: download stopped, 0 started, 0 paused, 1 scheduled, 2 pending: manifests:spelling_correction-22110320 * {W:b:I:l, bg}, manifests:text-classifier-langid-1941001461 @ {W:b:u:l, bg}
+12-26 02:38:33.901  1649  2028 I SP.AiAi : Scheduling: download stopped, 0 started, 0 paused, 1 scheduled, 1 pending: manifests:spelling_correction-22110320 * {W:b:I:l, bg}
+12-26 02:38:34.160  4216  4311 I BugleDataModel: PendingMessagesProcessor: process from FixupMessageStatusOnStartupAction due to connectivity changed with delay 0 with queues:
+12-26 02:38:34.168  4216  4311 I BugleDataModel: PendingMessagesProcessor: process from ProcessPendingMessagesAction due to scheduled processing with delay 0 with queues:
+12-26 02:38:34.576  1649  2034 I SP.AiAi : GC for 'captions_i18n_v0_en-US' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:38:34.581  1649  2034 I SP.AiAi : GC for 'kg_collections_table' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:38:34.582  1649  2034 I SP.AiAi : GC for 'actions-ranking-table' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:38:34.608  1649  2034 I SP.AiAi : Scheduling: download registered, 0 started, 0 paused, 2 scheduled, 2 pending: manifests:spelling_correction-22110320 * {W:b:I:l, bg}, text-classifier-annotator:tc_model_a3d2c1298643d7cc3b5703308fd5b2d0 * {W:b:u:l, bg}
+12-26 02:38:34.630  1649  2034 I SP.AiAi : Scheduling: download registered, 0 started, 0 paused, 3 scheduled, 3 pending: manifests:spelling_correction-22110320 * {W:b:I:l, bg}, text-classifier-annotator:tc_model_a3d2c1298643d7cc3b5703308fd5b2d0 * {W:b:u:l, bg}, text-classifier-actions:tc_model_e202592534082c01f9642f709a627dd9 * {W:b:u:l, bg}
+12-26 02:38:34.656  1649  2034 I SP.AiAi : Scheduling: download registered, 0 started, 0 paused, 4 scheduled, 4 pending: manifests:spelling_correction-22110320 * {W:b:I:l, bg}, text-classifier-annotator:tc_model_a3d2c1298643d7cc3b5703308fd5b2d0 * {W:b:u:l, bg}, text-classifier-actions:tc_model_e202592534082c01f9642f709a627dd9 * {W:b:u:l, bg}, text-classifier-langid:tc_model_436dc3fd14049b93d75788a8c0cc8eea * {W:b:u:l, bg}
+12-26 02:38:34.666  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:34.666  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:34.672  1649  2028 I SP.AiAi : Scheduling: job start ({W:b:u:l, bg}), 3 started, 0 paused, 1 scheduled, 4 pending: manifests:spelling_correction-22110320 * {W:b:I:l, bg}, text-classifier-annotator:tc_model_a3d2c1298643d7cc3b5703308fd5b2d0 @ * {W:b:u:l, bg}, text-classifier-actions:tc_model_e202592534082c01f9642f709a627dd9 @ * {W:b:u:l, bg}, text-classifier-langid:tc_model_436dc3fd14049b93d75788a8c0cc8eea @ * {W:b:u:l, bg}
+12-26 02:38:34.777  1649  2028 I SP.AiAi : Scheduling: download stopped, 0 started, 0 paused, 1 scheduled, 3 pending: manifests:spelling_correction-22110320 * {W:b:I:l, bg}, text-classifier-actions:tc_model_e202592534082c01f9642f709a627dd9 @ {W:b:u:l, bg}, text-classifier-langid:tc_model_436dc3fd14049b93d75788a8c0cc8eea @ {W:b:u:l, bg}
+12-26 02:38:34.831  1649  2034 I SP.AiAi : GC for 'text-classifier-annotator' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:38:35.076  1649  2028 I SP.AiAi : Scheduling: download stopped, 0 started, 0 paused, 1 scheduled, 2 pending: manifests:spelling_correction-22110320 * {W:b:I:l, bg}, text-classifier-langid:tc_model_436dc3fd14049b93d75788a8c0cc8eea @ {W:b:u:l, bg}
+12-26 02:38:35.127  1649  2028 I SP.AiAi : Scheduling: download stopped, 0 started, 0 paused, 1 scheduled, 1 pending: manifests:spelling_correction-22110320 * {W:b:I:l, bg}
+12-26 02:38:35.280  1649  2034 I SP.AiAi : GC for 'text-classifier-actions' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:38:35.286  1649  2034 I SP.AiAi : GC for 'text-classifier-langid' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:38:36.587     0     0 I binder  : 1524:1422 cannot find target node
+12-26 02:38:36.588     0     0 I binder  : 1422:1524 transaction async to 0:0 failed 341663/29189/-22, size 176-0 line 3210
+12-26 02:38:36.522  1642  2501 I MediaProvider: Scanned internal due to REASON_MOUNTED, found 227 items in 44069ms, 224 inserts 3 updates 0 deletes
+12-26 02:38:36.598  1642  2501 I MediaProvider: Scanned external_primary due to REASON_MOUNTED, found 15 items in 35ms, 2 inserts 0 updates 0 deletes
+12-26 02:38:36.649  1422  3331 I HeterodyneSyncer: Removed 0 invalid users [CONTEXT service_id=51 ]
+12-26 02:38:36.857     0     0 I binder  : 1526:1422 cannot find target node
+12-26 02:38:36.858     0     0 I binder  : 1422:1526 transaction async to 0:0 failed 344928/29189/-22, size 540-0 line 3210
+12-26 02:38:36.708  1588  1858 W UsageLimitServiceImpl: <DWB> Migrating limits: delete 0 obsolete limits, add 0 new limits
+12-26 02:38:36.913     0     0 I binder  : 1526:1422 cannot find target node
+12-26 02:38:36.915     0     0 I binder  : 1422:1526 transaction async to 0:0 failed 345125/29189/-22, size 168-0 line 3210
+12-26 02:38:36.927     0     0 I binder  : 1526:1422 cannot find target node
+12-26 02:38:36.948     0     0 I binder  : 1422:1526 transaction async to 0:0 failed 345248/29189/-22, size 43312-0 line 3210
+12-26 02:38:36.972     0     0 I binder  : 1526:1422 cannot find target node
+12-26 02:38:36.972     0     0 I binder  : 1422:1526 transaction async to 0:0 failed 345773/29189/-22, size 1964-0 line 3210
+12-26 02:38:36.815  1422  1526 I HeterodyneSyncer: Removed 0 invalid users [CONTEXT service_id=51 ]
+12-26 02:38:37.940  1653  2179 I BistoHotwordHelper: setting hotword model of size: 0 bytes
+12-26 02:38:42.089   523  1851 D ConnectivityService: requestNetwork for uid/pid:10130/4632 activeRequest: null callbackRequest: 121 [NetworkRequest [ REQUEST id=122, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.apps.messaging UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:38:42.316  1642  1770 I MediaProvider: Scanned external_primary due to REASON_DEMAND, found 0 items in 28ms, 0 inserts 0 updates 0 deletes
+12-26 02:38:42.369  1817  2745 W ProviderInstaller: Failed to load providerinstaller module: No acceptable module com.google.android.gms.providerinstaller.dynamite found. Local version is 0 and remote version is 0.
+12-26 02:38:43.283  1422  1521 I HeterodyneSyncer: Removed 0 invalid users [CONTEXT service_id=51 ]
+12-26 02:38:43.627   523  2240 D ConnectivityService: requestNetwork for uid/pid:10130/4632 activeRequest: null callbackRequest: 123 [NetworkRequest [ REQUEST id=124, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.apps.messaging UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:38:43.694   523   893 D ConnectivityService: requestNetwork for uid/pid:10130/4632 activeRequest: null callbackRequest: 125 [NetworkRequest [ REQUEST id=126, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.apps.messaging UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:38:43.847  1558  1604 I KeyboardGroupDefParser: KeyboardGroupDefParser.parseKeyboardGroupDef():88 parseKeyboardGroupDef() 2132214033 -> 0_resource_name_obfuscated : WaitTime = 20 ms : RunTime = 0 ms
+12-26 02:38:43.847  1558  1604 I KeyboardGroupDefParser: KeyboardGroupDefParser.parseKeyboardGroupDef():88 parseKeyboardGroupDef() 2132214027 -> 0_resource_name_obfuscated : WaitTime = 15 ms : RunTime = 0 ms
+12-26 02:38:43.848  1558  1604 I KeyboardGroupDefParser: KeyboardGroupDefParser.parseKeyboardGroupDef():88 parseKeyboardGroupDef() 2132214028 -> 0_resource_name_obfuscated : WaitTime = 15 ms : RunTime = 0 ms
+12-26 02:38:43.849  1558  1604 I KeyboardGroupDefParser: KeyboardGroupDefParser.parseKeyboardGroupDef():88 parseKeyboardGroupDef() 2132214034 -> 0_resource_name_obfuscated : WaitTime = 2 ms : RunTime = 0 ms
+12-26 02:38:43.931  1642  1770 I MediaProvider: Scanned external_primary due to REASON_DEMAND, found 0 items in 1ms, 0 inserts 0 updates 0 deletes
+12-26 02:38:43.953   523  1999 D ConnectivityService: requestNetwork for uid/pid:1000/523 asUid: 10129 activeRequest: null callbackRequest: 127 [NetworkRequest [ REQUEST id=128, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10129 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:38:44.017  1558  1707 I SP      : Scheduling: download registered, 0 started, 0 paused, 1 scheduled, 1 pending: manifests:content_cache-2022112214 * {W:b:u:l, bg}
+12-26 02:38:44.082  1558  1707 I SP      : Scheduling: job start ({W:b:u:l, bg}), 1 started, 0 paused, 0 scheduled, 1 pending: manifests:content_cache-2022112214 @ * {W:b:u:l, bg}
+12-26 02:38:44.304  1558  1707 I SP      : GC for 'emoticon_content_description' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:38:44.412  1558  1707 I SP      : Scheduling: download registered, 0 started, 0 paused, 1 scheduled, 1 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 * {m:b:u:l, bg}
+12-26 02:38:44.423  1558  1707 I SP      : Scheduling: job start ({m:b:u:l, bg}), 1 started, 0 paused, 0 scheduled, 1 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 @ * {m:b:u:l, bg}
+12-26 02:38:44.505  1558  1707 I SP      : Scheduling: download registered, 1 started, 0 paused, 0 scheduled, 2 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 @ {m:b:u:l, bg}, dynamic_art:b1f6f47a53f7820be91b9fe247728980 @ * {m:b:u:l, bg}
+12-26 02:38:44.511  1558  1707 I SP      : Scheduling: download registered, 1 started, 0 paused, 0 scheduled, 3 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 @ {m:b:u:l, bg}, dynamic_art:b1f6f47a53f7820be91b9fe247728980 @ {m:b:u:l, bg}, dynamic_art:305f81355a729e382ea9f374dd286d9f @ * {m:b:u:l, bg}
+12-26 02:38:44.529  1558  1707 I SP      : Scheduling: download registered, 1 started, 0 paused, 0 scheduled, 4 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 @ {m:b:u:l, bg}, dynamic_art:b1f6f47a53f7820be91b9fe247728980 @ {m:b:u:l, bg}, dynamic_art:305f81355a729e382ea9f374dd286d9f @ {m:b:u:l, bg}, transformer_concept:2023011913_en @ * {m:b:u:l, bg}
+12-26 02:38:44.566  1558  1707 I SP      : Scheduling: download registered, 1 started, 0 paused, 0 scheduled, 5 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 @ {m:b:u:l, bg}, dynamic_art:b1f6f47a53f7820be91b9fe247728980 @ {m:b:u:l, bg}, dynamic_art:305f81355a729e382ea9f374dd286d9f @ {m:b:u:l, bg}, transformer_concept:2023011913_en @ {m:b:u:l, bg}, content_cache:e9a5a2de48a4f8b9a658b411bcfb375d @ * {m:b:u:l, bg}
+12-26 02:38:44.570  1558  1707 I SP      : Scheduling: download registered, 1 started, 0 paused, 0 scheduled, 6 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 @ {m:b:u:l, bg}, dynamic_art:b1f6f47a53f7820be91b9fe247728980 @ {m:b:u:l, bg}, dynamic_art:305f81355a729e382ea9f374dd286d9f @ {m:b:u:l, bg}, transformer_concept:2023011913_en @ {m:b:u:l, bg}, content_cache:e9a5a2de48a4f8b9a658b411bcfb375d @ {m:b:u:l, bg}, content_cache:8722425f4121ffdea802b1066df73991 @ * {m:b:u:l, bg}
+12-26 02:38:44.583  1558  1707 I SP      : Scheduling: download registered, 1 started, 0 paused, 0 scheduled, 7 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 @ {m:b:u:l, bg}, dynamic_art:b1f6f47a53f7820be91b9fe247728980 @ {m:b:u:l, bg}, dynamic_art:305f81355a729e382ea9f374dd286d9f @ {m:b:u:l, bg}, transformer_concept:2023011913_en @ {m:b:u:l, bg}, content_cache:e9a5a2de48a4f8b9a658b411bcfb375d @ {m:b:u:l, bg}, content_cache:8722425f4121ffdea802b1066df73991 @ {m:b:u:l, bg}, content_cache:fa1da98da1212aad6fb9a8efaff48148 @ * {m:b:u:l, bg}
+12-26 02:38:44.638  1558  1707 I SP      : Scheduling: download registered, 0 started, 7 paused, 1 scheduled, 8 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 @ {m:b:u:l, bg}, dynamic_art:b1f6f47a53f7820be91b9fe247728980 @ {m:b:u:l, bg}, dynamic_art:305f81355a729e382ea9f374dd286d9f @ {m:b:u:l, bg}, transformer_concept:2023011913_en @ {m:b:u:l, bg}, content_cache:e9a5a2de48a4f8b9a658b411bcfb375d @ {m:b:u:l, bg}, content_cache:8722425f4121ffdea802b1066df73991 @ {m:b:u:l, bg}, content_cache:fa1da98da1212aad6fb9a8efaff48148 @ {m:b:u:l, bg}, delight:main_en_840_2022102600_1 * {m:b:u:l, fg}
+12-26 02:38:44.643  1558  1707 I SP      : Scheduling: job start ({m:b:u:l, fg}), 1 started, 7 paused, 0 scheduled, 8 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 @ {m:b:u:l, bg}, dynamic_art:b1f6f47a53f7820be91b9fe247728980 @ {m:b:u:l, bg}, dynamic_art:305f81355a729e382ea9f374dd286d9f @ {m:b:u:l, bg}, transformer_concept:2023011913_en @ {m:b:u:l, bg}, content_cache:e9a5a2de48a4f8b9a658b411bcfb375d @ {m:b:u:l, bg}, content_cache:8722425f4121ffdea802b1066df73991 @ {m:b:u:l, bg}, content_cache:fa1da98da1212aad6fb9a8efaff48148 @ {m:b:u:l, bg}, delight:main_en_840_2022102600_1 @ * {m:b:u:l, fg}
+12-26 02:38:44.650  1558  1707 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 8 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 {m:b:u:l, bg}, dynamic_art:b1f6f47a53f7820be91b9fe247728980 @ {m:b:u:l, bg}, dynamic_art:305f81355a729e382ea9f374dd286d9f @ {m:b:u:l, bg}, transformer_concept:2023011913_en @ {m:b:u:l, bg}, content_cache:e9a5a2de48a4f8b9a658b411bcfb375d @ {m:b:u:l, bg}, content_cache:8722425f4121ffdea802b1066df73991 @ {m:b:u:l, bg}, content_cache:fa1da98da1212aad6fb9a8efaff48148 @ {m:b:u:l, bg}, delight:main_en_840_2022102600_1 @ {m:b:u:l, fg}
+12-26 02:38:44.657  1558  1707 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 8 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 {m:b:u:l, bg}, dynamic_art:b1f6f47a53f7820be91b9fe247728980 {m:b:u:l, bg}, dynamic_art:305f81355a729e382ea9f374dd286d9f @ {m:b:u:l, bg}, transformer_concept:2023011913_en @ {m:b:u:l, bg}, content_cache:e9a5a2de48a4f8b9a658b411bcfb375d @ {m:b:u:l, bg}, content_cache:8722425f4121ffdea802b1066df73991 @ {m:b:u:l, bg}, content_cache:fa1da98da1212aad6fb9a8efaff48148 @ {m:b:u:l, bg}, delight:main_en_840_2022102600_1 @ {m:b:u:l, fg}
+12-26 02:38:44.661  1558  1707 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 8 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 {m:b:u:l, bg}, dynamic_art:b1f6f47a53f7820be91b9fe247728980 {m:b:u:l, bg}, dynamic_art:305f81355a729e382ea9f374dd286d9f {m:b:u:l, bg}, transformer_concept:2023011913_en @ {m:b:u:l, bg}, content_cache:e9a5a2de48a4f8b9a658b411bcfb375d @ {m:b:u:l, bg}, content_cache:8722425f4121ffdea802b1066df73991 @ {m:b:u:l, bg}, content_cache:fa1da98da1212aad6fb9a8efaff48148 @ {m:b:u:l, bg}, delight:main_en_840_2022102600_1 @ {m:b:u:l, fg}
+12-26 02:38:44.666  1558  1707 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 8 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 {m:b:u:l, bg}, dynamic_art:b1f6f47a53f7820be91b9fe247728980 {m:b:u:l, bg}, dynamic_art:305f81355a729e382ea9f374dd286d9f {m:b:u:l, bg}, transformer_concept:2023011913_en {m:b:u:l, bg}, content_cache:e9a5a2de48a4f8b9a658b411bcfb375d @ {m:b:u:l, bg}, content_cache:8722425f4121ffdea802b1066df73991 @ {m:b:u:l, bg}, content_cache:fa1da98da1212aad6fb9a8efaff48148 @ {m:b:u:l, bg}, delight:main_en_840_2022102600_1 @ {m:b:u:l, fg}
+12-26 02:38:44.670  1558  1707 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 8 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 {m:b:u:l, bg}, dynamic_art:b1f6f47a53f7820be91b9fe247728980 {m:b:u:l, bg}, dynamic_art:305f81355a729e382ea9f374dd286d9f {m:b:u:l, bg}, transformer_concept:2023011913_en {m:b:u:l, bg}, content_cache:e9a5a2de48a4f8b9a658b411bcfb375d {m:b:u:l, bg}, content_cache:8722425f4121ffdea802b1066df73991 @ {m:b:u:l, bg}, content_cache:fa1da98da1212aad6fb9a8efaff48148 @ {m:b:u:l, bg}, delight:main_en_840_2022102600_1 @ {m:b:u:l, fg}
+12-26 02:38:44.675  1558  1707 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 8 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 {m:b:u:l, bg}, dynamic_art:b1f6f47a53f7820be91b9fe247728980 {m:b:u:l, bg}, dynamic_art:305f81355a729e382ea9f374dd286d9f {m:b:u:l, bg}, transformer_concept:2023011913_en {m:b:u:l, bg}, content_cache:e9a5a2de48a4f8b9a658b411bcfb375d {m:b:u:l, bg}, content_cache:8722425f4121ffdea802b1066df73991 {m:b:u:l, bg}, content_cache:fa1da98da1212aad6fb9a8efaff48148 @ {m:b:u:l, bg}, delight:main_en_840_2022102600_1 @ {m:b:u:l, fg}
+12-26 02:38:44.680  1558  1707 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 8 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 {m:b:u:l, bg}, dynamic_art:b1f6f47a53f7820be91b9fe247728980 {m:b:u:l, bg}, dynamic_art:305f81355a729e382ea9f374dd286d9f {m:b:u:l, bg}, transformer_concept:2023011913_en {m:b:u:l, bg}, content_cache:e9a5a2de48a4f8b9a658b411bcfb375d {m:b:u:l, bg}, content_cache:8722425f4121ffdea802b1066df73991 {m:b:u:l, bg}, content_cache:fa1da98da1212aad6fb9a8efaff48148 {m:b:u:l, bg}, delight:main_en_840_2022102600_1 @ {m:b:u:l, fg}
+12-26 02:38:45.156  1642  1895 I TranscodeHelper: Parsed 0 packages from resource
+12-26 02:38:46.243  1558  1707 I SP      : Scheduling: download stopped, 0 started, 0 paused, 7 scheduled, 7 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 * {m:b:u:l, bg}, dynamic_art:b1f6f47a53f7820be91b9fe247728980 * {m:b:u:l, bg}, dynamic_art:305f81355a729e382ea9f374dd286d9f * {m:b:u:l, bg}, transformer_concept:2023011913_en * {m:b:u:l, bg}, content_cache:e9a5a2de48a4f8b9a658b411bcfb375d * {m:b:u:l, bg}, content_cache:8722425f4121ffdea802b1066df73991 * {m:b:u:l, bg}, content_cache:fa1da98da1212aad6fb9a8efaff48148 * {m:b:u:l, bg}
+12-26 02:38:46.310  1558  1707 I SP      : Scheduling: job start ({m:b:u:l, bg}), 7 started, 0 paused, 0 scheduled, 7 pending: emoji:60932fe37d5f6d7a3e60488d8a1755c4 @ * {m:b:u:l, bg}, dynamic_art:b1f6f47a53f7820be91b9fe247728980 @ * {m:b:u:l, bg}, dynamic_art:305f81355a729e382ea9f374dd286d9f @ * {m:b:u:l, bg}, transformer_concept:2023011913_en @ * {m:b:u:l, bg}, content_cache:e9a5a2de48a4f8b9a658b411bcfb375d @ * {m:b:u:l, bg}, content_cache:8722425f4121ffdea802b1066df73991 @ * {m:b:u:l, bg}, content_cache:fa1da98da1212aad6fb9a8efaff48148 @ * {m:b:u:l, bg}
+12-26 02:38:46.772  1558  1707 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 6 pending: dynamic_art:b1f6f47a53f7820be91b9fe247728980 @ {m:b:u:l, bg}, dynamic_art:305f81355a729e382ea9f374dd286d9f @ {m:b:u:l, bg}, transformer_concept:2023011913_en @ {m:b:u:l, bg}, content_cache:e9a5a2de48a4f8b9a658b411bcfb375d @ {m:b:u:l, bg}, content_cache:8722425f4121ffdea802b1066df73991 @ {m:b:u:l, bg}, content_cache:fa1da98da1212aad6fb9a8efaff48148 @ {m:b:u:l, bg}
+12-26 02:38:46.846  1558  1707 I SP      : GC for 'emoji' (10) with ttl of 0 ms took 1 ms (0/1/0)
+12-26 02:38:46.849  1558  1711 I EmojiShortcutsLoader: EmojiShortcutsLoader.call():63 0 emoji shortcut maps loaded.
+12-26 02:38:46.916  1558  1707 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 5 pending: dynamic_art:305f81355a729e382ea9f374dd286d9f @ {m:b:u:l, bg}, transformer_concept:2023011913_en @ {m:b:u:l, bg}, content_cache:e9a5a2de48a4f8b9a658b411bcfb375d @ {m:b:u:l, bg}, content_cache:8722425f4121ffdea802b1066df73991 @ {m:b:u:l, bg}, content_cache:fa1da98da1212aad6fb9a8efaff48148 @ {m:b:u:l, bg}
+12-26 02:38:46.982  1558  1707 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 4 pending: transformer_concept:2023011913_en @ {m:b:u:l, bg}, content_cache:e9a5a2de48a4f8b9a658b411bcfb375d @ {m:b:u:l, bg}, content_cache:8722425f4121ffdea802b1066df73991 @ {m:b:u:l, bg}, content_cache:fa1da98da1212aad6fb9a8efaff48148 @ {m:b:u:l, bg}
+12-26 02:38:47.260  1558  1707 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 3 pending: content_cache:e9a5a2de48a4f8b9a658b411bcfb375d @ {m:b:u:l, bg}, content_cache:8722425f4121ffdea802b1066df73991 @ {m:b:u:l, bg}, content_cache:fa1da98da1212aad6fb9a8efaff48148 @ {m:b:u:l, bg}
+12-26 02:38:47.285  1558  1707 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 2 pending: content_cache:8722425f4121ffdea802b1066df73991 @ {m:b:u:l, bg}, content_cache:fa1da98da1212aad6fb9a8efaff48148 @ {m:b:u:l, bg}
+12-26 02:38:47.321  1558  1707 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 1 pending: content_cache:fa1da98da1212aad6fb9a8efaff48148 @ {m:b:u:l, bg}
+12-26 02:38:47.942  1558  1707 I SP      : GC for 'dynamic_art' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:38:48.247  1558  1707 I SP      : GC for 'transformer_concept' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:38:48.251  1558  1707 I SP      : GC for 'content_cache' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:38:48.264  1422  3332 I HeterodyneSyncer: Removed 0 invalid users [CONTEXT service_id=51 ]
+12-26 02:38:48.928     0     0 I binder  : 523:574 ioctl 400c620e 7690d960cb30 returned -11
+12-26 02:38:48.929     0     0 I binder  : 523:574 ioctl 400c620e 7690d960cb30 returned -11
+12-26 02:38:48.740  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:48.740  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:49.092     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+12-26 02:38:49.093     0     0 I binder  : undelivered transaction 399338, process died.
+12-26 02:38:49.093     0     0 I binder  : release 4062:4107 transaction 399002 out, still active
+12-26 02:38:49.095     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+12-26 02:38:49.095     0     0 I binder  : release 4062:4108 transaction 399063 out, still active
+12-26 02:38:49.097     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+12-26 02:38:49.098     0     0 I binder  : release 4062:4211 transaction 399010 out, still active
+12-26 02:38:49.105     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+12-26 02:38:49.106     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+12-26 02:38:49.108     0     0 I binder  : undelivered transaction 399523, process died.
+12-26 02:38:49.029  1558  1707 I SP      : GC for 'delight' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:38:49.727   523  2174 D ConnectivityService: requestNetwork for uid/pid:10139/1853 activeRequest: null callbackRequest: 129 [NetworkRequest [ REQUEST id=130, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10139 RequestorUid: 10139 RequestorPkg: com.google.android.youtube UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:38:49.922  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:49.923  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:50.029  1649  2029 I AiAiStatsd: Usage metrics: 0 features enabled, 0 features used for date 2026-12-24.
+12-26 02:38:50.561     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:38:50.937   523   601 D ConnectivityService: requestNetwork for uid/pid:10156/1751 activeRequest: null callbackRequest: 132 [NetworkRequest [ REQUEST id=133, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10156 RequestorUid: 10156 RequestorPkg: com.google.android.apps.youtube.music UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:38:52.525   523  2239 D SearchUiPerUserService: Removing all callbacks for session Id=com.google.android.apps.nexuslauncher:2346f2fe-afe2-4dd6-a94e-61ffe393ef07,0 and 0 callbacks.
+12-26 02:38:52.682  1817  3831 W A       : Detected orientation mismatch: DisplayMetrics{density=2.625, width=2272, height=1017, scaledDensity=2.625, xdpi=420.0, ydpi=420.0} config: {1.0 310mcc260mnc [en_US] ldltr sw411dp w411dp h842dp 420dpi nrml long port finger qwerty/v/v -nav/h winConfig={ mBounds=Rect(0, 0 - 1080, 2400) mAppBounds=Rect(0, 128 - 1080, 2337) mMaxBounds=Rect(0, 0 - 1080, 2400) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=home mAlwaysOnTop=undefined mRotation=ROTATION_0} as.3 s.7 fontWeightAdjustment=0}
+12-26 02:38:53.702  4216  4670 I BugleRcsEngine: [78] zzo.l: Scheduled provisioning task with 0 seconds delay, KEEP policy, trigger is CSLIB_PHENOTYPE_UPDATE, workerId is 831463b5-e278-4803-a349-b07942d25430
+12-26 02:38:53.744   523  2230 D ConnectivityService: requestNetwork for uid/pid:10130/4216 activeRequest: null callbackRequest: 134 [NetworkRequest [ REQUEST id=135, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10130 RequestorUid: 10130 RequestorPkg: com.google.android.apps.messaging UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:38:53.750  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:38:53.750  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-26 02:38:54.500     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:38:54.574  1642  1770 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 18ms, 0 inserts 0 updates 0 deletes
+12-26 02:38:54.601  1642  1770 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 4ms, 0 inserts 0 updates 0 deletes
+12-26 02:38:54.629  1642  1770 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 1ms, 0 inserts 0 updates 0 deletes
+12-26 02:38:54.633  1642  2484 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 1ms, 0 inserts 0 updates 0 deletes
+12-26 02:38:54.794  4216  4656 I BugleRcsEngine: [73] zzo.l: Scheduled provisioning task with 0 seconds delay, KEEP policy, trigger is CSLIB_PHENOTYPE_UPDATE, workerId is ae240236-1b79-44cf-99ec-7e93024ad236
+12-26 02:38:55.230  1642  2484 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 9ms, 0 inserts 0 updates 0 deletes
+12-26 02:38:55.287  1642  2484 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 0ms, 0 inserts 0 updates 0 deletes
+12-26 02:38:55.900     0     0 I init    : processing action (persist.device_config.lmkd_native.thrashing_limit_critical=*) from (/system/etc/init/lmkd.rc:44)
+12-26 02:38:55.903     0     0 I init    : processing action (lmkd.reinit=1) from (/system/etc/init/lmkd.rc:10)
+12-26 02:38:55.905     0     0 I init    : starting service 'exec 23 (/system/bin/lmkd --reinit)'...
+12-26 02:38:55.909     0     0 I init    : ... started service 'exec 23 (/system/bin/lmkd --reinit)' has pid 5151
+12-26 02:38:55.744  1642  2484 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 0ms, 0 inserts 0 updates 0 deletes
+12-26 02:38:55.755  1642  2484 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 1ms, 0 inserts 0 updates 0 deletes
+12-26 02:38:55.968     0     0 I init    : Service 'exec 23 (/system/bin/lmkd --reinit)' (pid 5151) exited with status 0 oneshot service took 0.060000 seconds in background
+12-26 02:38:55.971     0     0 I init    : Sending signal 9 to service 'exec 23 (/system/bin/lmkd --reinit)' (pid 5151) process group...
+12-26 02:38:55.972     0     0 I libprocessgroup: Successfully killed process cgroup uid 0 pid 5151 in 0ms
+12-26 02:38:55.834  1642  2484 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 1ms, 0 inserts 0 updates 0 deletes
+12-26 02:38:55.841  1642  2484 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 0ms, 0 inserts 0 updates 0 deletes
+12-26 02:38:56.125   523   523 D AutofillManagerServiceImpl: Set component for user 0 as ComponentInfo{com.google.android.gms/com.google.android.gms.autofill.service.AutofillService} and info as ServiceInfo{db8c0d5 com.google.android.gms.autofill.service.AutofillService}
+12-26 02:38:56.125   523   523 D AutofillManagerServiceImpl: Set component for user 0 as ComponentInfo{com.google.android.gms/com.google.android.gms.autofill.service.AutofillService} and info as ServiceInfo{41ea78 com.google.android.gms.autofill.service.AutofillService}
+12-26 02:39:00.004  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:39:00.098   523  1833 D ConnectivityService: requestNetwork for uid/pid:10132/1817 activeRequest: null callbackRequest: 136 [NetworkRequest [ REQUEST id=136, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10132 RequestorUid: 10132 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:39:00.113   336  5166 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:39:00.114   336  5165 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:39:00.114   336  5167 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:39:00.115   336  5168 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:39:00.876  1422  5129 W ProximityAuth: [GetSyncedDevices] Attestation: No devices out of 0 passed verification.
+12-26 02:39:01.284  1500  5179 W Vision  : Error loading optional module com.google.android.gms.vision.ocr: ahbb: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-26 02:39:01.294  1500  5179 W Vision  : Error loading optional module com.google.android.gms.vision.ocr: ahbb: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-26 02:39:01.654   523   523 V ConditionProviders: 0 condition provider service connected: ComponentInfo{com.google.android.gms/com.google.android.location.settings.DrivingConditionProvider}
+12-26 02:39:02.714   523  2217 D BiometricService/PreAuthInfo: Package: com.google.android.gms Sensor ID: 0 Modality: 2 Status: 7
+12-26 02:39:03.893     0     0 W binder_debug: 10 callbacks suppressed
+12-26 02:39:03.893     0     0 I binder  : send failed reply for transaction 496972 to 1473:2873
+12-26 02:39:03.899     0     0 I binder_alloc: 1422: binder_alloc_buf, no vma
+12-26 02:39:03.904     0     0 I binder  : send failed reply for transaction 496963 to 4216:5211
+12-26 02:39:03.905     0     0 I binder  : send failed reply for transaction 496968 to 1817:5210
+12-26 02:39:03.910     0     0 I binder  : cannot allocate buffer: vma cleared, target dead or dying
+12-26 02:39:03.910     0     0 I binder  : 523:2217 transaction async to 1422:0 failed 496979/29189/-3, size 240-8 line 3406
+12-26 02:39:03.926     0     0 I binder  : 1749:523 cannot find target node
+12-26 02:39:03.927     0     0 I binder  : 523:1749 transaction call to 0:0 failed 497013/29189/-22, size 0-0 line 3210
+12-26 02:39:04.873  5411  5411 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-26 02:39:05.099     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-26 02:39:05.244     0     0 I binder  : 5337:5215 cannot find target node
+12-26 02:39:05.245     0     0 I binder  : 5215:5337 transaction async to 0:0 failed 504185/29189/-22, size 160-0 line 3210
+12-26 02:39:05.311     0     0 I binder  : 5337:5215 cannot find target node
+12-26 02:39:05.452  1036  1283 D BtGatt.GattService: onScanFilterConfig() - clientIf=2, action = 0 status = 0, filterType=0, availableSpace=0
+12-26 02:39:05.453  1036  1283 D BtGatt.GattService: onScanFilterConfig() - clientIf=2, action = 0 status = 0, filterType=0, availableSpace=0
+12-26 02:39:05.512  5216  5432 I NearbyDiscovery: Show notifications: 0 total, no changes since last shown, no-op. [CONTEXT service_id=265 ]
+12-26 02:39:05.522  1036  1283 D BtGatt.GattService: onScanFilterConfig() - clientIf=3, action = 0 status = 0, filterType=0, availableSpace=0
+12-26 02:39:05.524  1036  1283 D BtGatt.GattService: onScanFilterConfig() - clientIf=3, action = 0 status = 0, filterType=0, availableSpace=0
+12-26 02:39:05.525  1036  1283 D BtGatt.GattService: onScanFilterConfig() - clientIf=3, action = 0 status = 0, filterType=0, availableSpace=0
+12-26 02:39:05.527  1036  1283 D BtGatt.GattService: onScanFilterConfig() - clientIf=3, action = 0 status = 0, filterType=0, availableSpace=0
+12-26 02:39:05.529  1036  1283 D BtGatt.GattService: onScanFilterConfig() - clientIf=3, action = 0 status = 0, filterType=0, availableSpace=0
+12-26 02:39:06.990  5216  5432 I NearbyDiscovery: Show notifications: 0 total, no changes since last shown, no-op. [CONTEXT service_id=265 ]
+12-26 02:39:08.495  5216  5432 I NearbyDiscovery: Show notifications: 0 total, no changes since last shown, no-op. [CONTEXT service_id=265 ]
+12-26 02:39:08.991     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:39:09.219   523   537 D ConnectivityService: requestNetwork for uid/pid:10131/5216 activeRequest: null callbackRequest: 138 [NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10131 RequestorUid: 10131 RequestorPkg: com.google.android.gms UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:39:11.513  1036  1283 D BtGatt.GattService: onScanFilterConfig() - clientIf=2, action = 0 status = 0, filterType=0, availableSpace=0
+12-26 02:39:11.517  1036  1283 D BtGatt.GattService: onScanFilterConfig() - clientIf=2, action = 0 status = 0, filterType=0, availableSpace=0
+12-26 02:39:15.129  1642  2484 I MediaProvider: Scanned external_primary due to REASON_DEMAND, found 0 items in 3ms, 0 inserts 0 updates 0 deletes
+12-26 02:39:15.588   523  1388 W PlatformKeyManager: Platform generation ID was 0 but no entry was present in AndroidKeyStore. Generating fresh key.
+12-26 02:39:15.642  5215  5520 W ProximityAuth: [GetSyncedDevices] Attestation: No devices out of 0 passed verification.
+12-26 02:39:15.915     0     0 I binder_alloc: 5216: binder_alloc_buf size 1056768 failed, no address space
+12-26 02:39:15.917     0     0 I binder_alloc: allocated: 2176 (num: 1 largest: 2176), free: 1038208 (num: 1 largest: 1038208)
+12-26 02:39:15.918     0     0 W binder_debug: 3 callbacks suppressed
+12-26 02:39:15.918     0     0 I binder  : cannot allocate buffer: no space left
+12-26 02:39:15.919     0     0 I binder  : 5215:5513 transaction call to 5216:0 failed 547934/29201/-28, size 1056768-0 line 3406
+12-26 02:39:15.999     0     0 I logd    : logdr: UID=10131 GID=10131 PID=5215 n tail=0 logMask=4 pid=0 start=0ns deadline=0ns
+12-26 02:39:15.818   523  2253 D BiometricService/PreAuthInfo: Package: com.google.android.gms Sensor ID: 0 Modality: 2 Status: 7
+12-26 02:39:15.867   523  2253 D ConnectivityService: requestNetwork for uid/pid:10131/5216 activeRequest: null callbackRequest: 142 [NetworkRequest [ REQUEST id=142, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10131 RequestorUid: 10131 RequestorPkg: com.google.android.gms UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:39:16.074     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:39:16.130  5216  5432 I NearbyDiscovery: Show notifications: 0 total, no changes since last shown, no-op. [CONTEXT service_id=265 ]
+12-26 02:39:16.255  5216  5285 I HeterodyneSyncer: Removed 0 invalid users [CONTEXT service_id=51 ]
+12-26 02:39:16.471  5215  5513 I Checkin : [CheckinOperation] Starting Checkin: Default Task Reason : 1 Force : false UserId : 0 Start time : 129875
+12-26 02:39:16.804  5215  5599 I AlarmManager: setExactAndAllowWhileIdle [name: RemindersNSREFRESH_TIME_REMINDERS_ALARM type: 0 triggerAtMillis: 1798329600000]
+12-26 02:39:16.870  5215  5326 I AppLinksRequestHandler: Processing 0 input requests [CONTEXT service_id=244 ]
+12-26 02:39:16.883  5215  5326 I AppLinksRequestHandler: Processing 0 WIP requests. [CONTEXT service_id=244 ]
+12-26 02:39:17.101     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+12-26 02:39:17.893     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:39:17.957  5215  5602 W Vision  : Error loading optional module com.google.android.gms.vision.ocr: ahbb: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-26 02:39:17.967  5215  5602 W Vision  : Error loading optional module com.google.android.gms.vision.ocr: ahbb: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-26 02:39:18.756   336  2753 W resolv  : validateDnsTlsServer returned 0 for 10.0.2.3
+12-26 02:39:23.760  5216  5365 I HeterodyneSyncer: Removed 0 invalid users [CONTEXT service_id=51 ]
+12-26 02:39:25.018  4216  4656 I BugleRcsEngine: [73] zzo.l: Scheduled provisioning task with 0 seconds delay, KEEP policy, trigger is CSLIB_PHENOTYPE_UPDATE, workerId is 1f984c33-7d26-44f6-90b2-475cbc894860
+12-26 02:39:26.472  5215  5512 W Vision  : Error loading optional module com.google.android.gms.vision.ocr: ahbb: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-26 02:39:26.476  5215  5512 W Vision  : Error loading optional module com.google.android.gms.vision.ocr: ahbb: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-26 02:39:31.709   523   596 D ConnectivityService: requestNetwork for uid/pid:10128/2968 activeRequest: null callbackRequest: 143 [NetworkRequest [ REQUEST id=144, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10128 RequestorUid: 10128 RequestorPkg: com.google.android.dialer UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:40:00.012  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:40:00.840   523  2240 D ConnectivityService: requestNetwork for uid/pid:10132/1817 activeRequest: null callbackRequest: 145 [NetworkRequest [ REQUEST id=145, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10132 RequestorUid: 10132 RequestorPkg: com.google.android.googlequicksearchbox UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 02:40:00.851   336  5801 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:40:00.852   336  5802 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:40:00.854   336  5803 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:40:00.854   336  5804 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:40:05.168   523  2240 D BiometricService/PreAuthInfo: Package: com.google.android.gms Sensor ID: 0 Modality: 2 Status: 7
+12-26 02:40:05.239  5216  5818 I FontLog : Updating from directory version 0 to 25 from disk [CONTEXT service_id=132 ]
+12-26 02:40:05.382  5833  5833 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-26 02:40:05.581     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-26 02:40:05.595     0     0 I servicemanager: Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-26 02:40:05.713  5215  5834 W Vision  : Error loading optional module com.google.android.gms.vision.ocr: ahbb: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-26 02:40:05.715  5215  5834 W Vision  : Error loading optional module com.google.android.gms.vision.ocr: ahbb: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-26 02:40:05.769  3455  3455 D AutofillManager: Fill dialog is enabled:false, hints=[password, passwordAuto, creditCardNumber, creditCardSecurityCode, creditCardExpirationDate]
+12-26 02:40:05.975  5215  5863 I AlarmManager: setExactAndAllowWhileIdle [name: RemindersNSREFRESH_TIME_REMINDERS_ALARM type: 0 triggerAtMillis: 1798329600000]
+12-26 02:40:06.031  5215  5836 I AppLinksRequestHandler: Processing 0 input requests [CONTEXT service_id=244 ]
+12-26 02:40:06.031  5215  5836 I AppLinksRequestHandler: Processing 0 WIP requests. [CONTEXT service_id=244 ]
+12-26 02:40:07.464  1817  2305 I A       : There are 0 elements to be updated on the server for corpus GDD_APA_HEAD_SUGGEST.
+12-26 02:40:07.464  1817  2305 I A       : There are 0 elements to delete from the server for corpus GDD_APA_HEAD_SUGGEST.
+12-26 02:40:07.487  1817  2295 I A       : There are 0 elements to be updated on the server for corpus GDD_APA_BISTO.
+12-26 02:40:07.487  1817  2295 I A       : There are 0 elements to delete from the server for corpus GDD_APA_BISTO.
+12-26 02:40:07.488  1817  2295 I A       : There are 0 elements to be updated on the server for corpus GDD_APA_SMART_ACTION_MODELS.
+12-26 02:40:07.488  1817  2295 I A       : There are 0 elements to delete from the server for corpus GDD_APA_SMART_ACTION_MODELS.
+12-26 02:40:07.627  1817  2305 I A       : There are 0 elements to be updated on the server for corpus GDD_APA_HEAD_SUGGEST.
+12-26 02:40:07.627  1817  2305 I A       : There are 0 elements to delete from the server for corpus GDD_APA_HEAD_SUGGEST.
+12-26 02:40:07.629  1817  2295 I A       : There are 0 elements to be updated on the server for corpus GDD_APA_BISTO.
+12-26 02:40:07.629  1817  2295 I A       : There are 0 elements to delete from the server for corpus GDD_APA_BISTO.
+12-26 02:40:07.630  1817  2305 I A       : There are 0 elements to be updated on the server for corpus GDD_APA_SMART_ACTION_MODELS.
+12-26 02:40:07.630  1817  2305 I A       : There are 0 elements to delete from the server for corpus GDD_APA_SMART_ACTION_MODELS.
+12-26 02:40:17.101     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+12-26 02:40:20.872  5931  5931 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-26 02:40:21.074     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-26 02:40:46.178  5947  5947 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-26 02:40:46.380     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-26 02:40:57.500  5962  5962 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-26 02:40:57.699     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-26 02:41:00.034  1649  1989 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-26 02:41:04.871  5983  5983 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-26 02:41:05.071     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-26 02:41:05.231  3455  3537 I ms.exiled.godot: Explicit concurrent copying GC freed 24715(2028KB) AllocSpace objects, 4(552KB) LOS objects, 49% free, 2531KB/5063KB, paused 13us,9us total 4.823ms
+12-26 02:41:05.480     0     0 I logd    : logdr: UID=2000 GID=2000 PID=6057 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
