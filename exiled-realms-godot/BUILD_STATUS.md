@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.3.1, 26 December 2026. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.3.2, 26 December 2026. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|

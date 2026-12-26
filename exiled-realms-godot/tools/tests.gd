@@ -24,4 +24,25 @@ func run():
 	var x: int = G.S.gold; ok(g.grant("t", {"gold": 10, "xp": 5}) and not g.grant("t", {"gold": 10, "xp": 5}) and G.S.gold == x + 10, "a reward is given only once")
 	for q in 200: await physics_frame
 	ok(is_finite(g.P.position.y) and absf(g.P.position.y - G.H(g.P.position.x, g.P.position.z)) < .3, "Kael stands on the ground")
+	await fingers(g)
 	print("%d checks, %d failed" % [n, bad]); quit(1 if bad else 0)
+
+# Real touches on the glass, the same events a phone sends.
+func down(i: int, p: Vector2, on := true): var e := InputEventScreenTouch.new(); e.index = i; e.position = p; e.pressed = on; root.push_input(e, true)
+func drag(i: int, p: Vector2, r: Vector2): var e := InputEventScreenDrag.new(); e.index = i; e.position = p; e.relative = r; root.push_input(e, true)
+func fingers(g):
+	var u = load("res://game/ui.gd").I if "I" in load("res://game/ui.gd") else g.ui
+	g.state = "play"; await process_frame; await process_frame
+	var v: Vector2 = u.root.get_viewport_rect().size; var st: Vector2 = u.spot("stick").p
+	u.touch.clear(); down(0, st); ok(u.stick_id == 0 and u.touch.is_empty(), "a finger on the stick takes the stick and no button")
+	drag(0, st + Vector2(0, -80), Vector2(0, -80)); ok(g.P.inp.y > .8 and u.touch.is_empty(), "pushing the stick up walks forward")
+	var a: Vector3 = g.P.position; for q in 60: await physics_frame
+	ok(a.distance_to(g.P.position) > 1.5, "the hero really moves (%.2f m in a second)" % a.distance_to(g.P.position))
+	var free := Vector2(v.x * .60, v.y * .42); down(1, free); ok(u.look_id == 1 and u.touch.is_empty(), "empty screen turns the camera and never attacks"); var y: Vector2 = g.turn; drag(1, free + Vector2(40, 0), Vector2(40, 0)); ok(g.turn != y, "dragging on empty screen turns the camera"); down(1, free, false)
+	ok(u.stick_id == 0 and g.P.inp.y > .8, "walking goes on while the other hand is used")
+	for k in u.PAD:
+		var b = u.spot(k); if b.hide or (k == "lock" and u.calm < .5): continue
+		u.touch.clear(); down(2, b.p); ok(u.touch.size() == 1 and u.touch.get(2) == k, "button %s presses itself, not %s" % [k, u.touch.get(2)]); down(2, b.p, false); ok(not u.touch.has(2), "button %s lets go" % k)
+		if g.state != "play": g.state = "play"
+		await process_frame
+	down(0, st, false); ok(u.stick_id == -1 and g.P.inp == Vector2.ZERO, "letting go stops the hero")

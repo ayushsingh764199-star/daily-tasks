@@ -2,7 +2,7 @@
 
 A 3D action game for Android phones. Made with Godot 4.6.3.
 
-**What you can play now (0.3.1):** Hearthcross village, the Haunted Forest, 10 story quests, the blacksmith and shop, and the fight with Morthael, the Grave God. You play as Kael.
+**What you can play now (0.3.2):** Hearthcross village, the Haunted Forest, 10 story quests, the blacksmith and shop, and the fight with Morthael, the Grave God. You play as Kael.
 
 ## Built with
 

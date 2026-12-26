@@ -399,7 +399,6 @@ func _input(e: InputEvent):
 				if not b.hide and e.position.distance_to(b.p) < b.r * 1.12:
 					if k == "lock" and calm < .5:
 						continue
-				else:
 					touch[e.index] = k
 					press(k)
 					get_viewport().set_input_as_handled()
