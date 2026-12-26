@@ -677,7 +677,7 @@ func tick(dt: float):
 	fps_l.text = "%d fps" % Engine.get_frames_per_second() if Game.I.cfg.get("showfps") else ""
 # --- screens ---
 func loading(k: float, t: String):
-	print("load ", s if s is String else "", " ", Time.get_ticks_msec())
+	print("load ", t, " ", Time.get_ticks_msec())
 	if panel == null:
 		panel = full(ColorRect.new())
 		panel.color = Color("#0b0d11")
