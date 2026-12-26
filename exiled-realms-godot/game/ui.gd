@@ -7,8 +7,8 @@ const EMBER := Color("#e8643a")
 const BLOOD := Color("#a8322c")
 const GOLD := Color("#d8b06a")
 const SLATE := Color("#14171c")
-const PAD := {"attack": ["sword", "Attack"], "roll": ["dodge", "Dodge"], "jump": ["jump", "Jump"], "crouch": ["crouch", "Crouch"], "s0": ["ward", "Oath Ward"], "s1": ["split", "Grave Split"], "s2": ["step", "Ember Step"], "s3": ["oath", "Last Oath"], "potion": ["pot", "Potion"], "lock": ["lock", "Lock on"]}
-const LAY := {"stick": ["l", 185, 180, 240], "attack": ["r", 128, 124, 166], "roll": ["r", 304, 98, 108], "jump": ["r", 262, 240, 108], "crouch": ["r", 124, 302, 108], "s0": ["r", 432, 90, 92], "s1": ["r", 402, 244, 92], "s2": ["r", 304, 372, 92], "s3": ["r", 150, 430, 92], "potion": ["r", 554, 90, 88], "lock": ["r", 536, 206, 88]}
+const PAD := {"attack": ["sword", "Attack"], "roll": ["dodge", "Dodge"], "jump": ["jump", "Jump"], "crouch": ["crouch", "Crouch"], "s0": ["ward", "Oath Ward"], "s1": ["split", "Grave Split"], "s2": ["step", "Ember Step"], "s3": ["oath", "Last Oath"], "potion": ["pot", "Potion"], "lock": ["lock", "Lock on"], "horse": ["horse", "Horse"]}
+const LAY := {"stick": ["l", 185, 180, 240], "attack": ["r", 128, 124, 166], "roll": ["r", 304, 98, 108], "jump": ["r", 262, 240, 108], "crouch": ["r", 124, 302, 108], "s0": ["r", 432, 90, 92], "s1": ["r", 402, 244, 92], "s2": ["r", 304, 372, 92], "s3": ["r", 150, 430, 92], "potion": ["r", 554, 90, 88], "lock": ["r", 536, 206, 88], "horse": ["l", 372, 84, 96]}
 var th: Theme
 var big: FontVariation
 var root: Control
@@ -49,6 +49,8 @@ var load_b: ProgressBar
 var load_l: Label
 var pick := "Normal"
 var open := ""
+var inn := 0
+var boss_n: Label
 var land_tex: Texture2D
 var mini: Control
 var fps_l: Label
@@ -209,6 +211,7 @@ func _ready():
 	bossbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(bossbox)
 	var bl := soft(label("Morthael, the Grave God", 30, INK, true))
+	boss_n = bl
 	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bossbox.add_child(bl)
 	var bb := ProgressBar.new()
@@ -254,7 +257,12 @@ func spot(k: String) -> Dictionary:
 	var x: float = c.get("x", d[1])
 	var y: float = c.get("y", d[2])
 	var v := root.get_viewport_rect().size
-	return {"p": Vector2(x + safe.x if side == "l" else v.x - x - safe.z, v.y - y - safe.w), "r": c.get("s", d[3]) * .5, "o": c.get("o", 1.), "hide": c.get("hide", false)}
+	return {"p": Vector2(x + safe.x if side == "l" else v.x - x - safe.z, v.y - y - safe.w), "r": c.get("s", d[3]) * .5, "o": c.get("o", 1.), "hide": c.get("hide", false) or (ed.is_empty() and locked(k))}
+## Buttons for things that have not been earned yet stay away.
+func locked(k: String) -> bool:
+	if Game.S.is_empty() or not Game.S.has("horse"):
+		return false
+	return (k == "horse" and not Game.S.horse) or (k[0] == "s" and k.length() == 2 and Game.S.weapon < 0)
 func paint():
 	var v := draw.size
 	if hurt > 0:
@@ -295,18 +303,18 @@ func paint():
 				continue
 			var o: float = b.o * (.25 if b.hide else 1.)
 			if ed.is_empty():
-				if k[0] == "s":
+				if k[0] == "s" and k.length() == 2:
 					o *= calm
 				elif k == "lock":
 					o *= clampf((calm - .42) / .58, 0, 1)
 			if o < .03:
 				continue
-			var on: bool = (k == "crouch" and Game.P.crouch) or (k == "lock" and Game.P.lock != null)
+			var on: bool = (k == "crouch" and Game.P.crouch) or (k == "lock" and Game.P.lock != null) or (k == "horse" and Game.P.mounted != null)
 			var down := touch.values().has(k)
 			var r: float = b.r * (.94 if down else 1.)
 			var cd := 0.
 			var tot := 1.
-			if k[0] == "s":
+			if k[0] == "s" and k.length() == 2:
 				cd = Game.P.cd[int(k[1])]
 				tot = Game.D.SKILLS[int(k[1])].cd
 			elif k == "potion":
@@ -319,7 +327,7 @@ func paint():
 			draw.draw_circle(b.p, r, bg, true, -1, true)
 			draw.draw_arc(b.p, r, 0, TAU, 56, Color(GOLD if on else Color("#e8794f") if k == "attack" else INK, (.9 if on else .6 if k == "attack" else .26) * o), 2.5, true)
 			var z: float = r * 1.06
-			var ic := Color(GOLD if on else INK, o * (.35 if cd > 0 or (k[0] == "s" and Game.P.mana < Game.D.SKILLS[int(k[1])].mana) else .95))
+			var ic := Color(GOLD if on else INK, o * (.35 if cd > 0 or (k[0] == "s" and k.length() == 2 and Game.P.mana < Game.D.SKILLS[int(k[1])].mana) else .95))
 			draw.draw_texture_rect(icons[k], Rect2(b.p - Vector2(z, z) / 2, Vector2(z, z)), false, ic)
 			if cd > 0:
 				draw.draw_arc(b.p, r - 4, -PI / 2, -PI / 2 + TAU * cd / tot, 48, Color(GOLD, .8 * o), 5, true)
@@ -371,7 +379,9 @@ func paint_mini():
 			dot.call(f.position, Color("#a9c6e8"), 6, false)
 	for f in Game.I.foes():
 		if f.hp > 0:
-			dot.call(f.position, Color("#e0503c"), 6, false)
+			dot.call(f.position, Color("#e0503c"), 6, f.summoned)
+	if Game.S.horse and not Game.P.mounted:
+		dot.call(Game.I.horse.position, Color("#c98d5a"), 6, false)
 	for p in Game.I.props:
 		if p.o.has("side"):
 			dot.call(p.pos, Color("#8ad0ff"), 6, false)
@@ -473,6 +483,8 @@ func press(k: String):
 			Game.P.potion()
 		"lock":
 			Game.P.toggle_lock()
+		"horse":
+			Game.I.call_horse()
 		_:
 			Game.P.skill(int(k[1]))
 func drop_fingers():
@@ -640,7 +652,7 @@ func tick(dt: float):
 		n.at = Game.I.cam.unproject_position(n.p)
 		if n.t <= 0:
 			nums.erase(n)
-	var hot := Game.I.boss != null or not Game.I.fight.is_empty() or Game.I.foes().any(func(f): return f.awake and f.hp > 0 and f.position.distance_to(P.position) < 24)
+	var hot := Game.I.boss != null or Game.I.mini != null or not Game.I.fight.is_empty() or Game.I.foes().any(func(f): return f.awake and f.hp > 0 and f.position.distance_to(P.position) < 24)
 	calm = move_toward(calm, 1. if hot else .42, dt * 2)
 	draw.queue_redraw()
 	mini.queue_redraw()
@@ -658,10 +670,16 @@ func tick(dt: float):
 	var q := Game.I.q()
 	goals = Game.I.goals()
 	var b := Game.I.boss
-	bossbox.visible = b != null and Game.I.state == "play" and not b.over
+	var mb := Game.I.mini
+	bossbox.visible = Game.I.state == "play" and ((b != null and not b.over) or mb != null)
 	if b:
+		boss_n.text = "Morthael, the Grave God"
 		bars.boss.value = b.hp / b.top
 		boss_s.text = b.status()
+	elif mb:
+		boss_n.text = "%s, %s" % [mb.c.name, mb.c.title.to_lower() if mb.c.title.begins_with("The M") else mb.c.title]
+		bars.boss.value = mb.hp / mb.top
+		boss_s.text = ""
 	goal_l.visible = b == null
 	dist_l.visible = b == null
 	goal_l.text = q.text
@@ -670,6 +688,8 @@ func tick(dt: float):
 		c = "%d of %d" % [Game.S.prog.size(), q.who.size()]
 	elif q.kind in ["collect", "lanterns"]:
 		c = "%d of 3" % Game.S.prog.size()
+	elif q.kind == "arm":
+		c = "%d of %d gold" % [minf(Game.S.gold, Tale.MEND), Tale.MEND]
 	if not goals.is_empty():
 		c += (", " if c else "") + "%d m away" % int(goals[0].distance_to(P.position))
 	dist_l.text = c
@@ -768,7 +788,9 @@ func back():
 	elif not ed.is_empty():
 		Game.I.cfg.lay = JSON.parse_string(ed.old)
 		edit_close()
-	elif open in ["menu", "map", "settings", "journal", "shop", "forge", "credits"]:
+	elif Game.I.state == "film":
+		Game.I.film.skip()
+	elif open in ["menu", "map", "settings", "journal", "shop", "forge", "credits", "inn", "tales"]:
 		close()
 	elif Game.I.state == "title":
 		Game.I.get_tree().quit()
@@ -839,18 +861,24 @@ func screen(n: String):
 		text.call("%d gold,  %d blue diamonds,  %d forge ore" % [S.gold, S.dia, S.ore], 30, GOLD)
 	match n:
 		"menu":
-			var w: Array = D.WEAPONS[S.weapon]
 			var st := Game.stat()
 			head.call("Kael", true)
 			var h := HBoxContainer.new()
 			h.add_theme_constant_override("separation", 14)
 			v.add_child(h)
-			for b in [["Map", "map"], ["Journal", "journal"], ["Settings", "settings"]]:
+			for b in [["Map", "map"], ["Journal", "journal"], ["Stories", "tales"], ["Settings", "settings"]]:
 				h.add_child(button(b[0], screen.bind(b[1])))
 			h.add_child(button("Save and quit", func(): Game.I.state = "play"; Game.I.save(); Game.I.state = "title"; Game.I.zone = -1; Game.fx.sing("title"); Game.I.get_tree().reload_current_scene()))
 			text.call("Level %d,  %d of %d experience.  Health %d of %d.  Attack %d.  Defence %d." % [S.level, S.xp, Game.xp_next(S.level), int(Game.P.hp), st.hp, int(st.atk), int(st.def)])
 			money.call()
-			row.call(w[0], "%s greatblade. %s." % [w[1], w[6]], null, Color(w[2]))
+			if S.weapon < 0:
+				row.call(Tale.HANDS[S.weapon][0], "Attack %d. Bram can mend your broken blade." % int(Tale.HANDS[S.weapon][1]), null)
+			else:
+				var w: Array = D.WEAPONS[S.weapon]
+				row.call(w[0], "%s greatblade. %s." % [w[1], w[6]], null, Color(w[2]))
+			row.call(Tale.ARMOUR[S.armour][0], "%s. Defence %d." % [Tale.ARMOUR[S.armour][1], int(Tale.ARMOUR[S.armour][2])], null, Color(Tale.ARMOUR[S.armour][3]))
+			if S.horse:
+				row.call("Bramble", "Your horse. Tap the horse button to call him, and again to get off.", null)
 			var mb := button("Drink", func(): S.pots.mana_small -= 1; Game.P.regen.append({"t": 3., "mp": st.mana * .1}); screen("menu"))
 			mb.disabled = S.pots.mana_small < 1
 			row.call("Mana Elixir", "You have %d. Restores 30%% mana." % S.pots.mana_small, mb)
@@ -859,7 +887,7 @@ func screen(n: String):
 				var ab := button("Add", func(): S[p[0]] += 1; S.sp -= 1; screen("menu"))
 				ab.disabled = S.sp < 1 or S[p[0]] >= 5
 				row.call("%s %d of 5" % [p[1], S[p[0]]], p[2], ab)
-			for s in D.SKILLS:
+			for s in (D.SKILLS if S.weapon >= 0 else []):
 				row.call(s.name, "%s Ready again after %d seconds." % [s.text, int(s.cd)], null)
 		"map":
 			head.call("Map")
@@ -882,10 +910,15 @@ func screen(n: String):
 			head.call("Journal")
 			text.call(q.ch, 36, GOLD)
 			text.call(q.text)
-			if S.step > 6 and S.step < 9 or (S.step == 6 and not S.prog.is_empty()):
+			var g0 := Game.I.at("ch01_2")
+			if S.step > g0 and S.step <= Game.I.at("ch01_3") or (S.step == g0 and not S.prog.is_empty()):
 				for i in 3:
-					if S.step > 6 or i in S.prog:
+					if S.step > g0 or i in S.prog:
 						row.call(D.STONES[i][0], D.STONES[i][1], null)
+			if S.job:
+				var j := Game.I.job(S.job.id)
+				text.call("Work from the inn", 36, GOLD)
+				row.call(j[2], "%s\n%d of %d done." % [j[3], int(S.job.got), j[5]], null)
 			text.call("Side quests", 36, GOLD)
 			for s in D.SIDE:
 				var x = S.side.get(s.id)
@@ -902,14 +935,62 @@ func screen(n: String):
 		"forge":
 			head.call("Bram’s forge")
 			money.call()
-			var w: Array = D.WEAPONS[S.weapon]
-			row.call(w[0], "%s. Base attack %d." % [w[1], int(w[4])], null, Color(w[2]))
-			if S.weapon < 5:
-				var x: Array = D.WEAPONS[S.weapon + 1]
-				var c: Array = [[350, 3], [900, 6], [1800, 8], [3600, 12], [6000, 10]][S.weapon]
-				var b := button("Forge", func(): S.gold -= c[0]; S.ore -= c[1]; S.weapon += 1; Game.fx.play("gem"); screen("forge"), true)
-				b.disabled = S.weapon > 0 or S.level < x[3] or S.gold < c[0] or S.ore < c[1]
-				row.call(x[0], "%s. Base attack %d. %s.\nNeeds level %d, %d gold and %d forge ore.%s" % [x[1], int(x[4]), x[6], int(x[3]), c[0], c[1], " This tier comes with a later chapter." if S.weapon else ""], b, Color(x[2]))
+			if S.weapon < 0:
+				var b := button("Mend for %d gold" % Tale.MEND, func(): S.gold -= Tale.MEND; S.weapon = 0; close(); Game.I.gear(); toast(D.WEAPONS[0][0], "Your blade is whole. Four skills wake up with it.", 4); if Game.I.q().kind == "arm": Game.I.advance(), true)
+				b.name = "Mend"
+				b.disabled = S.gold < Tale.MEND or S.step < Game.I.at("prologue_3b")
+				row.call(D.WEAPONS[0][0], "Your broken greatblade, made whole. Base attack %d, and it opens all four skills.%s" % [int(D.WEAPONS[0][4]), "" if S.step >= Game.I.at("prologue_3b") else " Bram wants to see you defend the cart first."], b, Color(D.WEAPONS[0][2]))
+			else:
+				var w: Array = D.WEAPONS[S.weapon]
+				row.call(w[0], "%s. Base attack %d." % [w[1], int(w[4])], null, Color(w[2]))
+				if S.weapon < 5:
+					var x: Array = D.WEAPONS[S.weapon + 1]
+					var c: Array = [[350, 3], [900, 6], [1800, 8], [3600, 12], [6000, 10]][S.weapon]
+					var b := button("Forge", func(): S.gold -= c[0]; S.ore -= c[1]; S.weapon += 1; Game.I.gear(); screen("forge"), true)
+					b.disabled = S.weapon > 0 or S.level < x[3] or S.gold < c[0] or S.ore < c[1]
+					row.call(x[0], "%s. Base attack %d. %s.\nNeeds level %d, %d gold and %d forge ore.%s" % [x[1], int(x[4]), x[6], int(x[3]), c[0], c[1], " This tier comes with a later chapter." if S.weapon else ""], b, Color(x[2]))
+			text.call("Armour", 36, GOLD)
+			var ar: Array = Tale.ARMOUR[S.armour]
+			row.call(ar[0], "You’re wearing this. Defence %d." % int(ar[2]), null, Color(ar[3]))
+			if S.armour < 2:
+				var ax: Array = Tale.ARMOUR[S.armour + 1]
+				var ac: Array = Tale.PRICE[S.armour]
+				var ab := button("Buy", func(): S.gold -= ac[0]; S.ore -= ac[1]; S.dia -= ac[2]; S.armour += 1; Game.I.gear(); screen("forge"), true)
+				ab.disabled = S.gold < ac[0] or S.ore < ac[1] or S.dia < ac[2] or S.level < ac[3]
+				row.call(ax[0], "%s. Defence %d.\nNeeds %s%d gold%s and %d blue diamond%s." % [ax[1], int(ax[2]), "level %d, " % ac[3] if ac[3] > 1 else "", ac[0], ", %d forge ore" % ac[1] if ac[1] else "", ac[2], "s" if ac[2] > 1 else ""], ab, Color(ax[3]))
+		"inn":
+			head.call("Rowan’s inn" if inn == 0 else "The Last Lantern inn")
+			money.call()
+			text.call(["A low fire, a long table, and Rowan pretending not to count the empty chairs." if inn == 0 else "Mara keeps the fire lit all night. Nobody asks her who it is for."][0], 30, DIM)
+			var sl := HBoxContainer.new()
+			sl.add_theme_constant_override("separation", 14)
+			v.add_child(sl)
+			if Game.I.q().kind == "inn":
+				var rb := button("Rest", func(): close(); Game.I.sleep(true), true)
+				rb.name = "Rest"
+				sl.add_child(rb)
+			else:
+				sl.add_child(button("Sleep until morning", func(): close(); Game.I.sleep(false), true))
+				if inn == 0:
+					sl.add_child(button("Sleep until night", func(): close(); Game.I.sleep(true)))
+			text.call("Work on the board", 36, GOLD)
+			for j in Tale.JOBS:
+				if j[1] != inn:
+					continue
+				var on: bool = S.job != null and S.job.id == j[0]
+				var fin: bool = j[0] in S.jobs
+				var jb := button("Doing it" if on else "Done today" if fin else "Take it", func(): Game.I.take_job(j[0]); close(); toast(j[2], "%d of them. A yellow mark shows the way." % j[5], 4), not on and not fin)
+				jb.disabled = on or fin or S.step < Game.I.at("prologue_2")
+				row.call(j[2], "%s\nPays %d gold%s and %d experience. Level %d." % [j[3], j[9], ", 1 blue diamond" if j[10] else "", j[11], j[8]], jb)
+		"tales":
+			head.call("Stories")
+			text.call("The eight", 38, GOLD)
+			for r in D.HEROES:
+				tale(v, r[1], r[2], Tale.HERO[r[0]], "res://art/h_%s.jpg" % r[0])
+			text.call("Those who stand in the way", 38, GOLD)
+			for f in Tale.FOE:
+				var known: bool = f[0] in S.met or (f[0] == "morthael" and S.gems.size() > 0)
+				tale(v, f[1] if known else "Not met yet", f[2] if known else "", f[3] if known else "Their story opens when you meet them.", "")
 		"settings":
 			var cf: Dictionary = Game.I.cfg
 			head.call("Settings")
@@ -936,7 +1017,7 @@ func screen(n: String):
 		"credits":
 			head.call("Credits")
 			text.call("Story, characters and world: The Exiled Realms development kit.")
-			for c in [["Godot Engine", "MIT licence"], ["Cat’s Godot 4 Souls-Like Template, by Cat Prisbrey", "Fighting and movement motions, sword trail and many sounds. Public domain."], ["KayKit Adventurers, by Kay Lousberg", "Spell and everyday motions. CC0."], ["Phantom Camera, by Marcus Skov and contributors", "Camera. MIT licence."], ["LimboAI, by Serhii Snitsaruk and contributors", "Enemy behaviour. MIT licence."], ["Terrain3D, by Cory Petkovsek, Roope Palmroos and contributors", "Used to build the land. MIT licence."], ["ambientCG", "Ground and rock textures. CC0."], ["Alegreya Sans and Cinzel", "Fonts. SIL Open Font License."]]:
+			for c in [["Godot Engine", "MIT licence"], ["Cat’s Godot 4 Souls-Like Template, by Cat Prisbrey", "Fighting and movement motions, sword trail and many sounds. Public domain."], ["KayKit Adventurers, by Kay Lousberg", "Spell and everyday motions. CC0."], ["Phantom Camera, by Marcus Skov and contributors", "Camera. MIT licence."], ["LimboAI, by Serhii Snitsaruk and contributors", "Enemy behaviour. MIT licence."], ["Terrain3D, by Cory Petkovsek, Roope Palmroos and contributors", "Used to build the land. MIT licence."], ["MakeHuman community, packed by Ara 3D", "Human bodies, skins, eyes and hair. CC0."], ["Poly Haven and ambientCG", "Wall, roof, wood, cloth, ground and rock pictures. CC0."], ["Alegreya Sans and Cinzel", "Fonts. SIL Open Font License."]]:
 				row.call(c[0], c[1], null)
 		"roster":
 			head.call("Choose your hero", false)
@@ -979,6 +1060,31 @@ func screen(n: String):
 			text.call("%d experience, %d gold, 2 blue diamonds and 3 forge ore." % [int(D.BOSS.reward.xp), int(D.BOSS.reward.gold)], 30, GOLD)
 			text.call("That’s the end of this part. Next in the story is Cherry Blossom Valley and Vespera, the Mourning Bride. You can keep exploring, finish side quests or forge a better blade.")
 			v.add_child(button("Keep playing", func(): close(); Game.I.setup(); Game.I.roam(), true))
+func tale(v: VBoxContainer, a: String, b: String, t: String, pic: String):
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 26)
+	if pic != "":
+		var i := TextureRect.new()
+		i.texture = load(pic)
+		i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		i.custom_minimum_size = Vector2(190, 250)
+		i.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		h.add_child(i)
+	var x := VBoxContainer.new()
+	x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	x.add_child(label(a, 34, INK if b != "" else DIM, true))
+	if b != "":
+		x.add_child(label(b, 26, GOLD))
+	var l := label(t, 30, Color("#d6cdb9") if b != "" else DIM)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	x.add_child(l)
+	h.add_child(x)
+	v.add_child(h)
+	var ln := ColorRect.new()
+	ln.color = Color("#333027")
+	ln.custom_minimum_size.y = 1
+	v.add_child(ln)
 func keep_scroll(y: int):
 	await get_tree().process_frame
 	if panel:
@@ -1025,6 +1131,11 @@ func talk(id: String):
 		S.met.append(id)
 	if q.kind == "talk" and id in q.who and not id in S.prog:
 		after.append(met.bind(id, q.who.size()))
+	if id == "bram" and S.weapon == -2:
+		after.append(func(): S.weapon = -1; Game.I.gear(); toast("Bram’s staff", "Better than bare hands. Earn 80 gold to mend your blade.", 4))
+	if id == "iona" and q.id == "prologue_4d":
+		L = ["I watched you last night. You stood in that gate the way he used to.", "This is Bramble. He belonged to Garrick’s youngest. He’s the only horse in this village that still looks north.", "I think he’s waiting for her. Take him. Somebody should go and look."]
+		after.append(func(): S.horse = true; Game.I.save(); toast("Bramble", "Tap the horse button to call him. He runs twice as fast as you.", 5))
 	if id == "traveler" and q.kind == "escort":
 		after.append(func(): Game.I.escort = Game.I.folk.traveler; Game.I.escort.follow = true; Game.I.escort.ambush = false; say("Lead the traveller to the gate.", 3))
 	var sd = null
@@ -1088,8 +1199,8 @@ func lines(id: String, T: Dictionary, L: Array, i: int, after: Array, ask: Array
 			b.add_child(button("Shop", visit.bind(done, "shop")))
 		if id == "bram":
 			b.add_child(button("Forge", visit.bind(done, "forge")))
-		if id == "rowan":
-			b.add_child(button("Rest", rest.bind(done)))
+		if id in ["rowan", "mara"]:
+			b.add_child(button("Inn", func(): inn = 0 if id == "rowan" else 1; visit(done, "inn")))
 		b.add_child(button("Goodbye" if first else "Close", done, true))
 	await get_tree().process_frame
 	if is_instance_valid(talkbox) and talkbox:
@@ -1154,16 +1265,6 @@ func visit(done: Callable, n: String):
 	done.call()
 	if Game.I.state == "play":
 		screen(n)
-func rest(done: Callable):
-	done.call()
-	Game.P.hp = Game.stat().hp
-	Game.P.mana = Game.stat().mana
-	Game.S.stock = Game.FRESH.stock.duplicate()
-	for f in Game.I.foes():
-		f.gone()
-	Game.I.roam()
-	toast("You rest at the inn", "Health and mana restored, and the shops have new stock")
-	Game.I.save()
 func choose_hero(ok: bool):
 	if ok:
 		close()

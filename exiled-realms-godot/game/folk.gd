@@ -21,6 +21,15 @@ var run := 0.
 var clang := 0.
 var follow := false
 var ambush := false
+var guard := false
+var door := Vector3.ZERO
+var roam := false
+var kid := false
+var mob := false
+var off := false
+var was := Vector3.ZERO
+var inside := false
+var lost := 0.
 func setup(kind: String, x: float, z: float, yw: float, o := {}) -> Folk:
 	id = kind
 	position = Vector3(x, Game.H(x, z), z)
@@ -32,7 +41,13 @@ func setup(kind: String, x: float, z: float, yw: float, o := {}) -> Folk:
 	path = o.get("path", [])
 	line = o.get("line", "")
 	story = o.get("story", false)
-	a = Actor.new(kind, o.get("tint", Color.WHITE))
+	mob = o.get("crowd", false)
+	roam = o.get("walk", false)
+	kid = o.get("kid", false)
+	a = Actor.new(kind, o.get("tint", Color.WHITE), not mob)
+	if mob:
+		a.crowd()
+		a.play("w_stand", 0, randf_range(.85, 1.1))
 	a.scale = Vector3.ONE * o.get("s", 1.)
 	add_child(a)
 	var wood: Material = load("res://mat/wood.tres")
@@ -68,6 +83,9 @@ func tick(dt: float):
 	var P := Game.P
 	var d := position.distance_to(P.position)
 	a.visible = d < 58
+	if mob:
+		town(dt, d)
+		return
 	if d >= 58:
 		return
 	a.shadow(d < 24)
@@ -76,7 +94,7 @@ func tick(dt: float):
 		return
 	if follow:
 		go(P.position, dt, d, 2.6, minf(5, 1.6 + d * .6))
-		a.play("k_Unarmed_Idle" if sp < .3 else "LightWalking" if sp < 2.4 else "LightRunning", .2, 1. if sp < .3 else sp / (1.4 if sp < 2.4 else 4.2))
+		a.play("w_stand" if sp < .3 else "LightWalking" if sp < 2.4 else "LightRunning", .2, 1. if sp < .3 else sp / (1.4 if sp < 2.4 else 4.2))
 	elif not path.is_empty() and d > 2.2:
 		var p := Vector3(path[i][0], 0, path[i][1])
 		if wait > 0:
@@ -87,7 +105,7 @@ func tick(dt: float):
 			if Vector2(p.x - position.x, p.z - position.z).length() < .6:
 				i = (i + 1) % path.size()
 				wait = randf_range(.6, 2.4)
-		a.play(("w_carry" if job == "w_carry" else "LightWalking") if sp > .25 else ("w_sell" if job == "w_carry" else "k_Unarmed_Idle"), .25, maxf(.4, sp / 1.3) if sp > .25 else 1.)
+		a.play(("w_carry" if job == "w_carry" else "LightWalking") if sp > .25 else ("w_sell" if job == "w_carry" else "w_stand"), .25, maxf(.4, sp / 1.3) if sp > .25 else 1.)
 	else:
 		var near := d < (4.5 if story and job != "w_hammer" else 2.4)
 		if near:
@@ -104,6 +122,86 @@ func tick(dt: float):
 					Game.fx.burst(a.at("haR", Vector3(0, 0, .4)), 10, "#ffb347", 2.4, 1.2, .05, .5)
 	position.y = Game.H(position.x, position.z)
 	a.rotation.y = yaw
+## One of the fifty: does a job, walks the lanes, goes home at night and runs when the bell rings.
+func town(dt: float, d: float):
+	var L := Game.life
+	var far := position.distance_to(Game.I.cam.global_position)
+	var late: bool = L.n > .25 + .5 * float(get_meta("late", .5)) and get_meta("late", .5) > .22
+	var shelter: bool = (L.alarm or late or off) and not guard
+	if inside:
+		a.visible = false
+		if not shelter and randf() < dt * .4:
+			inside = false
+			position = Vector3(door.x, 0, door.z)
+			to = home
+			reset_physics_interpolation()
+		else:
+			return
+	a.visible = far < 52
+	if far >= 90 and not shelter:
+		return
+	a.shadow(far < 16)
+	var P := Game.P
+	if shelter:
+		var q := Vector2(door.x - position.x, door.z - position.z).length()
+		lost += dt
+		if q < 1.1 or off or lost > 25 or far > 60:
+			inside = true
+			lost = 0
+			sp = 0
+			return
+		go(door, dt, q, .8, 4.4 if L.alarm else 1.5)
+		a.play("LightRunning" if sp > 2.4 else "LightWalking", .2, maxf(.5, sp / (4.2 if sp > 2.4 else 1.4)))
+	elif roam:
+		lost = 0
+		if kid and d < 9 and d > 2.4 and Game.I.state == "play" and Game.P.speed > .5 and not Game.P.mounted:
+			go(P.position, dt, d, 2.2, 3.6)
+		elif wait > 0:
+			wait -= dt
+			sp = lerpf(sp, 0, minf(1, dt * 6))
+		else:
+			var q := Vector2(to.x - position.x, to.z - position.z).length()
+			if q < .8 or to == home and q < 2:
+				var o := was
+				was = to
+				to = L.next_node(position, o)
+				wait = randf_range(0, .4) if kid else randf_range(.5, 5)
+			else:
+				var o := position
+				go(to, dt, q, .5, 3.4 if kid else 1.3)
+				if sp > .5 and position.distance_to(o) < sp * dt * .25:
+					ph += dt
+					if ph > .6:
+						ph = 0
+						to = L.next_node(position, was)
+		if sp > .25:
+			a.play("w_carry" if job == "w_carry" else "LightRunning" if sp > 2.4 else "LightWalking", .25, sp / (4.2 if sp > 2.4 else 1.3))
+		else:
+			if d < 2.6:
+				face(P.position, dt, 3)
+			a.play("w_talk" if d < 2.6 else "w_stand", .3)
+	else:
+		lost = 0
+		var q := Vector2(home.x - position.x, home.z - position.z).length()
+		if q > .9:
+			go(home, dt, q, .5, 1.4)
+			a.play("LightWalking", .25, maxf(.4, sp / 1.3))
+		elif guard and L.alarm:
+			sp = 0
+			yaw += angle_difference(yaw, PI) * minf(1, dt * 4)
+			a.play("k_Block", .25)
+		else:
+			sp = 0
+			var near := d < 2.4
+			if near and job != "k_Sit_Floor_Idle":
+				face(P.position, dt, 3)
+			else:
+				yaw += angle_difference(yaw, y0) * minf(1, dt * 2)
+			a.play("w_talk" if near and job != "k_Sit_Floor_Idle" else job, .3)
+	position.y = Game.H(position.x, position.z)
+	a.rotation.y = yaw
+	if a.visible:
+		a.step(dt, 1 if far < 14 else 2 if far < 26 else 4)
 func go(p: Vector3, dt: float, d: float, near: float, v: float):
 	sp = lerpf(sp, v if d > near else 0., minf(1, dt * 5))
 	if d > near:

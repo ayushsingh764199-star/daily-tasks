@@ -10,6 +10,16 @@ const MOVES := {
 	"step": {"an": "HeavyUppercut", "from": .92, "sp": 1.25, "len": .60, "hit": [.12, .38], "co": 1.0, "reach": 2.5, "arc": 2.6, "step": 13.0},
 	"ward": {"an": "Guarding", "from": 0., "sp": 1.0, "len": .55, "hit": [9., 9.], "step": 0.},
 	"oath": {"an": "k_Spellcast_Raise", "from": 0., "sp": .62, "len": 1.75, "hit": [1.12, 1.26], "co": 2.5, "reach": 7.0, "arc": 9.0, "step": 0., "st": 6}}
+const FIST := {
+	"a1": {"an": "ShieldBash", "from": .05, "sp": 1.5, "len": .62, "hit": [.18, .36], "co": .8, "reach": 1.9, "arc": 1.6, "step": 1.6},
+	"a2": {"an": "SlashUppercut", "from": .12, "sp": 1.6, "len": .66, "hit": [.18, .38], "co": .9, "reach": 1.9, "arc": 1.5, "step": 1.4},
+	"a3": {"an": "k_1H_Melee_Attack_Chop", "from": .2, "sp": 1.35, "len": .8, "hit": [.22, .44], "co": 1.3, "reach": 2.0, "arc": 1.5, "step": 1.8, "st": 1},
+	"heavy": {"an": "k_1H_Melee_Attack_Chop", "from": 0., "sp": 1., "len": 1.1, "hit": [.5, .7], "co": 1.7, "reach": 2.1, "arc": 1.4, "step": 2., "st": 2}}
+const STAFF := {
+	"a1": {"an": "Slash1", "from": .30, "sp": 1.3, "len": .70, "hit": [.18, .40], "co": .75, "reach": 2.5, "arc": 2.0, "step": 1.6},
+	"a2": {"an": "Slash2", "from": .25, "sp": 1.3, "len": .70, "hit": [.18, .40], "co": .85, "reach": 2.5, "arc": 2.0, "step": 1.5},
+	"a3": {"an": "Slash3", "from": .25, "sp": 1.2, "len": .90, "hit": [.24, .50], "co": 1.15, "reach": 2.6, "arc": 2.2, "step": 1.9, "st": 1},
+	"heavy": {"an": "k_2H_Melee_Attack_Chop", "from": 0., "sp": 1.1, "len": 1.2, "hit": [.55, .75], "co": 1.6, "reach": 2.7, "arc": 1.5, "step": 2., "st": 2}}
 var a: Actor
 var yaw := PI
 var hp := 1.
@@ -50,12 +60,15 @@ var ward: MeshInstance3D
 var streak: MeshStreak
 var r := .42
 var last_yaw := PI
+var mounted: Mount
+var grip: Marker3D
+var wearing := ""
 var inp := Vector2.ZERO # thumb stick: x right, y forward
 func _ready():
-	a = Actor.new("kael")
+	a = Actor.new("kael0")
 	add_child(a)
 	a.scale = Vector3.ONE * 1.075
-	a.play("HeavyIdle")
+	a.play("LightIdle")
 	var cs := CollisionShape3D.new()
 	cs.shape = CapsuleShape3D.new()
 	cs.shape.radius = .42
@@ -78,11 +91,11 @@ func _ready():
 	ward.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ward.visible = false
 	a.add_child(ward)
-	var base := Marker3D.new()
-	a.hold("haR", base)
 	streak = MeshStreak.new()
 	streak.lifetime = 0
-	streak.origin_node = base
+	grip = Marker3D.new()
+	a.hold("haR", grip)
+	streak.origin_node = grip
 	streak.streak_bottom = Vector3(0, -.05, .55)
 	streak.streak_top = Vector3(0, -.36, 1.60)
 	var sm := StandardMaterial3D.new()
@@ -97,6 +110,64 @@ func _ready():
 	sm.albedo_texture = g
 	streak.custom_material = sm
 	add_child(streak)
+## Wear what has been earned: clothes, then mail, then plate; bare hands, a staff, then a blade.
+func outfit():
+	var w: int = Game.S.weapon
+	var k := "%d/%d" % [Game.S.armour, w]
+	if k == wearing:
+		return
+	wearing = k
+	var old := a
+	old.remove_child(ward)
+	a = Actor.new("kael%d" % Game.S.armour)
+	add_child(a)
+	a.scale = Vector3.ONE * 1.075
+	a.rotation = old.rotation
+	a.position = old.position
+	a.add_child(ward)
+	grip = Marker3D.new()
+	a.hold("haR", grip)
+	streak.origin_node = grip
+	a.arm("" if w == -2 else "stick" if w == -1 else ["w0", "w1", "w2"][mini(w, 2)])
+	old.queue_free()
+	a.play(anim("HeavyIdle"), 0)
+	if mounted:
+		a.ap.stop()
+func anim(n: String) -> String:
+	if Game.S.get("weapon", -2) >= 0:
+		return n
+	return {"HeavyIdle": "LightIdle", "HeavyWalking": "LightWalking", "HeavyRunning": "LightRunning", "HeavyStrafeL": "LightRunning", "HeavyStrafeR": "LightRunning", "HeavyStrafeLWalk": "LightWalking", "HeavyStrafeRWalk": "LightWalking", "HeavyFalling": "LightFalling"}.get(n, n)
+func moves(n: String) -> Dictionary:
+	var w: int = Game.S.get("weapon", -2)
+	if w == -2 and FIST.has(n):
+		return FIST[n]
+	if w == -1 and STAFF.has(n):
+		return STAFF[n]
+	return MOVES[n]
+func ride(m: Mount):
+	if dead > 0 or air or Game.I.state != "play":
+		return
+	mounted = m
+	m.ridden = true
+	m.coming = false
+	yaw = m.yaw
+	crouch = false
+	move = {}
+	dodge = 0
+	lock = null
+	a.ap.stop()
+	a.cur = "ride"
+	Game.fx.play("dodge")
+func unride():
+	if mounted == null:
+		return
+	mounted.ridden = false
+	mounted.position = position
+	mounted.sp = 0
+	mounted = null
+	position += Vector3(cos(yaw), 0, -sin(yaw)) * 1.35
+	a.play(anim("HeavyIdle"), .15)
+	Game.fx.play("dodge")
 func busy() -> bool:
 	return not move.is_empty() or dodge > 0 or stun > 0 or dead > 0
 func wish() -> float:
@@ -118,7 +189,7 @@ func aim(R: float) -> Dictionary:
 			b = {"f": f, "d": d, "yaw": y}
 	return b
 func go(n: String):
-	var m: Dictionary = MOVES[n]
+	var m: Dictionary = moves(n)
 	if n != "air":
 		crouch = false
 	move = {"n": n, "t": 0., "hit": [], "done": false}
@@ -132,6 +203,9 @@ func go(n: String):
 	Game.fx.play("heavy" if n in ["heavy", "split", "a3"] else "swing")
 	streak.emitting = false
 func attack():
+	if mounted:
+		unride()
+		return
 	if dead > 0 or Game.I.state != "play":
 		return
 	if air and move.is_empty() and stun <= 0:
@@ -144,6 +218,9 @@ func attack():
 	go(["a1", "a2", "a3"][n])
 	combo = (n + 1) % 3
 func heavy():
+	if mounted:
+		unride()
+		return
 	if Game.I.state != "play" or (busy() and not (move.get("n") == "a1" and move.t < .2)) or air:
 		return
 	if stam < 25:
@@ -152,9 +229,12 @@ func heavy():
 	quiet = 1.2
 	go("heavy")
 func roll():
+	if mounted:
+		unride()
+		return
 	if dead > 0 or Game.I.state != "play" or dodge > 0 or stun > 0 or air:
 		return
-	if not move.is_empty() and move.t < MOVES[move.n].hit[1] and move.n != "ward":
+	if not move.is_empty() and move.t < moves(move.n).hit[1] and move.n != "ward":
 		buf = {"n": "roll", "t": .3}
 		return
 	if stam < 22:
@@ -174,9 +254,12 @@ func roll():
 	Game.fx.play("dodge")
 	Game.fx.burst(position, 6, "#8a7a66", 2, .3, .16, .5, 1)
 func jump():
+	if mounted:
+		unride()
+		return
 	if dead > 0 or Game.I.state != "play" or air or stun > 0:
 		return
-	if dodge > 0 or (not move.is_empty() and move.t < MOVES[move.n].hit[1]):
+	if dodge > 0 or (not move.is_empty() and move.t < moves(move.n).hit[1]):
 		buf = {"n": "jump", "t": .3}
 		return
 	if stam < 10:
@@ -192,6 +275,9 @@ func jump():
 	Game.fx.play("dodge")
 	Game.fx.burst(position, 6, "#8a7a66", 1.6, .3, .14, .5, 1)
 func toggle_crouch():
+	if mounted:
+		unride()
+		return
 	if dead > 0 or Game.I.state != "play" or air or busy():
 		return
 	crouch = not crouch
@@ -200,9 +286,14 @@ func toggle_crouch():
 		Game.I.save_cfg()
 		Game.ui.say("Crouched. Enemies notice you much later, and a first hit from hiding is stronger.", 5)
 func skill(i: int):
+	if mounted:
+		unride()
+		return
 	if dead > 0 or Game.I.state != "play" or air:
 		return
 	var s: Dictionary = Game.D.SKILLS[i]
+	if Game.S.weapon < 0:
+		return
 	if busy():
 		buf = {"n": "skill", "i": i, "t": .25}
 		return
@@ -297,6 +388,8 @@ func hurt(n: float, from, big := false) -> bool:
 		Game.ui.num(position + Vector3.UP * 2.2, "Blocked", "#ffc47a")
 		Game.I.shake(.12)
 		return true
+	if mounted:
+		unride()
 	var m := 1.
 	if buff > 0:
 		m *= .5
@@ -384,7 +477,7 @@ func tick(dt: float):
 		v = Vector3(sin(dy), 0, cos(dy)) * 9.6 * smoothstep(.05, .75, dodge / .62)
 		speed = 0
 	elif not move.is_empty():
-		var m: Dictionary = MOVES[move.n]
+		var m: Dictionary = moves(move.n)
 		move.t += dt
 		var t: float = move.t
 		speed = 0
@@ -433,11 +526,11 @@ func tick(dt: float):
 			combo_t = .6
 			streak.emitting = false
 	else:
-		var run := 2.2 if crouch else 3.2 if ward_t > 0 else 5.6
+		var run := 11.5 if mounted else 2.2 if crouch else 3.2 if ward_t > 0 else 5.6
 		var w := wish()
 		if mag > 0:
 			v = Vector3(sin(w), 0, cos(w)) * run * mag
-		var k := 1 - exp(-(11. if mag > 0 else 15.) * (.35 if air else 1.) * dt)
+		var k := 1 - exp(-(2.6 if mounted else 11. if mag > 0 else 15.) * (.35 if air else 1.) * dt)
 		vel = vel.lerp(v, k)
 		v = vel
 		speed = v.length()
@@ -448,14 +541,17 @@ func tick(dt: float):
 			yaw += angle_difference(yaw, atan2(lock.global_position.x - position.x, lock.global_position.z - position.z)) * minf(1, dt * 12)
 			dir = angle_difference(yaw, w) if mag > 0 else 0.
 		elif mag > 0:
-			yaw += angle_difference(yaw, w) * minf(1, dt * 11)
+			yaw += angle_difference(yaw, w) * minf(1, dt * (4.5 if mounted else 11.))
+			if mounted: # a horse can only go where it is looking
+				v = Vector3(sin(yaw), 0, cos(yaw)) * v.length()
+				vel = v
 		if not air and land <= 0:
 			gait(dir)
 	if air:
 		vy -= 19 * dt
 		jy += vy * dt
 		if move.is_empty() and vy < 1.5:
-			a.play("HeavyFalling", .2)
+			a.play(anim("HeavyFalling"), .2)
 		if jy <= 0:
 			jy = 0
 			air = false
@@ -478,9 +574,9 @@ func tick(dt: float):
 	Game.I.bound(self)
 	var gy := Game.H(position.x, position.z)
 	position.y = lerpf(y0 - (a.position.y if false else 0.), gy, minf(1, dt * 16))
-	a.position.y = jy
+	a.position.y = jy + (.66 + mounted.a.position.y if mounted else 0.)
 	a.rotation = Vector3(0, yaw, lean)
-	if speed > .5 and not air and move.is_empty():
+	if speed > .5 and not air and move.is_empty() and not mounted:
 		stepd += speed * dt
 		if stepd > (1.0 if crouch else .8 + speed * .17):
 			stepd = 0
@@ -494,14 +590,18 @@ func tick(dt: float):
 	if buff > 0 and randf() < .3:
 		Game.fx.burst(position + Vector3.UP * .4, 3, "#ff7a2a", .8, 2, .10, .8, -2)
 func gait(dir: float):
+	if mounted:
+		var b := .06 * sin(mounted.ph * 2) * clampf(speed / 6, 0, 1)
+		a.pose({"hips": [0, 0, 0], "chest": [.10 + .14 * clampf(speed / 11, 0, 1) + b, 0, 0], "head": [-.08 - b, 0, 0], "thL": [-1.05, 0, .62], "thR": [-1.05, 0, -.62], "shL": [1.05, 0, -.10], "shR": [1.05, 0, .10], "ftL": [.1, 0, 0], "ftR": [.1, 0, 0], "uaL": [-.55 - b, 0, -.10], "uaR": [-.55 - b, 0, .10], "faL": [-.45, 0, 0], "faR": [-.45, 0, 0]}, .35)
+		return
 	if crouch:
 		a.play("CrouchIdle" if speed < .25 else "CrouchWalk", .22, 1. if speed < .25 else speed / 1.45)
 		return
 	if speed < .25:
-		a.play("HeavyIdle", .22)
+		a.play(anim("HeavyIdle") if Game.ui.calm > .6 else "w_stand", .3)
 	elif speed < 2.4:
-		a.play("HeavyWalking" if absf(dir) < .8 or absf(dir) > 2.3 else ("HeavyStrafeLWalk" if dir > 0 else "HeavyStrafeRWalk"), .22, speed / 1.45 * (-1. if absf(dir) > 2.3 else 1.))
+		a.play(anim("HeavyWalking" if absf(dir) < .8 or absf(dir) > 2.3 else ("HeavyStrafeLWalk" if dir > 0 else "HeavyStrafeRWalk")), .22, speed / 1.45 * (-1. if absf(dir) > 2.3 else 1.))
 	elif absf(dir) > .8 and absf(dir) < 2.35:
-		a.play("HeavyStrafeL" if dir > 0 else "HeavyStrafeR", .18, speed / 5.0)
+		a.play(anim("HeavyStrafeL" if dir > 0 else "HeavyStrafeR"), .18, speed / 5.0)
 	else:
-		a.play("HeavyRunning", .18, speed / 5.6 * (-1. if absf(dir) >= 2.35 else 1.))
+		a.play(anim("HeavyRunning"), .18, speed / 5.6 * (-1. if absf(dir) >= 2.35 else 1.))

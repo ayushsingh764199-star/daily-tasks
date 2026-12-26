@@ -1,0 +1,20 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://tex/wood_a.png" id="1_op4tm"]
+[ext_resource type="Texture2D" path="res://tex/wood_orm.png" id="2_8ctfw"]
+[ext_resource type="Texture2D" path="res://tex/wood_n.png" id="3_qy3cf"]
+
+[resource]
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.7882353, 0.5411765, 0.36862746, 1)
+albedo_texture = ExtResource("1_op4tm")
+metallic_specular = 0.35
+roughness_texture = ExtResource("2_8ctfw")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 1.1
+normal_texture = ExtResource("3_qy3cf")
+ao_enabled = true
+ao_light_affect = 0.4
+ao_texture = ExtResource("2_8ctfw")
+texture_filter = 5

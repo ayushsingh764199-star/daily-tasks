@@ -33,6 +33,8 @@ var hsm: LimboHSM
 var fl := false
 var st := {}
 var hitdone := false
+var via := [] # corners to walk through first, such as the gate
+var job := ""
 var fl_t := 0.
 static var tokens := 0
 func setup(k: String, x: float, z: float, lv: int, on := false) -> Foe:
@@ -62,9 +64,9 @@ func _ready():
 	cs.shape.height = 1.7
 	cs.position.y = 1
 	add_child(cs)
-	a = Actor.new(type)
+	a = Actor.new(type if type != "raider" else ["raider", "raider2", "raider3"].pick_random())
 	add_child(a)
-	a.scale = Vector3.ONE * randf_range(.97, 1.06)
+	a.scale = Vector3.ONE * c.get("s", randf_range(.97, 1.06))
 	a.play(c.idle)
 	hsm = LimboHSM.new()
 	add_child(hsm)
@@ -84,8 +86,10 @@ func _ready():
 	hsm.initial_state = st.chase if awake else st.idle
 	hsm.initialize(self)
 	hsm.set_active(true)
-	if awake:
-		Game.fx.burst(position + Vector3.UP * .6, 18, "#8a7a5a" if type == "raider" else "#6affb0", 2.5, 1.5, .12)
+	if awake and type in ["revenant", "wisp"]: # these rise out of the ground
+		Game.fx.burst(position + Vector3.UP * .6, 18, "#6affb0", 2.5, 1.5, .12)
+		a.play("Spawn", 0, 1.2, 0, true)
+		cool = 1.6
 func to_hero() -> Vector3:
 	return Game.P.position - position
 func dist() -> float:
@@ -136,7 +140,7 @@ func in_idle():
 func do_idle(dt: float):
 	t -= dt
 	var P := Game.P
-	var see := 4.2 if P.crouch else 9. if Game.S.step < 2 and type == "raider" else 11.
+	var see := 4.2 if P.crouch else 9. if Game.S.step < 3 and type == "raider" else 11.
 	if dist() < see and P.dead <= 0:
 		awake = true
 		if type != "raider":
@@ -177,13 +181,27 @@ func do_chase(dt: float):
 		mv += (1. if home.x > 0 else -1.) * .9
 		if s == 0:
 			s = 1.
-	if cool <= 0 and d < (11. if fl else c.reach + .5) and tokens < 2 and Game.I.state == "play":
+	if not via.is_empty():
+		var q: Vector3 = via[0] - position
+		q.y = 0
+		if d < 9 or q.length() < 2.2:
+			via.pop_front() if d >= 9 else via.clear()
+		else:
+			yaw += angle_difference(yaw, atan2(q.x, q.z)) * minf(1, dt * 6)
+			walk(atan2(q.x, q.z), c.sp * 1.35, dt)
+			legs()
+			return
+	if summoned and d > 13:
+		s *= 1.35
+	if wants(d):
 		tok = true
 		tokens += 1
 		hsm.dispatch(&"attack")
 		return
 	walk(mv, s, dt)
 	legs()
+func wants(d: float) -> bool:
+	return cool <= 0 and d < (11. if fl else c.reach + .5) and tokens < 2 and Game.I.state == "play"
 func in_wind():
 	t = c.wind * Game.D.DIFF[Game.S.diff][1]
 	a.play(c.ready[0], .15, c.ready[2] / Game.D.DIFF[Game.S.diff][1], c.ready[1], true)
@@ -234,9 +252,10 @@ func in_dead():
 	a.play("Die1", .08, 1.15, 0, true)
 	Game.S.gold += 4 + randi() % 7
 	Game.I.add_xp(8 + 2 * level)
+	Game.I.killed(self)
 	if type != "raider":
 		Game.fx.play("whisper")
-		if randf() < .1 and Game.S.ore < 3:
+		if randf() < .1 and Game.S.ore < 9:
 			Game.S.ore += 1
 			Game.ui.say("Found grave-root ore.", 2.5)
 func do_dead(dt: float):

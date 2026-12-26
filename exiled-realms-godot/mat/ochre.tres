@@ -1,0 +1,19 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://tex/ochre_a.png" id="1_3e5nq"]
+[ext_resource type="Texture2D" path="res://tex/ochre_orm.png" id="2_vxiac"]
+[ext_resource type="Texture2D" path="res://tex/ochre_n.png" id="3_o2v14"]
+
+[resource]
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1_3e5nq")
+metallic_specular = 0.35
+roughness_texture = ExtResource("2_vxiac")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 1.1
+normal_texture = ExtResource("3_o2v14")
+ao_enabled = true
+ao_light_affect = 0.4
+ao_texture = ExtResource("2_vxiac")
+texture_filter = 5

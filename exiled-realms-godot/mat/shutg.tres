@@ -1,0 +1,20 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://tex/dwall_a.png" id="1_3byw2"]
+[ext_resource type="Texture2D" path="res://tex/dwall_orm.png" id="2_xfbsa"]
+[ext_resource type="Texture2D" path="res://tex/dwall_n.png" id="3_cbdm1"]
+
+[resource]
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.43529412, 0.6039216, 0.44705883, 1)
+albedo_texture = ExtResource("1_3byw2")
+metallic_specular = 0.35
+roughness_texture = ExtResource("2_xfbsa")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 1.1
+normal_texture = ExtResource("3_cbdm1")
+ao_enabled = true
+ao_light_affect = 0.4
+ao_texture = ExtResource("2_xfbsa")
+texture_filter = 5

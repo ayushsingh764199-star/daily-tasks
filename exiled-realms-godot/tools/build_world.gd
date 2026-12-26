@@ -1,7 +1,8 @@
 extends Node3D
 ## Builds the village, forest, land and collisions from the exported data. Run once: godot res://tools/build_world.tscn
 var J; var B: PackedByteArray; var root: Node3D
-const TEX := {"stone": .62, "dstone": .46, "wood": .9, "timber": .9, "roof": .62, "droof": .62, "plaster": .38, "dwall": .42}
+const TEX := {"stone": .55, "dstone": .45, "wood": .75, "timber": .95, "roof": .62, "droof": .50, "moss": .52, "thatch": .62, "plaster": .36, "ochre": .34, "dwall": .62}
+const SAME := {"door": ["wood", "#c98a5e"], "door2": ["dwall", "#d8c2a8"], "shutg": ["dwall", "#6f9a72"], "shutr": ["dwall", "#c0604f"], "shutb": ["dwall", "#7f9cb8"], "log": ["bark", "#c9b49c"], "hay": ["thatch", "#ffe0a0"], "earth": ["bark", "#7a6048"], "ridge": ["ochre", "#c4683c"]}
 func v3(a) -> PackedVector3Array:
 	var f := B.slice(a[0], a[0] + a[1] * 4).to_float32_array(); var o := PackedVector3Array(); o.resize(f.size() / 3)
 	for i in o.size(): o[i] = Vector3(f[i * 3], f[i * 3 + 1], f[i * 3 + 2])
@@ -11,32 +12,34 @@ func own(n: Node): n.owner = root; return n
 func tex(n): return load("res://tex/%s.png" % n)
 func mat(k: String) -> Material:
 	var p := "res://mat/%s.tres" % k; if ResourceLoader.exists(p) and k in ["leaf", "fir", "grass"]: return load(p)
-	var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true
-	if TEX.has(k) or k == "bark" or k == "root" or k == "rock":
-		var t: String = {"root": "bark", "rock": "rock"}.get(k, k); m.albedo_texture = tex("rock_a" if t == "rock" else t + "_a"); m.normal_enabled = true; m.normal_texture = tex("rock_n" if t == "rock" else t + "_n"); m.normal_scale = 1.1
+	var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; var tint_ := Color.WHITE
+	if SAME.has(k): tint_ = Color(SAME[k][1])
+	if TEX.has(k) or SAME.has(k) or k == "bark" or k == "root" or k == "rock":
+		var t: String = {"root": "bark", "rock": "rock"}.get(k, SAME[k][0] if SAME.has(k) else k); m.albedo_color = tint_; m.albedo_texture = tex("rock_a" if t == "rock" else t + "_a"); m.normal_enabled = true; m.normal_texture = tex("rock_n" if t == "rock" else t + "_n"); m.normal_scale = 1.1
 		if t != "rock": m.orm_texture = null; m.roughness_texture = tex(t + "_orm"); m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN; m.ao_enabled = true; m.ao_texture = tex(t + "_orm"); m.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED; m.ao_light_affect = .4
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; m.metallic_specular = .35
 		if k == "rock": m.roughness = .9; m.uv1_triplanar = true; m.uv1_world_triplanar = true; m.uv1_scale = Vector3.ONE * .35
 	else:
-		var c: String = {"lit": "#ffb765", "ember": "#ff6a1c", "flame": "#ffc070", "flame2": "#ffb765", "iron": "#4c4e55", "red": "#7e2226", "green": "#4b6a45", "gold": "#d39a3a", "cloth": "#b9a582", "wax": "#e9dcc0"}.get(k, "#888888"); m.albedo_color = Color(c); m.roughness = .85
+		var c: String = {"lit": "#ffb765", "ember": "#ff6a1c", "flame": "#ffc070", "flame2": "#ffb765", "iron": "#4c4e55", "red": "#5a2a26", "green": "#465040", "gold": "#9a7a3e", "cloth": "#b9a582", "wax": "#e9dcc0", "pane": "#1d252c", "flr": "#7c2f2c", "fly": "#b89a52", "leafg": "#48602f", "linenw": "#d9d2c2"}.get(k, "#888888"); m.albedo_color = Color(c); m.roughness = .85
 		if k in ["lit", "ember", "flame", "flame2"]: m.emission_enabled = true; m.emission = Color(c); m.emission_energy_multiplier = {"lit": 1.9, "ember": 5., "flame": 5., "flame2": 4.}[k]; m.vertex_color_use_as_albedo = false
+		if k == "pane": m.roughness = .12; m.metallic_specular = .8
 		if k == "iron": m.metallic = .8; m.roughness = .45
-		if k in ["red", "green", "cloth"]: m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.backlight_enabled = true; m.backlight = Color(c) * .5
+		if k in ["red", "green", "cloth", "linenw"]: m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.backlight_enabled = true; m.backlight = Color(c) * .5
 	ResourceSaver.save(m, p); return load(p)
 func boxuv(o, k: String) -> Mesh:
 	var P := v3(o.P); var N := v3(o.N); var A = f1(o.A) if o.has("A") else null; var L = v3(o.L) if o.has("L") else P; var M = v3(o.M) if o.has("M") else N; var idx := PackedInt32Array()
 	if o.has("I"): idx = B.slice(o.I[0], o.I[0] + o.I[1] * 4).to_int32_array()
-	var s: float = TEX.get(k, .7); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var nt := (idx.size() if idx.size() else P.size()) / 3
+	var s: float = TEX.get(SAME[k][0] if SAME.has(k) else k, .7); var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var nt := (idx.size() if idx.size() else P.size()) / 3
 	for t in nt:
 		var q := [0, 0, 0]
 		for c in 3: q[c] = idx[t * 3 + c] if idx.size() else t * 3 + c
 		var m := (M[q[0]] + M[q[1]] + M[q[2]] as Vector3).abs(); var ax := 0 if m.x > m.y and m.x > m.z else 1 if m.y > m.z else 2; var up := 1.
-		if ax == 1 and k.contains("roof"):
+		if ax == 1 and (k.contains("roof") or k in ["moss", "thatch", "hay"]):
 			for c in 3:
 				var d: Vector3 = L[q[(c + 1) % 3]] - L[q[c]]; var e: Vector3 = P[q[(c + 1) % 3]] - P[q[c]]
 				if absf(d.x) > .05 and absf(d.z) < absf(d.x) * .2: up = signf(e.y / d.x); break
 		for c in [0, 2, 1]:
-			var i: int = q[c]; var l: Vector3 = L[i]; var uv := Vector2(l.z, -l.y) if ax == 0 else (Vector2(l.z, l.x * up) if k.contains("roof") else Vector2(l.x, l.z)) if ax == 1 else Vector2(l.x, -l.y)
+			var i: int = q[c]; var l: Vector3 = L[i]; var uv := Vector2(l.z, -l.y) if ax == 0 else (Vector2(l.z, l.x * up) if (k.contains("roof") or k in ["moss", "thatch", "hay"]) else Vector2(l.x, l.z)) if ax == 1 else Vector2(l.x, -l.y)
 			var a: float = clampf(.35 + .65 * A[i], 0, 1) if A else 1.; st.set_color(Color(a, a, a)); st.set_uv(uv * s); st.set_normal(N[i]); st.add_vertex(P[i])
 	st.index(); st.generate_tangents(); var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays()); im.generate_lods(45, 0, []); return im.get_mesh()
 func leaves(o, pine: bool, dead: bool) -> Mesh:
@@ -65,6 +68,7 @@ func _ready():
 		var nm: String = o.name
 		if nm.begins_with("B|"):
 			var k: String = o.mat; var mi := MeshInstance3D.new(); mi.name = k; mi.mesh = boxuv(o, k); mi.material_override = mat(k); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if k in ["lit", "ember", "flame", "flame2"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; town.add_child(mi, true); own(mi)
+			if k in ["flr", "fly", "leafg", "earth", "gold", "iron", "shutg", "shutr", "shutb", "linenw", "wax"]: mi.visibility_range_end = 95.; mi.visibility_range_end_margin = 5.
 		elif nm == "WAY": var mi := MeshInstance3D.new(); mi.name = "Waystone"; mi.mesh = boxuv(o, "stone"); mi.material_override = mat("stone"); mi.position = Vector3(J.way.p[0], J.way.p[1], J.way.p[2]); mi.quaternion = Quaternion(J.way.q[0], J.way.q[1], J.way.q[2], J.way.q[3]); root.add_child(mi); own(mi)
 		elif nm == "R": trees["rock"] = boxuv(o, "rock")
 		elif nm.begins_with("T|"):
@@ -72,6 +76,7 @@ func _ready():
 	var col := StaticBody3D.new(); col.name = "Walls"; col.collision_layer = 2; col.collision_mask = 0; root.add_child(col); own(col)
 	for s in J.solids:
 		var cs := CollisionShape3D.new(); var y := gh(s.x, s.z)
+		if absf(s.x) > 78: continue
 		if s.has("r") and s.r: cs.shape = CylinderShape3D.new(); cs.shape.radius = s.r; cs.shape.height = 5; cs.position = Vector3(s.x, y + 2, s.z)
 		else: cs.shape = BoxShape3D.new(); cs.shape.size = Vector3(s.hx * 2, 7, s.hz * 2); cs.position = Vector3(s.x, y + 3, s.z); cs.rotation.y = atan2(s.s, s.c)
 		col.add_child(cs); own(cs)
@@ -88,7 +93,7 @@ func _ready():
 		var l = J.rocks[i]; rm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, l[3]).scaled(Vector3.ONE * l[4]), Vector3(l[0], l[1], l[2])))
 	var ri := MultiMeshInstance3D.new(); ri.name = "Rocks"; ri.multimesh = rm; ri.material_override = mat("rock"); root.add_child(ri); own(ri)
 	var ps := PackedScene.new(); ps.pack(root); print("world ", ResourceSaver.save(ps, "res://world/world.scn", ResourceSaver.FLAG_COMPRESS))
-	await land(); var f := FileAccess.open("res://game/data.json", FileAccess.WRITE); f.store_string(JSON.stringify({"D": J.D, "solids": J.solids, "lanterns": J.lanterns, "road": J.road})); f.close(); get_tree().quit()
+	await land(); var f := FileAccess.open("res://game/data.json", FileAccess.WRITE); f.store_string(JSON.stringify({"D": J.D, "solids": J.solids, "lanterns": J.lanterns, "road": J.road, "places": J.places})); f.close(); get_tree().quit()
 var hh: PackedFloat32Array
 func gh(x: float, z: float) -> float:
 	if hh.is_empty(): hh = f1(J.h)
@@ -107,7 +112,7 @@ func land():
 		var c := Terrain3DUtil.enc_base(base) | Terrain3DUtil.enc_overlay(over) | Terrain3DUtil.enc_blend(int(bl * 255)); ci.set_pixel(i, j, Color(Terrain3DUtil.as_float(c), 0, 0)); var tn := .58 + .34 * n; co.set_pixel(i, j, Color(clampf(tn * lerpf(1., .85, fo), 0, 1), clampf(tn * lerpf(1., .92, fo), 0, 1), clampf(tn, 0, 1), .5)); clear[k] = (1. - road) * (1. - ar) * (1. - rock) * (1. if h > -.4 else 0.) * lerpf(1., .45, fo)
 	var T := Terrain3D.new(); T.name = "Land"; var cam_ := Camera3D.new(); add_child(cam_); cam_.position = Vector3(0, 30, 0); add_child(T); T.set_camera(cam_); T.region_size = Terrain3D.SIZE_256; T.material.world_background = Terrain3DMaterial.NONE
 	var A := Terrain3DAssets.new(); var i := 0
-	for t in [["grass", .16], ["forest", .15], ["rock", .07], ["cobble", .32], ["dirt", .22]]: var ta := Terrain3DTextureAsset.new(); ta.name = t[0]; ta.id = i; ta.albedo_texture = tex(t[0] + "_ah"); ta.normal_texture = tex(t[0] + "_nr"); ta.uv_scale = t[1]; ta.normal_depth = 1.2; ta.detiling_rotation = .12 if t[0] in ["grass", "forest"] else 0.; A.set_texture_asset(i, ta); i += 1
+	for t in [["grass", .16], ["forest", .15], ["rock", .07], ["cobble", .40], ["dirt", .22]]: var ta := Terrain3DTextureAsset.new(); ta.name = t[0]; ta.id = i; ta.albedo_texture = tex(t[0] + "_ah"); ta.normal_texture = tex(t[0] + "_nr"); ta.uv_scale = t[1]; ta.normal_depth = 1.2; ta.detiling_rotation = .12 if t[0] in ["grass", "forest"] else 0.; A.set_texture_asset(i, ta); i += 1
 	var gs := Node3D.new(); gs.name = "Clump"
 	for q in 3:
 		var mi := MeshInstance3D.new(); mi.name = "ClumpLOD%d" % q; mi.mesh = clump([16, 8, 4][q], q); mi.mesh.surface_set_material(0, load("res://mat/grass.tres")); gs.add_child(mi); mi.owner = gs

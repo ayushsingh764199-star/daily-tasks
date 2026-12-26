@@ -22,13 +22,12 @@ func run():
 	var s = g.FRESH.duplicate(true)
 	s.step = int(a[1])
 	s.level = int(a[2])
-	if s.step >= 5:
-		s.pos = [2, -100]
-	if s.step >= 9:
-		s.pos = [0, -176]
+	if s.step >= g.at("ch01_1"): s.pos = [2, -100]
+	if s.step >= g.at("ch01_5"): s.pos = [0, -172]
+	if a.size() > 4: s.weapon = int(a[4]); s.armour = int(a[5])
 	g.begin(s)
 	var end := float(a[3])
-	while t < end and g.S.step < 10:
+	while t < end and g.S.step < g.at("end"):
 		await physics_frame
 		t += 1 / 60.
 		think()
@@ -47,16 +46,20 @@ func think():
 		step = g.S.step
 		print("%ds -> %s level %d gold %d" % [t, g.q().id, g.S.level, g.S.gold])
 	if g.state == "talk":
+		if g.q().kind == "arm" and g.S.gold >= 80 and press("Forge"): return
 		if not press("Next") and not press("Goodbye"):
 			press("Close")
 		return
+	if g.state == "film":
+		g.film.skip(); return
 	if g.state == "paused":
-		if not press("Enter") and not press("pick_kael"):
+		if not press("Enter") and not press("pick_kael") and not (g.ui.open == "inn" and press("Rest")) and not (g.ui.open == "forge" and g.S.gold >= 80 and press("Mend")):
 			g.ui.close()
 		return
 	if g.state != "play":
 		return
 	var P = g.P
+	if g.S.step >= g.at("ch01_1") and g.S.armour == 0 and g.S.gold >= 220 and g.S.dia >= 1: g.S.gold -= 220; g.S.dia -= 1; g.S.armour = 1; g.gear(); print("  bought mail")
 	if P.dead > 0:
 		if not dd:
 			dd = true
@@ -108,6 +111,8 @@ func think():
 		return
 	if d > (1.6 if T else .8):
 		P.inp = Vector2(0, 1)
+	if not T and g.q().kind == "arm" and g.S.gold < 80 and g.S.job == null: g.take_job("h1")
+	if T and d < 2.4 and g.S.weapon < 0: P.attack(); return
 	if T and d < 2.4:
 		if P.cd[1] <= 0 and P.mana > 30:
 			P.skill(1)
@@ -121,7 +126,7 @@ func think():
 	else:
 		stuck = maxf(0, stuck - .005)
 	lp = p2
-	if stuck > .5:
+	if stuck > .5 or fmod(t, 45.) < .02:
 		side = randf_range(1.0, 2.8) * (1 if randf() < .5 else -1)
 		stuck = 0
 		log_t = t + 1.2

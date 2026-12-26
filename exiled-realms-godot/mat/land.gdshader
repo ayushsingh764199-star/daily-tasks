@@ -10,7 +10,7 @@ void fragment() {
 	if (w0 > .01) { const float k = .16; vec4 a = textureGrad(a0, p * k, dx * k, dy * k); float q = w0 * w0 * (a.a + .15); c += a.rgb * q; n += textureGrad(n0, p * k, dx * k, dy * k) * q; s += q; }
 	if (w.x > .01) { const float k = .15; vec4 a = textureGrad(a1, p * k, dx * k, dy * k); float q = w.x * w.x * (a.a + .15); c += a.rgb * q; n += textureGrad(n1, p * k, dx * k, dy * k) * q; s += q; }
 	if (w.y > .01) { const float k = .07; vec4 a = textureGrad(a2, p * k, dx * k, dy * k); float q = w.y * w.y * (a.a + .15); c += a.rgb * q; n += textureGrad(n2, p * k, dx * k, dy * k) * q; s += q; }
-	if (w.z > .01) { const float k = .32; vec4 a = textureGrad(a3, p * k, dx * k, dy * k); float q = w.z * w.z * (a.a + .15); c += a.rgb * q; n += textureGrad(n3, p * k, dx * k, dy * k) * q; s += q; }
+	if (w.z > .01) { const float k = .40; vec4 a = textureGrad(a3, p * k, dx * k, dy * k); float q = w.z * w.z * (a.a + .15); c += a.rgb * q; n += textureGrad(n3, p * k, dx * k, dy * k) * q; s += q; }
 	if (w.w > .01) { const float k = .22; vec4 a = textureGrad(a4, p * k, dx * k, dy * k); float q = w.w * w.w * (a.a + .15); c += a.rgb * q; n += textureGrad(n4, p * k, dx * k, dy * k) * q; s += q; }
 	s = max(s, .0001); c /= s; n /= s; vec2 t = (n.xy * 2.0 - 1.0) * 1.2; vec3 g = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz; g = normalize(g + vec3(t.x, 0.0, -t.y) * .8);
 	NORMAL = normalize((VIEW_MATRIX * vec4(g, 0.0)).xyz); ALBEDO = c * tint; ROUGHNESS = clamp(n.a, .3, 1.0); SPECULAR = .3;
