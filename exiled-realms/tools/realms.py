@@ -144,14 +144,35 @@ def morthael():
         for i in range(17): t=i/16; W.on('chest'); W.ring(a0+(a1-a0)*t-A([0,d*4*t*(1-t)*.5,-.10*math.sin(t*3.1)]),.032,.010,IRON,rot(1.57*(i%2),0,1.2))
         for t in(.28,.5,.74): p=a0+(a1-a0)*t-A([0,d*4*t*(1-t)*.5+.12,-.12]); W.cap(p,p-A([0,.11,0]),.030,BRZ,.062,k=.004); W.ell(p-A([0,.13,0]),.020,IRON,0)
     return [B,H,W]
-ALL=dict(kael=kael,morthael=morthael,raider=raider,revenant=revenant,wisp=wisp,
+
+def deer():
+    L=lambda q,f:((q*.105,.98,f),(q*.115,.60,f+(.03 if f>0 else -.10)),(q*.115,.33,f+(.01 if f>0 else -.02)),(q*.115,.05,f+(.02 if f>0 else .02)))
+    R_=dict(hips=(None,(0,1.06,-.42),(0,1.06,-.10)),chest=('hips',(0,1.07,-.05),(0,1.08,.36)),neck=('chest',(0,1.12,.40),(0,1.44,.70)),head=('neck',(0,1.46,.72),(0,1.38,1.02)))
+    for q,s in((1,'L'),(-1,'R')):
+        for f,n,p in((.36,'f','chest'),(-.46,'b','hips')): a,b,c,d_=L(q,f); R_[n+'u'+s]=(p,a,b); R_[n+'m'+s]=(n+'u'+s,b,c); R_[n+'d'+s]=(n+'m'+s,c,d_)
+    sculpt.set_rig(R_); B=Part(.0075,24000).on('chest'); H=Part(.0042,13000).on('head'); W=Part(.007,300).on('head')
+    def coat(x,y,z,c,pr):
+        c=c.copy(); w=np.clip((.98-y)/.16,0,1)*(np.abs(z)<.55); c[:]=c*(1-w[:,None]*.35); k=np.clip((z-.34)/.12,0,1)*np.clip((1.34-y)/.10,0,1)*np.clip((y-.80)/.08,0,1); c[:]=c*(1-k[:,None])+A([214,200,178.])*k[:,None]; e=np.clip((-.60-z)/.05,0,1)*np.clip((1.16-y)/.08,0,1); c[:]=c*(1-e[:,None])+A([220,208,188.])*e[:,None]; l=np.clip((.62-y)/.25,0,1); c[:]=c*(1-l[:,None]*.45); pr=pr.copy(); pr[:,3]=np.maximum(pr[:,3],k*.95); return c,pr
+    C_=M('7a5638',.95,0,0,.35,.004,18,coat); hf=M('17120f',.4)
+    B.on('chest','hips'); B.ell((0,1.06,.24),(.195,.265,.29),C_,.10); B.ell((0,1.045,-.10),(.200,.235,.36),C_,.12); B.on('hips'); B.ell((0,1.09,-.44),(.180,.215,.23),C_,.10); B.cap((0,1.20,-.64),(0,1.06,-.72),.038,C_,.020,k=.03)
+    B.on('chest','neck'); B.cap((0,1.13,.36),(0,1.30,.56),.150,C_,.112,k=.09); B.on('neck','head','chest'); B.cap((0,1.30,.56),(0,1.47,.72),.110,C_,.082,k=.05); B.on('neck'); B.cap((0,1.16,.60),(0,1.02,.52),.075,C_,.10,k=.08)
+    for q,s in((1,'L'),(-1,'R')):
+        for f,n in((.36,'f'),(-.46,'b')):
+            a,b,c,d_=L(q,f); B.on(n+'u'+s,'chest' if n=='f' else 'hips'); B.ell(A(a)+A([0,-.03,0 if n=='f' else .02]),(.075,.19,.115 if n=='f' else .150),C_,.06); B.on(n+'u'+s,n+'m'+s); B.cap(a,b,.075 if n=='f' else .090,C_,.044,k=.05); B.cap(b,c,.043,C_,.027,k=.02); B.on(n+'m'+s,n+'d'+s); B.ell(c,(.032,.036,.034),C_,.015); B.cap(c,A(d_)+A([0,.07,0]),.024,C_,.022,k=.015); B.on(n+'d'+s); B.ell(A(d_)+A([0,.05,.0]),(.026,.03,.03),C_,.01); [B.cap(A(d_)+A([k*.014,.035,.01]),A(d_)+A([k*.018,-.030,.052]),.017,hf,.016,k=.004) for k in(-1,1)]
+    H.on('head','neck'); H.ell((0,1.485,.745),(.072,.082,.100),C_,.03); H.on('head'); H.cap((0,1.475,.80),(0,1.375,1.00),.062,C_,.040,k=.04); H.ell((0,1.360,1.015),(.041,.036,.034),C_,.015); H.ell((0,1.372,1.040),(.030,.022,.016),M('1a1412',.35),.006); H.cap((-.026,1.345,1.02),(.026,1.345,1.02),.004,M('1a1412',.6),k=.002)
+    for q in(-1,1):
+        H.ell((q*.060,1.500,.800),(.017,.017,.017),M('0d0907',.06),0); H.ell((q*.057,1.514,.798),(.022,.010,.026),C_,.006); H.ell((q*.125,1.535,.70),(.070,.032,.020),C_,.015,rot(0,q*.5,q*.35)); H.ell((q*.128,1.533,.712),(.048,.017,.012),M('c9a88c',.8,0,0,.8),.004,rot(0,q*.5,q*.35))
+        an=M('6b4a30',.6,0,0,.1,.0025,60); P=[(q*.035,1.555,.735),(q*.10,1.70,.62),(q*.22,1.92,.52),(q*.27,2.14,.62),(q*.20,2.30,.76)]; H.tube(P,.021,.007,an,.008,18)
+        for a_,b_,c_ in(((.05,1.60,.71),(.075,1.68,.86),(.06,1.80,.95)),((.15,1.80,.57),(.18,1.88,.72),(.16,2.00,.80)),((.245,2.00,.54),(.34,2.10,.50),(.40,2.24,.55)),((.27,2.14,.62),(.36,2.26,.68),(.38,2.38,.74)),((.24,2.24,.70),(.17,2.36,.70),(.13,2.46,.74))): H.tube([(q*a_[0],a_[1],a_[2]),(q*b_[0],b_[1],b_[2]),(q*c_[0],c_[1],c_[2])],.013,.003,an,.008,8)
+    W.ell((0,1.48,.72),.02,C_,0); return [B,H,W]
+ALL=dict(kael=kael,deer=deer,morthael=morthael,raider=raider,revenant=revenant,wisp=wisp,
  rowan=folk('c08e6c','6a4a30','5d5752','6b4a30','3a2e26','3a2a20',apron='4a3226',beard='6a635c',stout=1.4),
  iona=folk('a9744f','4a6a3a','3a2016','4f6a44','4a3a2c','4a3222',fem=1,cape='6b5436'),
  bram=folk('8a5a3c','4a3420','17110e','7a4a2c','2e2c2e','3a2a20',apron='3a2c26',beard='17110e',stout=.8,tool=1,arms=0),
  silas=folk('b9977e','6a7a80','a8a49c','2f3634','2a2826','352a22',hood='2c3230',beard='a8a49c',old=1,lamp=1,cape='2c3230'),
  mara=folk('c79a78','4f7a5a','7a3a22','4a3a55','3a2f3a','3a2a22',fem=1,skirt='3d4a3f',apron='8a7a5c',bun=1,beads=1),
  traveler=folk('b07c58','5a4a3a','4a3626','7a6a4c','4a4038','4a3424',hat='6a5638',cape='54624f'))
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','game','m')
+OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','play','m')
 def run(n):
     p=ALL[n](); save(n,p,OUT); return n,[[k,v[0],[round(float(c),4) for c in v[1]]] for k,v in sculpt.RIG.items()]
 if __name__=='__main__':
