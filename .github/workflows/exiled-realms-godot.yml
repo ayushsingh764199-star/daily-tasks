@@ -1,0 +1,68 @@
+name: The Exiled Realms (Godot)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['exiled-realms-godot/**', '.github/workflows/exiled-realms-godot.yml']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      V: 4.6.3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/cache@v4
+        with: { path: ~/dl, key: godot-4.6.3 }
+      - name: Get Godot
+        run: |
+          mkdir -p ~/dl ~/gd; cd ~/dl; U=https://github.com/godotengine/godot/releases/download/$V-stable
+          [ -f g.zip ] || curl -fsSLo g.zip $U/Godot_v$V-stable_linux.x86_64.zip
+          if [ ! -f android_release.apk ]; then curl -fsSLo t.tpz $U/Godot_v$V-stable_export_templates.tpz; unzip -qj t.tpz 'templates/android_*.apk' templates/version.txt; rm t.tpz; fi
+          unzip -qo g.zip -d ~/gd; sudo ln -sf ~/gd/Godot_v$V-stable_linux.x86_64 /usr/local/bin/godot
+          T=~/.local/share/godot/export_templates/$V.stable; mkdir -p $T; cp android_*.apk version.txt $T/
+      - name: Set up Android signing
+        run: |
+          keytool -genkeypair -keystore ~/debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p ~/.config/godot
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.config/godot/editor_settings-4.6.tres
+          { echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$HOME/debug.keystore"; echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=androiddebugkey"; echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=android"; } >> $GITHUB_ENV
+      - name: Build
+        run: |
+          cd exiled-realms-godot
+          timeout 900 godot --headless --import . 2>&1 | grep -E "ERROR|WARN" | sort | uniq -c | head -20 || true
+          timeout 900 godot --headless --export-release Android $PWD/ExiledRealms-Godot.apk 2>&1 | tail -30
+          T=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); $T/apksigner verify ExiledRealms-Godot.apk && echo SIGNED; $T/aapt2 dump badging ExiledRealms-Godot.apk | grep -E "^package|Sdk|uses-permission|native-code"
+          ls -la *.apk; unzip -l ExiledRealms-Godot.apk | sort -rn | head -25
+          gh release upload exiled-realms ExiledRealms-Godot.apk --clobber
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: exiled-realms-godot/ExiledRealms-Godot.apk }
+  phone-test:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash exiled-realms-godot/tools/phone_test.sh
+      - name: Keep the pictures
+        if: always()
+        run: |
+          git checkout --orphan phone-test; git rm -rfq --cached . ; git add -f out; git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Phone test pictures"; git push -f origin phone-test

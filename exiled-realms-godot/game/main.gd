@@ -1,0 +1,970 @@
+class_name Game extends Node3D
+## The Exiled Realms. World, light, camera, story steps and saving.
+static var I: Game
+static var P: Player
+static var fx: Fx
+static var ui: Ui
+static var S := {}
+static var D := {}
+static var land: Terrain3D
+const AR := Vector2(0, -205)
+const FRESH := {"v": 2, "level": 1, "xp": 0, "gold": 60, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "weapon": 0, "ore": 0, "pots": {"health_small": 3, "mana_small": 1}, "stock": {"health_small": 12, "mana_small": 10, "rare_ore": 4}, "step": 0, "prog": [], "side": {}, "met": [], "ledger": [], "gems": [], "pos": [0, 15], "diff": "Normal"}
+var cfg := {"gfx": "Auto", "sens": 1., "shake": true, "sfx": .9, "mus": .8, "left": false, "fp": false, "fps": 60, "buzz": true, "lay": {}}
+var state := "load"
+var world: Node3D
+var env: Environment
+var sun: DirectionalLight3D
+var sky: ShaderMaterial
+var cam: Camera3D
+var pc: PhantomCamera3D
+var cine: PhantomCamera3D
+var focus: Node3D
+var cam_yaw := PI
+var cam_pitch := .16
+var turn := Vector2.ZERO
+var shk := 0.
+var stop := 0.
+var boss: Boss
+var folk := {}
+var crowd := []
+var props := []
+var fight := {}
+var escort: Folk
+var dark := 0.
+var dark_to := 0.
+var ros := 0.
+var zone := -1
+var lamps := []
+var shots := []
+var sockets := []
+var veil: MeshInstance3D
+var scale_t := 0.
+var slow := 0.
+var testing := false
+static func H(x: float, z: float) -> float:
+	var h: float = land.data.get_height(Vector3(x, 0, z))
+	return h if not is_nan(h) else 0.
+static func forest(z: float) -> float:
+	return smoothstep(52., 92., -z)
+static func road(z: float) -> float:
+	return 9 * sin(z * .042) * smoothstep(16., 40., -z) * (1 - smoothstep(150., 182., -z))
+# --- numbers ---
+static func xp_next(l: int) -> int:
+	return int(100 + 38 * l + 5.2 * pow(l, 1.55))
+static func stat() -> Dictionary:
+	var l: int = S.level
+	return {"hp": roundi(650 * 1.35 * (1 + .035 * (l - 1)) * (1 + .03 * S.sur)), "mana": 80. + 2 * (l - 1), "atk": (roundf(27 * (1 + .023 * (l - 1))) + D.WEAPONS[S.weapon][4]) * (1 + .03 * S.off), "def": roundf(17.25 + 16.28 + l * .6)}
+static func damage(atk: float, co: float, df: float, mul := 1.) -> int:
+	return maxi(1, int(atk * co * 100 / (100 + df) * mul))
+func q() -> Dictionary:
+	return D.QUEST[S.step]
+func foe_level(b: int) -> int:
+	return maxi(1, mini(b, S.level + 1))
+# --- saving ---
+func save():
+	if P == null or state in ["load", "title"]:
+		return
+	if boss == null and P.hp > 0:
+		S.pos = [snappedf(P.position.x, .1), snappedf(P.position.z, .1)]
+	if FileAccess.file_exists("user://save.json"):
+		DirAccess.copy_absolute("user://save.json", "user://save-backup.json")
+	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(S))
+func load_save() -> Dictionary:
+	for p in ["user://save.json", "user://save-backup.json"]:
+		if not FileAccess.file_exists(p):
+			continue
+		var s = JSON.parse_string(FileAccess.get_file_as_string(p))
+		if s is Dictionary and s.get("v") == 2 and s.get("step", 99) < D.QUEST.size():
+			var o := FRESH.duplicate(true)
+			o.merge(s, true)
+			for k in ["level", "xp", "gold", "dia", "sp", "off", "role", "sur", "weapon", "ore", "step"]:
+				o[k] = int(o[k])
+			for k in o.pots:
+				o.pots[k] = int(o.pots[k])
+			for k in o.stock:
+				o.stock[k] = int(o.stock[k])
+			o.prog = o.prog.map(func(x): return int(x) if x is float else x)
+			return o
+	return {}
+func save_cfg():
+	var f := FileAccess.open("user://settings.json", FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(cfg))
+func grant(id: String, r: Dictionary) -> bool:
+	if id in S.ledger:
+		return false
+	S.ledger.append(id)
+	S.gold += int(r.get("gold", 0))
+	S.dia += int(r.get("diamonds", 0))
+	S.ore += int(r.get("ore", 0))
+	add_xp(int(r.get("xp", 0)))
+	return true
+func add_xp(n: int):
+	S.xp += n
+	var up := 0
+	while S.level < 100 and S.xp >= xp_next(S.level):
+		S.xp -= xp_next(S.level)
+		S.level += 1
+		up += 1
+		if S.level % 2 == 0:
+			S.sp += 1
+	if up:
+		P.hp = stat().hp
+		P.mana = stat().mana
+		ui.toast("Level %d" % S.level, "You have %d skill points to spend in the menu" % S.sp if S.sp > 1 else "You have a skill point to spend in the menu" if S.sp else "Health and mana restored")
+		fx.play("level")
+		fx.burst(P.position + Vector3.UP, 40, "#ffb36a", 4, 1, .1, 1)
+# --- if the phone's fast graphics driver fails twice while the world loads, use the simpler one ---
+const SAFE := "user://graphics.cfg"
+func safe_gfx() -> bool:
+	return FileAccess.file_exists(SAFE)
+func set_safe_gfx(on: bool):
+	if on:
+		var f := FileAccess.open(SAFE, FileAccess.WRITE)
+		f.store_string("[rendering]\n\nrenderer/rendering_method=\"gl_compatibility\"\nrenderer/rendering_method.mobile=\"gl_compatibility\"\n")
+	elif safe_gfx():
+		DirAccess.remove_absolute(SAFE)
+func crash_check() -> bool:
+	if testing:
+		return false
+	var n := int(FileAccess.get_file_as_string("user://loading")) if FileAccess.file_exists("user://loading") else 0
+	var retry := n >= 2 and not safe_gfx()
+	var f := FileAccess.open("user://loading", FileAccess.WRITE)
+	f.store_string("0" if retry else str(n + 1))
+	if retry:
+		set_safe_gfx(true)
+	return retry
+# --- start ---
+func _ready():
+	I = self
+	S = {}
+	Foe.tokens = 0
+	testing = "--test" in OS.get_cmdline_user_args()
+	D = JSON.parse_string(FileAccess.get_file_as_string("res://game/data.json")).D
+	if FileAccess.file_exists("user://settings.json"):
+		var c = JSON.parse_string(FileAccess.get_file_as_string("user://settings.json"))
+		if c is Dictionary:
+			cfg.merge(c, true)
+			cfg.fps = int(cfg.fps)
+	ui = Ui.new()
+	add_child(ui)
+	if crash_check():
+		ui.loading(0, "Safe graphics is now on. Close the game and open it again.")
+		return
+	ui.loading(.05, "Opening the gate")
+	await step_frame()
+	fx = Fx.new()
+	add_child(fx)
+	light()
+	camera()
+	ui.loading(.2, "Growing the forest")
+	await step_frame()
+	land = Terrain3D.new()
+	land.name = "Land"
+	land.set_camera(cam)
+	land.material = load("res://world/land_material.tres")
+	land.assets = load("res://world/land_assets.tres")
+	land.collision_mode = 1
+	land.data_directory = "res://world/land"
+	add_child(land)
+	land.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	ui.loading(.45, "Building Hearthcross")
+	await step_frame()
+	world = load("res://world/world.scn").instantiate()
+	add_child(world)
+	extras()
+	ui.loading(.65, "Waking the villagers")
+	await step_frame()
+	P = Player.new()
+	add_child(P)
+	people()
+	apply_gfx()
+	set_vol()
+	ui.loading(.9, "Lighting the lanterns")
+	look(0, 0, 0)
+	for i in 5:
+		await step_frame()
+	if FileAccess.file_exists("user://loading"):
+		DirAccess.remove_absolute("user://loading")
+	state = "title"
+	fx.sing("title")
+	ui.title()
+	get_tree().set_auto_accept_quit(false)
+func step_frame():
+	await get_tree().process_frame
+	await get_tree().process_frame
+func _notification(w):
+	if w in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST]:
+		save()
+		if w == NOTIFICATION_WM_CLOSE_REQUEST:
+			get_tree().quit()
+	if w == NOTIFICATION_WM_GO_BACK_REQUEST and ui:
+		ui.back()
+func set_vol():
+	AudioServer.set_bus_volume_db(1, linear_to_db(maxf(.0001, cfg.mus)))
+	AudioServer.set_bus_volume_db(2, linear_to_db(maxf(.0001, cfg.sfx)))
+func apply_gfx():
+	var g: String = cfg.gfx
+	Engine.max_fps = int(cfg.fps)
+	var v := get_viewport()
+	v.scaling_3d_scale = {"Low": .6, "Medium": .75, "Auto": .85, "High": 1.}[g]
+	v.msaa_3d = Viewport.MSAA_DISABLED if g == "Low" else Viewport.MSAA_2X
+	env.glow_enabled = g != "Low"
+	sun.directional_shadow_max_distance = {"Low": 28., "Medium": 45., "Auto": 60., "High": 80.}[g]
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if g == "Low" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	RenderingServer.directional_shadow_atlas_set_size(1024 if g == "Low" else 2048 if g != "High" else 4096, true)
+	var m: Terrain3DMeshAsset = land.assets.get_mesh_asset(0)
+	m.lod0_range = {"Low": 6., "Medium": 9., "Auto": 13., "High": 18.}[g]
+	m.lod1_range = m.lod0_range * 2
+	m.lod2_range = m.lod0_range * 3.8
+func light():
+	var we := WorldEnvironment.new()
+	env = Environment.new()
+	we.environment = env
+	sky = ShaderMaterial.new()
+	sky.shader = load("res://mat/sky.gdshader")
+	env.background_mode = Environment.BG_SKY
+	env.sky = Sky.new()
+	env.sky.sky_material = sky
+	env.sky.radiance_size = Sky.RADIANCE_SIZE_128
+	env.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_white = 6.
+	env.glow_enabled = true
+	env.glow_hdr_threshold = 1.1
+	env.glow_intensity = .55
+	env.glow_bloom = .02
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.fog_sky_affect = 0.
+	env.fog_sun_scatter = .25
+	env.fog_aerial_perspective = .25
+	env.fog_height = 1.5
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.08
+	add_child(we)
+	sun = DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.shadow_blur = 1.2
+	sun.shadow_normal_bias = 1.4
+	sun.directional_shadow_split_1 = .22
+	sun.directional_shadow_blend_splits = true
+	sun.directional_shadow_fade_start = .85
+	add_child(sun)
+	sun.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+const LOOKS := [ # meadow at dawn, forest at night, the ossuary under the moon
+	{"top": "#3a76c0", "mid": "#a5c6e6", "low": "#ffdfb4", "sun_c": "#ffd59a", "sun": "#ffcf94", "e": 1.9, "dir": Vector3(-.70, .44, -.40), "amb": 1.0, "fog": "#dccfb8", "dens": .0032, "hd": .010, "exp": .80, "cl": .62, "cc": "#fff6e8", "st": 0., "rim": "#ffe9c8", "disc": 1., "moon": 0.},
+	{"top": "#0b1530", "mid": "#2a3a55", "low": "#50667f", "sun_c": "#cfe0ff", "sun": "#a9c6ff", "e": 1.15, "dir": Vector3(.40, .52, -.55), "amb": 1.5, "fog": "#3c5676", "dens": .0125, "hd": .055, "exp": 1.05, "cl": .75, "cc": "#2b3a58", "st": .8, "rim": "#a9ccff", "disc": 0., "moon": 0.},
+	{"top": "#06080e", "mid": "#141c2b", "low": "#2f3d4c", "sun_c": "#e2ecff", "sun": "#cfdcf5", "e": 1.7, "dir": Vector3(.05, .42, -.75), "amb": 1.8, "fog": "#243040", "dens": .0085, "hd": .030, "exp": 1.1, "cl": .8, "cc": "#1d2943", "st": .7, "rim": "#b9d4ff", "disc": 0., "moon": 1.}]
+func look(f: float, a: float, dk: float):
+	var c := func(k):
+		return Color(LOOKS[0][k]).lerp(Color(LOOKS[1][k]), f).lerp(Color(LOOKS[2][k]), a)
+	var n := func(k):
+		return lerpf(lerpf(LOOKS[0][k], LOOKS[1][k], f), LOOKS[2][k], a)
+	for k in [["top", "top"], ["mid", "mid"], ["low", "low"], ["sun_c", "sun_c"], ["cloud", "cc"]]:
+		sky.set_shader_parameter(k[0], c.call(k[1]))
+	for k in [["clouds", "cl"], ["stars", "st"], ["disc", "disc"], ["moon", "moon"]]:
+		sky.set_shader_parameter(k[0], n.call(k[1]))
+	var d: Vector3 = LOOKS[0].dir.lerp(LOOKS[1].dir, f).lerp(LOOKS[2].dir, a).normalized()
+	sun.look_at_from_position(d * 10, Vector3.ZERO)
+	sun.light_color = c.call("sun")
+	sun.light_energy = n.call("e") * (1 - .45 * dk)
+	env.ambient_light_energy = n.call("amb") * (1 - .4 * dk)
+	env.fog_light_color = c.call("fog").darkened(.5 * dk)
+	env.fog_density = n.call("dens") * (1 + .8 * dk)
+	env.fog_height_density = n.call("hd")
+	env.tonemap_exposure = n.call("exp")
+	RenderingServer.global_shader_parameter_set("fill", lerpf(.16 + .22 * f, .55, a))
+	RenderingServer.global_shader_parameter_set("wind", .45 + .15 * f)
+	for l in lamps:
+		l.light_energy = (1.1 + 2.0 * f + 1.4 * a) * l.get_meta("k")
+func camera():
+	cam = Camera3D.new()
+	cam.fov = 58
+	cam.far = 420
+	cam.near = .08
+	add_child(cam)
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var host := PhantomCameraHost.new()
+	cam.add_child(host)
+	focus = Node3D.new()
+	add_child(focus)
+	var sh := SphereShape3D.new()
+	sh.radius = .22
+	pc = PhantomCamera3D.new()
+	pc.follow_mode = PhantomCamera3D.FollowMode.THIRD_PERSON
+	pc.priority = 10
+	add_child(pc)
+	pc.follow_target = focus
+	pc.spring_length = 4.6
+	pc.collision_mask = 7
+	pc.shape = sh
+	pc.margin = .1
+	pc.follow_damping = true
+	pc.follow_damping_value = Vector3(.06, .10, .06)
+	var tw := PhantomCameraTween.new()
+	tw.duration = .9
+	pc.tween_resource = tw
+	cine = PhantomCamera3D.new()
+	add_child(cine)
+	var t2 := PhantomCameraTween.new()
+	t2.duration = .01
+	cine.tween_resource = t2
+func extras():
+	var shade := StaticBody3D.new() # cloth roofs: only the camera stops at these
+	shade.collision_layer = 4
+	shade.collision_mask = 0
+	add_child(shade)
+	for q in [[5.6, 9.6, -2.6, 3.2, 2.3, 2.45], [-5.4, 10.2, 2.7, 3.2, 2.3, 2.45], [-5, 2.4, 0, 2.3, 1.6, 2.6]]:
+		var cs := CollisionShape3D.new()
+		var bx := BoxShape3D.new()
+		bx.size = Vector3(q[3], .6, q[4])
+		cs.shape = bx
+		cs.position = Vector3(q[0], H(q[0], q[1]) + q[5], q[1])
+		cs.rotation.y = q[2]
+		shade.add_child(cs)
+	for p in [[-64, 3], [-84, -3], [-100, 3], [-126, -3], [-144, 3], [-164, -3], [-178, 3]]:
+		lamp(road(p[0]) + p[1], p[0], 1.35, "#ffb765", 1.)
+	for p in [[-5, -105], [6, -119]]:
+		lamp(p[0], p[1], 1.35, "#ffb765", 1.)
+	lamp(9.4, -7.4, 1.7, "#ff8a3a", 1.1)
+	lamp(-9, -1.5, 2.2, "#ffb765", .6)
+	for p in [[-14, -199], [14, -199], [-4, -188], [4, -188]]:
+		lamp(p[0], p[1], .8, "#ffb765", .5)
+	var w := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(28, 28)
+	w.mesh = pm
+	var m := ShaderMaterial.new()
+	m.shader = load("res://mat/water.gdshader")
+	m.set_shader_parameter("n1", load("res://tex/rock_n.png"))
+	w.material_override = m
+	w.position = Vector3(34, -.55, 20)
+	add_child(w)
+	var way: Node3D = world.get_node("Waystone")
+	way.material_override = load("res://mat/rock.tres")
+	for i in 8:
+		var a := i / 8. * TAU + .39
+		var g := MeshInstance3D.new()
+		var s := SphereMesh.new()
+		s.radius = .17
+		s.height = .34
+		s.radial_segments = 4
+		s.rings = 1
+		g.mesh = s
+		g.material_override = Boss.glow("#1a1a1e", 1)
+		g.position = Vector3(sin(a) * 2.15, 2.75 + cos(a) * 2.15, .34)
+		way.add_child(g)
+		sockets.append(g)
+	veil = MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(3.7, 3.7)
+	veil.mesh = qm
+	var vm := ShaderMaterial.new()
+	vm.shader = Shader.new()
+	vm.shader.code = "shader_type spatial;render_mode unshaded,blend_add,fog_disabled,cull_disabled,depth_draw_never;uniform float a=0.;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}void fragment(){vec2 p=UV*2.-1.;float r=length(p);float t=n(p*4.+vec2(sin(TIME*.3),TIME*.4))*.6+n(p*9.-TIME*.3)*.4;ALBEDO=vec3(1.,.55,.25)*(pow(t,3.)*2.5+.25*smoothstep(.6,1.,r))*smoothstep(1.,.92,r)*a;}"
+	veil.material_override = vm
+	veil.position = Vector3(0, 2.75, 0)
+	way.add_child(veil)
+func lamp(x: float, z: float, y: float, c: String, k: float):
+	var l := OmniLight3D.new()
+	l.light_color = Color(c)
+	l.omni_range = 11
+	l.omni_attenuation = 1.3
+	l.position = Vector3(x, H(x, z) + y, z)
+	l.set_meta("k", k)
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 34
+	l.distance_fade_length = 10
+	add_child(l)
+	lamps.append(l)
+func people():
+	for f in [["rowan", -9.4, 2.4, 1.2, "w_talk"], ["iona", 19.5, -10.5, -.9, "w_talk"], ["bram", 10.35, -6.5, .5, "w_hammer"], ["silas", -2.2, -107.5, .5, "w_talk"], ["mara", 7.2, -108.8, -.6, "w_talk"], ["traveler", -18., -168., 1., "HurtIdle"]]:
+		var o := Folk.new().setup(f[0], f[1], f[2], f[3], {"job": f[4], "story": true})
+		add_child(o)
+		folk[f[0]] = o
+	for w in [["mara", "#d9c7ae", "w_sweep", -7.6, 5.4, 1.9, "Leaves again. The forest sends them just to annoy me.", []], ["silas", "#d8b68c", "w_carry", 6.4, 1.5, 0., "Mind your back! These are for the forge.", [[6.4, 1.5], [4.6, -8], [-2.5, -14], [-3.2, -5], [4.5, 5.5]]], ["iona", "#e0a58c", "w_sell", -6.2, 8.9, .5, "Apples, fresh today. Nobody has died from one yet.", []], ["traveler", "#b6c4d8", "w_talk", 1., -17., 0., "I walk as far as the cart. Not one step further.", [[1, -17], [3.4, -30], [-6.5, -44], [3.4, -30]]], ["rowan", "#a9c0a2", "w_draw", -3.7, 3.4, -1.1, "The well is clean. I check it every morning.", []], ["bram", "#c9b79c", "w_dig", 27.5, -23.5, 2.4, "Turnips. If they grow, we eat.", []]]:
+		var o := Folk.new().setup(w[0], w[3], w[4], w[5], {"job": w[2], "tint": Color(w[1]), "line": w[6], "path": w[7], "s": .96})
+		add_child(o)
+		crowd.append(o)
+	for p in [[-26, -8, 1.], [-30, -12, .84], [32, 2, .92]]:
+		var o := Folk.new().setup("deer", p[0], p[1], randf() * 6, {"job": "deer", "s": p[2]})
+		o.r = .55
+		add_child(o)
+		crowd.append(o)
+	for i in crowd.size():
+		crowd[i].i = 1
+func begin(s: Dictionary):
+	S = s
+	for f in foes():
+		f.gone()
+	P.position = Vector3(S.pos[0], H(S.pos[0], S.pos[1]), S.pos[1])
+	P.hp = stat().hp
+	P.mana = stat().mana
+	P.dead = 0
+	focus.position = P.position + Vector3.UP * 1.6
+	cam_yaw = PI
+	cam_pitch = .16
+	reset_physics_interpolation()
+	pc.teleport_position()
+	for i in sockets.size():
+		if i < S.gems.size():
+			sockets[i].material_override = Boss.glow("#5affa0", 3)
+	state = "play"
+	setup()
+	sides()
+	roam()
+	zone = -1
+	ui.play()
+	if S.step == 0:
+		ui.toast("Into the Exiled Realms", "Hearthcross, at dawn", 4.5)
+		ui.say("Left thumb: move. Right thumb: look around. Tap the small map to open the big one.", 9)
+func foes() -> Array:
+	return get_tree().get_nodes_in_group("foe").filter(func(f): return not f.is_queued_for_deletion())
+func targets() -> Array:
+	var a := foes().filter(func(f): return f.hp > 0)
+	a.append_array(get_tree().get_nodes_in_group("seal"))
+	if boss and not boss.over and boss.s != "intro":
+		a.append(boss)
+	return a
+func spawn(k: String, x: float, z: float, lv: int, on := false) -> Foe:
+	var f := Foe.new().setup(k, x, z, lv, on)
+	add_child(f)
+	f.reset_physics_interpolation()
+	return f
+func roam():
+	if S.step >= 3:
+		for p in [[-26, -46], [30, -34]]:
+			for i in 2:
+				spawn("raider", p[0] + i * 2, p[1] + i, foe_level(4))
+	if S.step >= 5 and S.gems.is_empty():
+		for p in [[-20, -88, "revenant"], [25, -106, "wisp"], [22, -100, "revenant"], [-27, -121, "revenant"], [-22, -136, "wisp"], [15, -138, "revenant"], [-10, -148, "revenant"], [30, -158, "wisp"], [26, -166, "revenant"], [-20, -160, "revenant"]]:
+			spawn(p[2], p[0], p[1], foe_level(10))
+func shoot(p: Vector3, yw: float, dmg: float):
+	var m := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = .17
+	s.height = .34
+	m.mesh = s
+	m.material_override = Boss.glow("#7df0ff", 4)
+	add_child(m)
+	m.position = p + Vector3(sin(yw) * .6, 1.4, cos(yw) * .6)
+	m.reset_physics_interpolation()
+	shots.append({"m": m, "yaw": yw, "d": dmg, "t": 3.2, "from": p})
+	fx.play("bad")
+func tick_shots(dt: float):
+	for s in shots.duplicate():
+		s.t -= dt
+		var m: MeshInstance3D = s.m
+		var v := P.position - m.position
+		s.yaw += clampf(angle_difference(s.yaw, atan2(v.x, v.z)), -.8 * dt, .8 * dt)
+		m.position += Vector3(sin(s.yaw) * 8, (v.y + 1.1) * 2, cos(s.yaw) * 8) * dt
+		if randf() < .4:
+			fx.burst(m.position, 2, "#6ae8ff", .5, .3, .1, .4, 0)
+		var hit := Vector2(v.x, v.z).length() < .55 and P.jy < 1.
+		if hit and P.inv <= 0:
+			P.hurt(s.d, s.from)
+		var pq := PhysicsPointQueryParameters3D.new()
+		pq.position = m.position
+		pq.collision_mask = 2
+		if (hit and P.inv <= .45) or s.t < 0 or not get_world_3d().direct_space_state.intersect_point(pq, 1).is_empty():
+			fx.burst(m.position, 12, "#8af0ff", 2.5, 1, .1, .5)
+			m.queue_free()
+			shots.erase(s)
+func bound(b: Node3D):
+	b.position.x = clampf(b.position.x, -60, 60)
+	b.position.z = clampf(b.position.z, -227, 50)
+	for f in folk.values() + crowd + foes():
+		if not f.get("hide") and (not f is Foe or f.hp > 0):
+			var v := Vector2(b.position.x - f.position.x, b.position.z - f.position.z)
+			var l := v.length()
+			var r: float = f.r + .42
+			if l < r and l > .001:
+				b.position.x = f.position.x + v.x / l * r
+				b.position.z = f.position.z + v.y / l * r
+	var w := Vector2(b.position.x - 34, b.position.z - 20)
+	if w.length() < 9.5:
+		w = w.normalized() * 9.5
+		b.position.x = 34 + w.x
+		b.position.z = 20 + w.y
+	if boss and not boss.over:
+		var v := Vector2(b.position.x - AR.x, b.position.z - AR.y)
+		if v.length() > 16.6:
+			v = v.normalized() * 16.6
+			b.position.x = AR.x + v.x
+			b.position.z = AR.y + v.y
+func push_out(n: Node3D, r: float): # keep walkers out of walls
+	var sq := PhysicsShapeQueryParameters3D.new()
+	var sh := SphereShape3D.new()
+	sh.radius = r
+	sq.shape = sh
+	sq.collision_mask = 2
+	sq.transform = Transform3D(Basis(), n.position + Vector3.UP)
+	var i := get_world_3d().direct_space_state.get_rest_info(sq)
+	if not i.is_empty():
+		var v: Vector3 = n.position + Vector3.UP - i.point
+		v.y = 0
+		if v.length() > .001:
+			n.position += v.normalized() * maxf(0, r - v.length())
+func shake(v: float):
+	if cfg.shake:
+		shk = maxf(shk, v)
+func respawn():
+	P.dead = 0
+	P.hp = stat().hp
+	P.mana = stat().mana
+	P.stam = 100
+	P.regen = []
+	P.ward_t = 0
+	P.buff = 0
+	P.air = false
+	P.jy = 0
+	P.a.play("HeavyIdle", .1)
+	var to := Vector2(0, 14)
+	if boss:
+		end_boss()
+		setup()
+		to = Vector2(1.5, -176)
+	elif not fight.is_empty():
+		fight = {}
+		setup()
+	elif P.position.z < -60:
+		to = Vector2(2, -106)
+	P.position = Vector3(to.x, H(to.x, to.y), to.y)
+	P.reset_physics_interpolation()
+	focus.position = P.position + Vector3.UP * 1.6
+	pc.teleport_position()
+	for f in foes():
+		f.gone()
+	Foe.tokens = 0
+	roam()
+	if escort:
+		escort.position = Vector3(-18, H(-18, -168), -168)
+	music()
+func music():
+	fx.sing("boss%d" % maxi(1, boss.phase) if boss else "fight" if not fight.is_empty() else "forest" if forest(P.position.z) > .5 else "meadow")
+# --- every step ---
+func _physics_process(dt: float):
+	if state in ["load", "paused"]:
+		return
+	if state == "title":
+		var a := Time.get_ticks_msec() * .00005 + 2.2
+		cam.position = Vector3(sin(a) * 15, 4.5, 4 + cos(a) * 15)
+		cam.look_at(Vector3(0, 2.6, 4))
+		return
+	if stop > 0:
+		stop -= dt
+		P.a.ap.speed_scale = .05
+		return
+	if P.a.ap.speed_scale == .05 :
+		P.a.ap.speed_scale = Player.MOVES[P.move.n].sp if not P.move.is_empty() else 1.
+	if state == "play":
+		P.tick(dt)
+		for f in foes():
+			f.tick(dt)
+	if boss:
+		boss.tick(dt)
+	if state != "menu":
+		for f in folk.values() + crowd:
+			f.tick(dt)
+	if state == "play":
+		tick_shots(dt)
+		quests(dt)
+	fx.tick(dt)
+	dark = move_toward(dark, dark_to, dt * .8)
+	var vm: ShaderMaterial = veil.material_override
+	vm.set_shader_parameter("a", lerpf(vm.get_shader_parameter("a") if vm.get_shader_parameter("a") != null else 0., .55 if S.step > 3 else 0., dt))
+	RenderingServer.global_shader_parameter_set("hero", P.position)
+	look(forest(P.position.z), smoothstep(176., 190., -P.position.z), dark)
+	var big := boss != null and not boss.over
+	var c := cos(cam_yaw)
+	var s := sin(cam_yaw)
+	focus.position = P.position + Vector3(-c * .42, (2.1 if big else 1.62) + P.jy * .35 - (.45 if P.crouch else 0.), s * .42)
+	pc.spring_length = lerpf(pc.spring_length, .05 if cfg.fp else 6.4 if big else 3.6 if P.crouch else 4.6, minf(1, dt * 4))
+func _process(dt: float):
+	if state in ["load", "title"] or P == null:
+		return
+	if state != "paused":
+		var k := 1 - exp(-26 * dt)
+		cam_yaw += turn.x * k
+		cam_pitch = clampf(cam_pitch + turn.y * k, -.45, 1.)
+		turn *= 1 - k
+		if P.lock and is_instance_valid(P.lock):
+			var v: Vector3 = P.lock.global_position - P.position
+			cam_yaw += angle_difference(cam_yaw, atan2(v.x, v.z)) * minf(1, dt * 4.5)
+			cam_pitch = lerpf(cam_pitch, .02 if P.lock is Boss else .20, minf(1, dt * 2))
+		pc.set_third_person_rotation(Vector3(-cam_pitch, cam_yaw + PI, 0))
+		shk *= exp(-9 * dt)
+		cam.h_offset = randf_range(-shk, shk) * .2
+		cam.v_offset = randf_range(-shk, shk) * .2
+		P.a.mesh.visible = not cfg.fp or state == "cine"
+	if state == "cine" and boss:
+		var t := 6.4 - boss.t
+		var a := lerpf(.55, -.25, smoothstep(0., 6.4, t))
+		var r := lerpf(8.5, 12., smoothstep(2., 6., t))
+		cine.position = Vector3(AR.x + sin(a) * r, H(AR.x, AR.y) + lerpf(1.1, 1.9, smoothstep(0., 6., t)), boss.position.z + cos(a) * r)
+		cine.look_at(Vector3(boss.position.x, lerpf(1., 4.9, smoothstep(.8, 4., t)), boss.position.z))
+	ui.tick(dt)
+	steady(dt)
+func steady(dt: float): # on Auto, draw slightly fewer pixels if the phone can't keep up
+	if cfg.gfx != "Auto" or testing:
+		return
+	slow = lerpf(slow, dt, .04)
+	scale_t += dt
+	if scale_t > 2.5:
+		scale_t = 0
+		var v := get_viewport()
+		if slow > 1.25 / Engine.max_fps and v.scaling_3d_scale > .55:
+			v.scaling_3d_scale = maxf(.55, v.scaling_3d_scale - .08)
+# --- story ---
+func prop(x: float, z: float, label, use: Callable, o := {}) -> Dictionary:
+	var g: Node3D = o.get("node", Node3D.new())
+	g.position = Vector3(x, H(x, z), z)
+	add_child(g)
+	var p := {"g": g, "pos": g.position, "label": label, "use": use, "o": o, "mk": null}
+	if label != null and o.get("mark", true):
+		var m := MeshInstance3D.new()
+		var s := SphereMesh.new()
+		s.radius = .13
+		s.height = .42
+		s.radial_segments = 4
+		s.rings = 1
+		m.mesh = s
+		m.material_override = Boss.glow(o.get("c", "#ffc45a"), 3)
+		m.position.y = o.get("y", 1.9)
+		g.add_child(m)
+		p.mk = m
+	props.append(p)
+	return p
+func unprop(p: Dictionary):
+	p.g.queue_free()
+	props.erase(p)
+func shape(mesh: Mesh, mat: Material, p := Vector3.ZERO) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.material_override = mat
+	m.position = p
+	return m
+func sign_(n: String, p: Vector3, s: float) -> Sprite3D:
+	var e := Sprite3D.new()
+	e.texture = load("res://ui/sign_%s.svg" % n)
+	e.pixel_size = s / 256
+	e.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	e.modulate = Color(2.2, 1.6, .9)
+	e.position = p
+	return e
+func advance():
+	var a := q()
+	grant("step:" + a.id, {"xp": a.xp, "gold": 20 + 8 * S.step if a.xp else 0})
+	S.step += 1
+	S.prog = []
+	var n := q()
+	if n.has("floor") and S.level < n.floor and not ("floor:" + n.id) in S.ledger:
+		S.ledger.append("floor:" + n.id)
+		var x := 0
+		for l in range(S.level, int(n.floor)):
+			x += xp_next(l)
+	if n.has("floor"):
+		while S.level < int(n.floor):
+			add_xp(xp_next(S.level) - S.xp)
+	save()
+	fx.play("gem")
+	if n.ch != a.ch:
+		ui.toast(n.ch, n.text, 4.5)
+	setup()
+func setup():
+	for p in props.duplicate():
+		if p.o.has("q"):
+			unprop(p)
+	var a := q()
+	var wood: Material = load("res://mat/dstone.tres")
+	var stone: Material = load("res://mat/stone.tres")
+	if a.kind == "collect":
+		for i in a.at.size():
+			if i in S.prog:
+				continue
+			var n := Node3D.new()
+			var st: bool = a.set == "grave_inscriptions"
+			if st:
+				var bm := BoxMesh.new()
+				bm.size = Vector3(1, 1.5, .28)
+				var s := shape(bm, wood, Vector3(0, .7, 0))
+				s.rotation.x = -.06
+				n.add_child(s)
+				n.add_child(sign_(D.STONES[i][0].to_lower(), Vector3(0, .95, .3), .7))
+			else:
+				var sm := SphereMesh.new()
+				sm.radius = .36
+				sm.height = .6
+				sm.radial_segments = 7
+				sm.rings = 3
+				n.add_child(shape(sm, stone, Vector3(0, .3, 0)))
+				var gm := SphereMesh.new()
+				gm.radius = .13
+				gm.height = .3
+				gm.radial_segments = 4
+				gm.rings = 1
+				n.add_child(shape(gm, Boss.glow("#ff8a4a", 3), Vector3(0, .66, 0)))
+			prop(a.at[i][0], a.at[i][1], "Read the stone" if st else "Pick up", collect.bind(i, st), {"q": 1, "y": 2.2 if st else 1.3, "node": n})
+	if a.kind == "use":
+		prop(a.at[0][0], a.at[0][1], a.act, func(p): unprop(p); fx.play("gem"); fx.play("ember"); fx.burst(Vector3(0, 3, 4), 60, "#ffb86a", 5, 2, .2, 1.4, -1); ui.say("A broken circle, with eight empty sockets. Eight stones are missing.", 6); advance(), {"q": 1, "y": 1.6})
+	if a.kind == "fight":
+		prop(a.at[0], a.at[1], null, func(_p): pass, {"q": 1, "near": 11})
+	if a.kind == "lanterns" or (S.step > 7 and S.step < 11):
+		var L: Dictionary = D.QUEST[7]
+		for i in L.at.size():
+			var n: String = L.at[i][2]
+			var right: bool = n in L.right
+			var done: bool = right if S.step > 7 else i in S.prog
+			var g := Node3D.new()
+			g.add_child(sign_(n, Vector3(0, 2.45, 0), .75))
+			if done:
+				lit(g)
+			prop(L.at[i][0], L.at[i][1], null if done or S.step > 7 else "Light the " + D.SYMBOLS[n] + " lantern", lantern.bind(i, right), {"q": 1, "y": 3.1, "node": g})
+	var tv: Folk = folk.traveler
+	tv.hide = a.kind != "escort"
+	if a.kind == "escort":
+		tv.position = Vector3(a.from[0], H(a.from[0], a.from[1]), a.from[1])
+		tv.follow = false
+		tv.reset_physics_interpolation()
+	if a.kind == "boss":
+		escort = null
+		prop(0, -181, "Enter the ossuary", func(_p): save(); ui.screen("ready"), {"q": 1, "y": 2.4, "c": "#ff6a4a"})
+func lit(g: Node3D):
+	var c := CylinderMesh.new()
+	c.top_radius = .15
+	c.bottom_radius = .15
+	c.height = .34
+	c.radial_segments = 6
+	g.add_child(shape(c, Boss.glow("#7dffb0", 3), Vector3(0, 1.24, 0)))
+	var l := OmniLight3D.new()
+	l.light_color = Color("#7dffb0")
+	l.light_energy = 2
+	l.omni_range = 7
+	l.position.y = 1.5
+	g.add_child(l)
+func collect(p: Dictionary, i: int, st: bool):
+	unprop(p)
+	S.prog.append(i)
+	fx.play("pick")
+	if st:
+		ui.say("%s. %s" % D.STONES[i], 6)
+		ui.toast("The sign of the " + D.STONES[i][0], "Remember it", 3)
+	else:
+		ui.say("Beacon piece %d of %d." % [S.prog.size(), q().at.size()], 2.5)
+	if S.prog.size() >= q().at.size():
+		advance()
+	else:
+		save()
+func lantern(p: Dictionary, i: int, right: bool):
+	p.label = null
+	if p.mk:
+		p.mk.visible = false
+	if right:
+		S.prog.append(i)
+		lit(p.g)
+		fx.play("ward")
+		fx.burst(p.pos + Vector3.UP * 1.3, 26, "#7dffb0", 2.5, 1.5, .13, .8, -1)
+		ui.say("%d of 3 lanterns lit." % S.prog.size(), 2.5)
+		if S.prog.size() >= 3:
+			advance()
+	if right:
+		save()
+		return
+	fx.play("bad")
+	ui.say("The flame turns blue. Something thanks you for it.", 3)
+	spawn("wisp", p.pos.x + 3, p.pos.z + 2, foe_level(9), true)
+	spawn("wisp", p.pos.x - 3, p.pos.z + 1, foe_level(9), true)
+func sides():
+	for p in props.duplicate():
+		if p.o.has("side"):
+			unprop(p)
+	for s in D.SIDE:
+		var st = S.side.get(s.id)
+		if st == null or st.get("done"):
+			continue
+		for i in s.at.size():
+			if st.got.has(i) or st.got.has(float(i)):
+				continue
+			var n := Node3D.new()
+			var c := CylinderMesh.new()
+			c.top_radius = .05 if s.giver == "mara" else .11
+			c.bottom_radius = .14
+			c.height = .4
+			n.add_child(shape(c, load("res://mat/%s.tres" % ("root" if s.giver == "mara" else "iron")), Vector3(0, .2, 0)))
+			if s.giver == "mara":
+				var b := SphereMesh.new()
+				b.radius = .11
+				b.height = .22
+				n.add_child(shape(b, Boss.glow("#dff2ff", 1.5), Vector3(0, .5, 0)))
+			prop(s.at[i][0], s.at[i][1], "Take the " + s.item.to_lower(), func(p): unprop(p); st.got.append(i); fx.play("pick"); ui.say("%s %d of 3.%s" % [s.item, st.got.size(), " Take them back to " + D.TALK[s.giver].name + "." if st.got.size() > 2 else ""], 3); save(), {"side": 1, "y": 1.1, "c": "#8ad0ff", "node": n})
+func wave():
+	var a := q()
+	var l: Array = a.waves[fight.w]
+	for i in l.size():
+		var n := float(i) / l.size() * 6.28 + 1
+		spawn(l[i], a.at[0] + sin(n) * 9, a.at[1] + cos(n) * 9, foe_level(int(a.level)), true)
+	fight.n = 0
+func quests(dt: float):
+	var a := q()
+	if a.kind == "roster":
+		ros += dt
+		if ros > 2.6:
+			ros = 0
+			ui.screen("roster")
+			return
+	if not fight.is_empty() and not foes().any(func(f): return f.summoned and f.hp > 0):
+		fight.t += dt
+		if fight.t > 1.2:
+			fight.t = 0
+			fight.w += 1
+			if fight.w < a.waves.size():
+				ui.say("More of them, from the trees!", 2.5)
+				wave()
+			else:
+				fight = {}
+				ui.say("The road is safe.", 3)
+				advance()
+				roam()
+				music()
+	for p in props.duplicate():
+		if p.mk:
+			p.mk.rotation.y += dt * 1.6
+		if p.o.has("near") and fight.is_empty() and p.pos.distance_to(P.position) < p.o.near:
+			unprop(p)
+			fight = {"w": 0, "t": 0.}
+			ui.say("Raiders! Protect the cart.", 3)
+			wave()
+			music()
+	if escort:
+		if not escort.ambush and escort.position.z < -170.5:
+			escort.ambush = true
+			ui.say("Traveller: “They’re here! Behind you!”", 3)
+			for x in [[-5, "revenant"], [5, "revenant"], [0, "wisp"]]:
+				spawn(x[1], P.position.x + x[0], P.position.z + 5, foe_level(10), true)
+		if Vector2(escort.position.x - 0, escort.position.z + 178).length() < 5 and not foes().any(func(f): return f.awake and f.hp > 0):
+			escort.follow = false
+			escort = null
+			ui.say("Traveller: “The gate. Whatever is in there, it knew my mother’s name.”", 5)
+			advance()
+	var z := 1 if forest(P.position.z) > .5 else 0
+	if z != zone and boss == null and fight.is_empty():
+		if zone >= 0:
+			ui.toast("Haunted Forest" if z else "Hearthcross", "Recommended level 10" if z else "Open Grassland")
+	if z != zone and boss == null and fight.is_empty():
+		zone = z
+		music()
+		save()
+func nearest() -> Dictionary:
+	var b := {}
+	var bd := 2.7
+	for f in folk.values():
+		if not f.hide and not f.follow:
+			var d: float = f.position.distance_to(P.position)
+			if d < bd:
+				bd = d
+				b = {"label": "Talk to " + D.TALK[f.id].name, "go": ui.talk.bind(f.id)}
+	for p in props:
+		if p.label != null:
+			var d := Vector2(p.pos.x - P.position.x, p.pos.z - P.position.z).length()
+			if d < bd:
+				bd = d
+				b = {"label": p.label, "go": p.use.bind(p)}
+	if b.is_empty():
+		for f in crowd:
+			if f.line != "" and f.position.distance_to(P.position) < 2.2:
+				b = {"label": "Greet", "go": func(): ui.say("“" + f.line + "”", 4); fx.play("talk")}
+	if boss and boss.phase == 3 and not boss.over:
+		for g in boss.graves:
+			if g.visible and Vector2(g.position.x - P.position.x, g.position.z - P.position.z).length() < 2.9:
+				b = {"label": "Cleanse the grave", "go": boss.cleanse.bind(g)}
+	return b
+func goals() -> Array:
+	var a := q()
+	var c := []
+	if a.kind == "talk":
+		for w in a.who:
+			if not w in S.prog:
+				c.append(folk[w].position)
+	if a.kind == "escort":
+		c.append(Vector3(0, 0, -178) if escort else folk.traveler.position)
+	for p in props:
+		if p.o.has("q") and (p.label != null or p.o.has("near")):
+			c.append(p.pos)
+	if not fight.is_empty():
+		c.clear()
+	c.sort_custom(func(x, y): return x.distance_squared_to(P.position) < y.distance_squared_to(P.position))
+	return c
+func start_boss():
+	for f in foes():
+		f.gone()
+	Foe.tokens = 0
+	for p in props.duplicate():
+		if p.o.has("q"):
+			unprop(p)
+	for s in shots:
+		s.m.queue_free()
+	shots = []
+	P.position = Vector3(AR.x, H(AR.x, AR.y + 13), AR.y + 13)
+	P.reset_physics_interpolation()
+	P.yaw = PI
+	cam_yaw = PI
+	cam_pitch = .05
+	P.hp = stat().hp
+	P.mana = stat().mana
+	P.stam = 100
+	P.pot = 0
+	P.cd = [0., 0., 0., 0.]
+	P.lock = null
+	P.crouch = false
+	P.speed = 0
+	P.a.rotation.y = PI
+	P.a.play("HeavyIdle")
+	S.pots.health_small = maxi(5, S.pots.health_small)
+	fx.sing("")
+	state = "cine"
+	boss = Boss.new()
+	add_child(boss)
+	cine.priority = 30
+	dark_to = .3
+	focus.position = P.position + Vector3.UP * 2
+	ui.play()
+func end_cine():
+	cine.priority = 0
+	state = "play"
+	pc.teleport_position()
+func end_boss():
+	boss.leave()
+	boss = null
+	dark_to = 0
+	cine.priority = 0
+	P.lock = null
+	for f in foes():
+		f.gone()
+func finish_boss():
+	end_boss()
+	var r: Dictionary = D.BOSS.reward.duplicate()
+	r.ore = 3
+	if not "emerald" in S.gems:
+		S.gems.append("emerald")
+	grant("boss:morthael", r)
+	S.step = 10
+	S.prog = []
+	P.inv = 1
+	P.hp = stat().hp
+	fx.play("gem")
+	sockets[0].material_override = Boss.glow("#5affa0", 3)
+	save()
+	music()
+	await get_tree().create_timer(.9).timeout
+	ui.screen("victory")
+
+func keep():
+	if P and not S.is_empty():
+		var f := FileAccess.open("user://save.json", FileAccess.WRITE)
+		if f:
+			f.store_string(JSON.stringify(S))

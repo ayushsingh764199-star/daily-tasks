@@ -1,0 +1,298 @@
+class_name Foe extends CharacterBody3D
+## An ordinary enemy. LimboAI's state machine decides what it does: wander, chase, wind up, strike, reel or die.
+const KIND := {
+	"raider": {"hp": 150, "per": 22, "dmg": 42, "pd": 9, "sp": 3.5, "reach": 2.0, "wind": .78, "h": 2.15, "name": "Raider", "idle": "LightIdle", "walk": "LightWalking", "run": "LightRunning", "ready": ["SlashCharge", 0., 1.6], "hit": ["SlashRelease", .36, 1.25]},
+	"revenant": {"hp": 210, "per": 26, "dmg": 52, "pd": 9, "sp": 3.0, "reach": 2.15, "wind": .92, "h": 2.35, "name": "Thorn Revenant", "idle": "HurtIdle", "walk": "LightWalking", "run": "LightRunning", "ready": ["Slash1", .0, .42], "hit": ["Slash1", .47, 1.2]},
+	"wisp": {"hp": 110, "per": 16, "dmg": 40, "pd": 8, "sp": 2.6, "reach": 9.0, "wind": 1.0, "h": 2.4, "name": "Grave Wisp", "idle": "k_Idle", "walk": "k_Idle", "run": "k_Idle", "ready": ["k_Spellcast_Long", 0., 1.1], "hit": ["k_Spellcast_Shoot", .20, 1.0]}}
+var type: String
+var c: Dictionary
+var a: Actor
+var level := 1
+var hp := 1.
+var top := 1.
+var def := 14.
+var r := .42
+var h := 2.2
+var awake := false
+var summoned := false
+var exposed := 0.
+var home: Vector3
+var yaw := 0.
+var t := 0.
+var cool := 1.
+var tok := false
+var dec = null
+var kv := Vector3.ZERO
+var poise := 0.
+var wander = null
+var det := 0.
+var ds := 1.
+var jam := 0.
+var sp := 0.
+var hsm: LimboHSM
+var fl := false
+var st := {}
+var hitdone := false
+var fl_t := 0.
+static var tokens := 0
+func setup(k: String, x: float, z: float, lv: int, on := false) -> Foe:
+	type = k
+	c = KIND[k]
+	level = lv
+	position = Vector3(x, Game.H(x, z), z)
+	home = position
+	yaw = randf() * TAU
+	hp = roundf(c.hp + c.per * lv)
+	top = hp
+	def = 12 + 2 * lv
+	h = c.h
+	awake = on
+	summoned = on
+	fl = k == "wisp"
+	cool = randf_range(.4, 1.4)
+	return self
+func _ready():
+	add_to_group("foe")
+	collision_layer = 0
+	collision_mask = 2
+	motion_mode = MOTION_MODE_FLOATING
+	var cs := CollisionShape3D.new()
+	cs.shape = CapsuleShape3D.new()
+	cs.shape.radius = .38
+	cs.shape.height = 1.7
+	cs.position.y = 1
+	add_child(cs)
+	a = Actor.new(type)
+	add_child(a)
+	a.scale = Vector3.ONE * randf_range(.97, 1.06)
+	a.play(c.idle)
+	hsm = LimboHSM.new()
+	add_child(hsm)
+	hsm.update_mode = LimboHSM.MANUAL
+	for s in ["idle", "chase", "wind", "strike", "stagger", "dead"]:
+		var q := LimboState.new().named(s).call_on_enter(Callable(self, "in_" + s)).call_on_update(Callable(self, "do_" + s))
+		hsm.add_child(q)
+		st[s] = q
+	hsm.add_transition(st.idle, st.chase, &"notice")
+	hsm.add_transition(st.chase, st.idle, &"lose")
+	hsm.add_transition(st.chase, st.wind, &"attack")
+	hsm.add_transition(st.wind, st.strike, &"release")
+	hsm.add_transition(st.strike, st.chase, &"done")
+	hsm.add_transition(st.stagger, st.chase, &"done")
+	hsm.add_transition(hsm.ANYSTATE, st.stagger, &"hit")
+	hsm.add_transition(hsm.ANYSTATE, st.dead, &"die")
+	hsm.initial_state = st.chase if awake else st.idle
+	hsm.initialize(self)
+	hsm.set_active(true)
+	if awake:
+		Game.fx.burst(position + Vector3.UP * .6, 18, "#8a7a5a" if type == "raider" else "#6affb0", 2.5, 1.5, .12)
+func to_hero() -> Vector3:
+	return Game.P.position - position
+func dist() -> float:
+	var v := to_hero()
+	return Vector2(v.x, v.z).length()
+func dir() -> float:
+	var v := to_hero()
+	return atan2(v.x, v.z)
+func free_token():
+	if tok:
+		tok = false
+		tokens = maxi(0, tokens - 1)
+func on_hit(s: int):
+	if hp <= 0:
+		return
+	awake = true
+	fl_t = .12
+	poise += 1 + s
+	var wind: bool = hsm.get_active_state() == st.wind
+	if not wind or poise > 3 or s > 0:
+		Game.fx.drop(dec)
+		dec = null
+		free_token()
+		poise = 0
+		t = .8 if s > 0 else .36
+		var v := -to_hero().normalized()
+		kv = v * (5. if s > 0 else 2.4)
+		hsm.dispatch(&"hit")
+	for f in Game.I.foes():
+		if f != self and f.position.distance_to(position) < 9:
+			f.wake()
+func wake():
+	awake = true
+	if hsm.get_active_state() == st.idle:
+		hsm.dispatch(&"notice")
+func die():
+	if hsm.get_active_state() != st.dead:
+		hp = 0
+		hsm.dispatch(&"die")
+func gone():
+	free_token()
+	Game.fx.drop(dec)
+	queue_free()
+# --- states ---
+func in_idle():
+	t = randf() * 2
+	wander = null
+func do_idle(dt: float):
+	t -= dt
+	var P := Game.P
+	var see := 4.2 if P.crouch else 9. if Game.S.step < 2 and type == "raider" else 11.
+	if dist() < see and P.dead <= 0:
+		awake = true
+		if type != "raider":
+			Game.fx.play("whisper")
+	if awake:
+		hsm.dispatch(&"notice")
+		return
+	var far := Vector2(position.x - home.x, position.z - home.z).length() > 12
+	if t <= 0:
+		t = randf_range(2, 5)
+		wander = atan2(home.x - position.x + randf_range(-6, 6), home.z - position.z + randf_range(-6, 6)) if far or randf() < .6 else null
+	if wander != null:
+		walk(wander, 3. if far else 1.1, dt)
+		yaw += angle_difference(yaw, wander) * minf(1, dt * 3)
+	else:
+		walk(yaw, 0, dt)
+	legs()
+func in_chase():
+	cool = maxf(cool, .35)
+func do_chase(dt: float):
+	cool -= dt
+	var d := dist()
+	var py := dir()
+	if Game.P.dead > 0 or (not summoned and Vector2(position.x - home.x, position.z - home.z).length() > 34):
+		awake = false
+		hp = top
+		hsm.dispatch(&"lose")
+		return
+	yaw += angle_difference(yaw, py) * minf(1, dt * 6)
+	var want: float = 6.5 if fl else c.reach * .8
+	var s := 0.
+	var mv := py
+	if d > want + .3:
+		s = c.sp * (.45 if cool > .6 and d < 5 and not fl else 1.)
+	elif d < want - (1.8 if fl else .7):
+		s = -1.3
+	if cool > 0 and d < 5.5:
+		mv += (1. if home.x > 0 else -1.) * .9
+		if s == 0:
+			s = 1.
+	if cool <= 0 and d < (11. if fl else c.reach + .5) and tokens < 2 and Game.I.state == "play":
+		tok = true
+		tokens += 1
+		hsm.dispatch(&"attack")
+		return
+	walk(mv, s, dt)
+	legs()
+func in_wind():
+	t = c.wind * Game.D.DIFF[Game.S.diff][1]
+	a.play(c.ready[0], .15, c.ready[2] / Game.D.DIFF[Game.S.diff][1], c.ready[1], true)
+	if fl:
+		Game.fx.play("whisper")
+	else:
+		dec = Game.fx.warn(1, position.x, position.z, c.reach + .75, dir(), t, .85)
+		yaw = dir()
+func do_wind(dt: float):
+	t -= dt
+	if fl:
+		yaw += angle_difference(yaw, dir()) * minf(1, dt * 6)
+	walk(yaw, 0, dt)
+	if t <= 0:
+		hsm.dispatch(&"release")
+func in_strike():
+	t = .55
+	dec = null
+	a.play(c.hit[0], .06, c.hit[2], c.hit[1], true)
+	if fl:
+		Game.I.shoot(position, yaw, c.dmg + c.pd * level)
+	else:
+		Game.fx.play("swing")
+		if Fx.inside(1, position.x, position.z, c.reach + .75, yaw, .85, Game.P.position):
+			Game.P.hurt(c.dmg + c.pd * level, position)
+func do_strike(dt: float):
+	t -= dt
+	walk(yaw, 1.6 if t > .35 and not fl else 0., dt)
+	if t <= 0:
+		free_token()
+		cool = randf_range(1.1, 2.2)
+		hsm.dispatch(&"done")
+func in_stagger():
+	a.play("Hurt1" if randf() < .5 else "Hurt2", .05, 1.3 if t < .5 else .7, 0, true)
+func do_stagger(dt: float):
+	t -= dt
+	velocity = kv * maxf(0, t) * 3
+	move_and_slide()
+	if t <= 0:
+		cool = maxf(cool, .35)
+		hsm.dispatch(&"done")
+func in_dead():
+	free_token()
+	Game.fx.drop(dec)
+	t = 0
+	collision_mask = 0
+	remove_from_group("foe")
+	a.play("Die1", .08, 1.15, 0, true)
+	Game.S.gold += 4 + randi() % 7
+	Game.I.add_xp(8 + 2 * level)
+	if type != "raider":
+		Game.fx.play("whisper")
+		if randf() < .1 and Game.S.ore < 3:
+			Game.S.ore += 1
+			Game.ui.say("Found grave-root ore.", 2.5)
+func do_dead(dt: float):
+	t += dt
+	if randf() < .3:
+		Game.fx.burst(position + Vector3.UP * .4, 2, "#5a4a3a" if type == "raider" else "#7dffb0", .8, 1.5, .1, .8, -1.5)
+	if t > 1.6:
+		a.position.y -= dt * .8
+	if t > 3.0:
+		queue_free()
+func walk(mv: float, s: float, dt: float):
+	if det > 0:
+		det -= dt
+		mv += ds * 1.35
+	sp = lerpf(sp, absf(s), minf(1, dt * 8))
+	var v := Vector3(sin(mv), 0, cos(mv)) * s
+	for f in Game.I.foes():
+		if f != self and f.hp > 0:
+			var q: Vector3 = position - f.position
+			q.y = 0
+			var l := q.length()
+			var rr: float = r + f.r + .3
+			if l < rr and l > .01:
+				v += q / l * (rr - l) * 6
+	var o := position
+	velocity = v
+	position.y = Game.H(position.x, position.z)
+	move_and_slide()
+	position.y = lerpf(o.y, Game.H(position.x, position.z), minf(1, dt * 14))
+	if s > 1.5 and Vector2(position.x - o.x, position.z - o.z).length() < s * dt * .35:
+		jam += dt
+		if jam > .3:
+			jam = 0
+			det = randf_range(.9, 1.8)
+			ds = 1. if randf() < .5 else -1.
+func legs():
+	if sp < .3:
+		a.play(c.idle, .2)
+	elif sp < 2.2:
+		a.play(c.walk, .2, sp / 1.4)
+	else:
+		a.play(c.run, .18, sp / 4.2)
+func tick(dt: float):
+	var d := position.distance_to(Game.P.position)
+	var see := d < 62
+	a.visible = see
+	if not see and hp > 0:
+		return
+	a.shadow(d < 24)
+	hsm.update(dt)
+	fl_t = maxf(0, fl_t - dt)
+	a.flash(fl_t * 4)
+	a.rotation.y = yaw
+	if dec:
+		dec.m.position = Vector3(position.x, 0, position.z)
+	if fl and hp > 0:
+		a.position.y = .28 + .10 * sin(Time.get_ticks_msec() * .002 + home.x)
+		if randf() < .06:
+			Game.fx.burst(position + Vector3.UP * .6, 2, "#7de8ff", .4, .6, .10, .9, -.5)

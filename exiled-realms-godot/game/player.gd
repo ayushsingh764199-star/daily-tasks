@@ -1,0 +1,507 @@
+class_name Player extends CharacterBody3D
+## Kael.
+const MOVES := {
+	"a1": {"an": "Heavy2", "from": .10, "sp": 1.45, "len": .80, "hit": [.28, .52], "co": .65, "reach": 2.8, "arc": 2.2, "step": 1.8},
+	"a2": {"an": "Heavy1", "from": .42, "sp": 1.35, "len": .74, "hit": [.29, .42], "co": .8, "reach": 2.9, "arc": 1.5, "step": 1.6},
+	"a3": {"an": "HeavySpin", "from": .48, "sp": 1.45, "len": 1.02, "hit": [.32, .60], "co": 1.0, "reach": 2.9, "arc": 3.4, "step": 2.2},
+	"air": {"an": "HeavyJumpAttack", "from": 0., "sp": .9, "len": .55, "hit": [.18, .42], "co": 1.1, "reach": 2.8, "arc": 1.8, "step": 1.5, "st": 2},
+	"heavy": {"an": "Heavy1", "from": 0., "sp": 1.25, "len": 1.32, "hit": [.64, .78], "co": 1.3, "reach": 3.3, "arc": 1.5, "step": 2.2, "st": 3},
+	"split": {"an": "HeavyRelease", "from": 0., "sp": .82, "len": 1.25, "hit": [.48, .62], "co": 1.8, "reach": 6.4, "line": 1.5, "step": 1.0, "st": 4},
+	"step": {"an": "HeavyUppercut", "from": .92, "sp": 1.25, "len": .60, "hit": [.12, .38], "co": 1.0, "reach": 2.5, "arc": 2.6, "step": 13.0},
+	"ward": {"an": "Guarding", "from": 0., "sp": 1.0, "len": .55, "hit": [9., 9.], "step": 0.},
+	"oath": {"an": "k_Spellcast_Raise", "from": 0., "sp": .62, "len": 1.75, "hit": [1.12, 1.26], "co": 2.5, "reach": 7.0, "arc": 9.0, "step": 0., "st": 6}}
+var a: Actor
+var yaw := PI
+var hp := 1.
+var mana := 1.
+var stam := 100.
+var move := {}
+var dodge := 0.
+var dy := 0.
+var inv := 0.
+var cd := [0., 0., 0., 0.]
+var pot := 0.
+var buff := 0.
+var res := 0
+var ward_t := 0.
+var lock = null
+var quiet := 0.
+var combo := 0
+var combo_t := 0.
+var buf := {}
+var regen := []
+var stun := 0.
+var dead := 0.
+var guard := 0.
+var empower := false
+var crouch := false
+var air := false
+var jy := 0.
+var vy := 0.
+var land := 0.
+var vel := Vector3.ZERO
+var speed := 0.
+var knock := Vector3.ZERO
+var lunge := .6
+var stepd := 0.
+var held := 0.
+var lean := 0.
+var ward: MeshInstance3D
+var streak: MeshStreak
+var r := .42
+var last_yaw := PI
+var inp := Vector2.ZERO # thumb stick: x right, y forward
+func _ready():
+	a = Actor.new("kael")
+	add_child(a)
+	a.scale = Vector3.ONE * 1.075
+	a.play("HeavyIdle")
+	var cs := CollisionShape3D.new()
+	cs.shape = CapsuleShape3D.new()
+	cs.shape.radius = .42
+	cs.shape.height = 1.8
+	cs.position.y = 1.
+	add_child(cs)
+	collision_layer = 0
+	collision_mask = 2
+	motion_mode = MOTION_MODE_FLOATING
+	ward = MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = 1.5
+	s.height = 3.
+	ward.mesh = s
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = "shader_type spatial;render_mode unshaded,blend_add,fog_disabled,cull_disabled,depth_draw_never;instance uniform float a=0.;varying vec3 p;void vertex(){p=VERTEX;}void fragment(){vec3 n=normalize(p);if(n.z<.15||abs(n.y)>.75)discard;vec2 u=vec2(atan(n.x,n.z)*3.2,n.y*4.);vec2 g=abs(fract(vec2(u.x+step(.5,fract(u.y*.5))*.5,u.y))-.5);float l=smoothstep(.40,.5,max(g.x,g.y));float e=smoothstep(.40,.15,n.z)+smoothstep(.6,.75,abs(n.y));ALBEDO=vec3(1.5,.45,.15)*(l*.55+e*.9+.10+.10*sin(TIME*6.+u.y*9.))*a;}"
+	ward.material_override = m
+	ward.position.y = 1.
+	ward.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ward.visible = false
+	a.add_child(ward)
+	var base := Marker3D.new()
+	a.hold("haR", base)
+	streak = MeshStreak.new()
+	streak.lifetime = 0
+	streak.origin_node = base
+	streak.streak_bottom = Vector3(0, -.05, .55)
+	streak.streak_top = Vector3(0, -.36, 1.60)
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	sm.disable_fog = true
+	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var g := GradientTexture1D.new()
+	g.gradient = Gradient.new()
+	g.gradient.colors = [Color(1.0, .50, .18, .75), Color(.5, .06, .02, 0)]
+	sm.albedo_texture = g
+	streak.custom_material = sm
+	add_child(streak)
+func busy() -> bool:
+	return not move.is_empty() or dodge > 0 or stun > 0 or dead > 0
+func wish() -> float:
+	return atan2(-inp.x, inp.y) + Game.I.cam_yaw
+func aim(R: float) -> Dictionary:
+	var b := {}
+	var bs := 1e9
+	var w := wish() if inp.length() > .3 else yaw
+	for f in Game.I.targets():
+		var v: Vector3 = f.global_position - position
+		var d: float = Vector2(v.x, v.z).length() - f.r
+		var y := atan2(v.x, v.z)
+		var an := absf(angle_difference(w, y))
+		if d > R or (an > 1.9 and lock != f):
+			continue
+		var s := d + an * 1.6 - (3. if lock == f else 0.) - (6. if f.is_in_group("seal") and d < 2.4 else 0.)
+		if s < bs:
+			bs = s
+			b = {"f": f, "d": d, "yaw": y}
+	return b
+func go(n: String):
+	var m: Dictionary = MOVES[n]
+	if n != "air":
+		crouch = false
+	move = {"n": n, "t": 0., "hit": [], "done": false}
+	var q := aim(7. if m.has("line") else 5.)
+	if not q.is_empty():
+		yaw = q.yaw
+	elif inp.length() > .3:
+		yaw = wish()
+	lunge = clampf((q.d - 1.5) / maxf(m.step * .3, .1), 0, 1) if not q.is_empty() else .6
+	a.play(m.an, .10, m.sp, m.from, true)
+	Game.fx.play("heavy" if n in ["heavy", "split", "a3"] else "swing")
+	streak.emitting = false
+func attack():
+	if dead > 0 or Game.I.state != "play":
+		return
+	if air and move.is_empty() and stun <= 0:
+		go("air")
+		return
+	if busy():
+		buf = {"n": "attack", "t": .32}
+		return
+	var n := combo if combo_t > 0 else 0
+	go(["a1", "a2", "a3"][n])
+	combo = (n + 1) % 3
+func heavy():
+	if Game.I.state != "play" or (busy() and not (move.get("n") == "a1" and move.t < .2)) or air:
+		return
+	if stam < 25:
+		return
+	stam -= 25
+	quiet = 1.2
+	go("heavy")
+func roll():
+	if dead > 0 or Game.I.state != "play" or dodge > 0 or stun > 0 or air:
+		return
+	if not move.is_empty() and move.t < MOVES[move.n].hit[1] and move.n != "ward":
+		buf = {"n": "roll", "t": .3}
+		return
+	if stam < 22:
+		return
+	stam -= 22
+	quiet = 1.2
+	move = {}
+	crouch = false
+	dodge = .62
+	inv = .34
+	dy = wish() if inp.length() > .25 else yaw + PI
+	if inp.length() > .25:
+		yaw = dy
+		a.play("Roll", .08, 1.32, .0, true)
+	else:
+		a.play("Retreat", .08, 1.5, 0, true)
+	Game.fx.play("dodge")
+	Game.fx.burst(position, 6, "#8a7a66", 2, .3, .16, .5, 1)
+func jump():
+	if dead > 0 or Game.I.state != "play" or air or stun > 0:
+		return
+	if dodge > 0 or (not move.is_empty() and move.t < MOVES[move.n].hit[1]):
+		buf = {"n": "jump", "t": .3}
+		return
+	if stam < 10:
+		return
+	stam -= 10
+	quiet = .8
+	move = {}
+	crouch = false
+	air = true
+	vy = 6.9
+	jy = 0.
+	a.play("Jump", .06, 1.0, 0, true)
+	Game.fx.play("dodge")
+	Game.fx.burst(position, 6, "#8a7a66", 1.6, .3, .14, .5, 1)
+func toggle_crouch():
+	if dead > 0 or Game.I.state != "play" or air or busy():
+		return
+	crouch = not crouch
+	if crouch and not Game.I.cfg.get("tip"):
+		Game.I.cfg.tip = true
+		Game.I.save_cfg()
+		Game.ui.say("Crouched. Enemies notice you much later, and a first hit from hiding is stronger.", 5)
+func skill(i: int):
+	if dead > 0 or Game.I.state != "play" or air:
+		return
+	var s: Dictionary = Game.D.SKILLS[i]
+	if busy():
+		buf = {"n": "skill", "i": i, "t": .25}
+		return
+	if cd[i] > 0:
+		return
+	if mana < s.mana:
+		Game.ui.say("Not enough mana.", 1.5)
+		return
+	mana -= s.mana
+	cd[i] = s.cd * (1 - .03 * mini(5, Game.S.role))
+	go(s.id)
+	match s.id:
+		"ward":
+			ward_t = 4.
+			Game.fx.play("ward")
+		"step":
+			inv = .3
+			guard = .6
+			Game.fx.play("ember")
+		"oath":
+			inv = 1.1
+			buff = 6.
+			Game.ui.say("“" + Game.D.KAEL.line + "”", 2.4)
+			Game.fx.play("ward")
+func potion():
+	if dead > 0 or Game.I.state != "play" or pot > 0:
+		return
+	if Game.S.pots.health_small < 1:
+		Game.ui.say("No health potions left. Rowan and Mara sell them.", 2.2)
+		return
+	if hp >= Game.stat().hp:
+		Game.ui.say("Your health is already full.", 1.4)
+		return
+	Game.S.pots.health_small -= 1
+	pot = 25.
+	regen.append({"t": 3., "hp": Game.stat().hp * .25 / 3})
+	Game.fx.play("pick")
+	Game.fx.burst(position + Vector3.UP * .8, 16, "#ff7a6a", 1.2, 1.5, .09, .9, -1)
+func toggle_lock():
+	if lock:
+		lock = null
+		return
+	var bs := 1e9
+	for f in Game.I.targets():
+		var v: Vector3 = f.global_position - position
+		var d := v.length()
+		var s := d + absf(angle_difference(Game.I.cam_yaw, atan2(v.x, v.z))) * 8
+		if d < 28 and s < bs:
+			bs = s
+			lock = f
+func strike(f, co: float, st: int):
+	var mul := 1.
+	var seal: bool = f.is_in_group("seal")
+	var boss: bool = f.is_in_group("boss")
+	var sneak: bool = not seal and not boss and not f.awake
+	var crit: bool = f.exposed > 0 or sneak
+	if crit:
+		mul *= 1.6
+	if sneak:
+		mul *= 1.4
+		Game.ui.say("Hit from hiding", 1.2)
+	if boss and f.sealed():
+		mul *= .2
+	if res > 0 and co >= 1.3:
+		mul *= 1 + .2 * res
+		res = 0
+	if empower:
+		mul *= 1.08 if Game.S.weapon > 0 else 1.
+		empower = false
+	var n := 1 if seal else Game.damage(Game.stat().atk * randf_range(.94, 1.06), co, f.def, mul)
+	f.hp -= n
+	if not seal:
+		Game.ui.num(f.global_position + Vector3.UP * minf(f.h, 3), str(n), "#ffcf5a" if crit else "#8a94a5" if mul < .5 else "#ffffff")
+	Game.I.stop = maxf(Game.I.stop, .085 if co >= 1 else .05)
+	Game.I.shake(.10 + co * .08)
+	Game.fx.play("crit" if crit else "hit")
+	var v: Vector3 = (f.global_position - position) * .7
+	Game.fx.burst(position + Vector3(v.x, minf(1.4, f.h * .5) + v.y, v.z), 14, "#ffd27a" if crit else "#ff7a3a", 5, 1, .09, .5)
+	Game.fx.flash(f.global_position + Vector3.UP * 1.3, 4)
+	f.on_hit(st)
+	if f.hp <= 0:
+		f.die()
+func hurt(n: float, from, big := false) -> bool:
+	if dead > 0 or inv > 0 or Game.I.state != "play":
+		return false
+	n *= Game.D.DIFF[Game.S.diff][0]
+	if ward_t > 0 and from != null and absf(angle_difference(yaw, atan2(from.x - position.x, from.z - position.z))) < 1.35:
+		res = mini(3, res + 1)
+		empower = true
+		Game.fx.play("block")
+		Game.fx.burst(position + Vector3.UP * 1.2, 18, "#ffb05a", 4, .8, .09)
+		Game.ui.num(position + Vector3.UP * 2.2, "Blocked", "#ffc47a")
+		Game.I.shake(.12)
+		return true
+	var m := 1.
+	if buff > 0:
+		m *= .5
+	if guard > 0:
+		m *= .5
+	var d := maxi(1, roundi(n * 100 / (100 + Game.stat().def) * m))
+	hp -= d
+	inv = .45
+	Game.ui.num(position + Vector3.UP * 2.1, str(d), "#ff7a6a")
+	Game.ui.hurt = .9
+	Game.fx.play("hurt")
+	Game.I.shake(.5 if big else .28)
+	if Game.I.cfg.buzz:
+		Input.vibrate_handheld(40)
+	if (big or move.is_empty()) and buff <= 0:
+		stun = .55 if big else .28
+		move = {}
+		a.play("Hurt1" if randf() < .5 else "Hurt2", .06, .9 if big else 1.6, 0, true)
+		if from != null:
+			knock = Vector3(position.x - from.x, 0, position.z - from.z).normalized() * (7. if big else 3.)
+	if hp <= 0:
+		hp = 0
+		dead = .01
+		move = {}
+		lock = null
+		crouch = false
+		a.play("Die1", .1, 1, 0, true)
+		Game.fx.play("die")
+		Game.fx.sing("")
+		Game.ui.toast("You have fallen", "The oath holds. You wake at the last safe place.", 4)
+	return true
+func tick(dt: float):
+	var st := Game.stat()
+	for i in 4:
+		cd[i] = maxf(0, cd[i] - dt)
+	pot = maxf(0, pot - dt)
+	buff = maxf(0, buff - dt)
+	inv = maxf(0, inv - dt)
+	quiet = maxf(0, quiet - dt)
+	combo_t = maxf(0, combo_t - dt)
+	guard = maxf(0, guard - dt)
+	ward_t = maxf(0, ward_t - dt)
+	if quiet <= 0:
+		stam = minf(100, stam + 20 * dt * (1 + .03 * Game.S.role))
+	mana = minf(st.mana, mana + 2.4 * dt)
+	for g in regen.duplicate():
+		g.t -= dt
+		hp = minf(st.hp, hp + g.get("hp", 0.) * dt)
+		mana = minf(st.mana, mana + g.get("mp", 0.) * dt)
+		if g.t <= 0:
+			regen.erase(g)
+	if dead > 0:
+		dead += dt
+		if dead > 3.6:
+			Game.I.respawn()
+		return
+	if held > 0:
+		held += dt
+		if held > .32:
+			held = 0
+			heavy()
+	if lock and (not is_instance_valid(lock) or lock.hp <= 0 or lock.global_position.distance_to(position) > 32):
+		lock = null
+	if not buf.is_empty():
+		buf.t -= dt
+		if buf.t <= 0:
+			buf = {}
+		elif not busy():
+			var b := buf
+			buf = {}
+			if b.n == "skill":
+				skill(b.i)
+			else:
+				call(b.n)
+	var v := Vector3.ZERO
+	var mag := minf(1, inp.length())
+	if mag < .1:
+		mag = 0
+	if stun > 0:
+		stun -= dt
+		v = knock * maxf(stun, 0) * 2
+		speed = 0
+	elif dodge > 0:
+		dodge -= dt
+		v = Vector3(sin(dy), 0, cos(dy)) * 9.6 * smoothstep(.05, .75, dodge / .62)
+		speed = 0
+	elif not move.is_empty():
+		var m: Dictionary = MOVES[move.n]
+		move.t += dt
+		var t: float = move.t
+		speed = 0
+		if t > maxf(0, m.hit[0] - .12) and t < m.hit[1] and m.step > 0:
+			v = Vector3(sin(yaw), 0, cos(yaw)) * m.step * (1. if move.n == "step" else lunge / .25)
+			if move.n == "step":
+				Game.fx.burst(position + Vector3.UP * .8, 3, "#ff7a3a", 1.5, .5, .1, .5, 0)
+		if t < m.hit[0] and lock:
+			yaw += angle_difference(yaw, atan2(lock.global_position.x - position.x, lock.global_position.z - position.z)) * minf(1, dt * 12)
+		streak.emitting = t > m.hit[0] - .10 and t < m.hit[1] + .04
+		if t >= m.hit[0] and t <= m.hit[1] + .02:
+			for f in Game.I.targets():
+				if f in move.hit:
+					continue
+				var q: Vector3 = f.global_position - position
+				var d: float = Vector2(q.x, q.z).length() - f.r
+				var an := absf(angle_difference(yaw, atan2(q.x, q.z)))
+				if Fx.inside(2, position.x, position.z, m.reach, yaw, m.line / m.reach, f.global_position, f.r + .5) if m.has("line") else (d < m.reach and (an < m.arc / 2 + .35 or d < .5)):
+					move.hit.append(f)
+					strike(f, m.co, m.get("st", 0))
+		if not move.done and t >= m.hit[0]:
+			move.done = true
+			var fw := Vector3(sin(yaw), 0, cos(yaw))
+			match move.n:
+				"heavy":
+					Game.fx.play("slam")
+					Game.I.shake(.25)
+					Game.fx.burst(position + fw * 2, 20, "#ff9a4a", 4, .8, .1)
+				"split":
+					Game.fx.play("slam")
+					Game.fx.play("ember")
+					Game.I.shake(.5)
+					for i in range(1, 8):
+						Game.fx.burst(position + fw * i * .85, 9, "#ff6a2a", 2.4, 2.2, .16, .8, 5)
+					Game.fx.warn(2, position.x, position.z, 6.4, yaw, .01, .12, Callable(), "#ff8a3a")
+					Game.fx.flash(position + fw * 3 + Vector3.UP, 12)
+				"oath":
+					Game.fx.play("slam")
+					Game.fx.play("ember")
+					Game.I.shake(.6)
+					Game.fx.burst(position + Vector3.UP * .4, 50, "#ff7a2a", 9, .2, .3, .9, 1)
+					Game.fx.warn(0, position.x, position.z, 7, 0, .01, 1, Callable(), "#ff8a3a")
+					Game.fx.flash(position + Vector3.UP * 1.5, 16)
+		if t >= m.len or (t > m.hit[1] + .10 and buf.get("n") == "attack" and move.n in ["a1", "a2", "a3"]):
+			move = {}
+			combo_t = .6
+			streak.emitting = false
+	else:
+		var run := 2.2 if crouch else 3.2 if ward_t > 0 else 5.6
+		var w := wish()
+		if mag > 0:
+			v = Vector3(sin(w), 0, cos(w)) * run * mag
+		var k := 1 - exp(-(11. if mag > 0 else 15.) * (.35 if air else 1.) * dt)
+		vel = vel.lerp(v, k)
+		v = vel
+		speed = v.length()
+		if speed < .06:
+			speed = 0
+		var dir := 0.
+		if lock:
+			yaw += angle_difference(yaw, atan2(lock.global_position.x - position.x, lock.global_position.z - position.z)) * minf(1, dt * 12)
+			dir = angle_difference(yaw, w) if mag > 0 else 0.
+		elif mag > 0:
+			yaw += angle_difference(yaw, w) * minf(1, dt * 11)
+		if not air and land <= 0:
+			gait(dir)
+	if air:
+		vy -= 19 * dt
+		jy += vy * dt
+		if move.is_empty() and vy < 1.5:
+			a.play("HeavyFalling", .2)
+		if jy <= 0:
+			jy = 0
+			air = false
+			land = .12 if speed > 2 else .22
+			Game.fx.play("step")
+			Game.fx.burst(position, 8, "#8a7a66", 1.8, .3, .15, .5, 1)
+			if move.is_empty() and land > .15:
+				a.play("LandHard", .05, 2.4, .10, true)
+	elif land > 0:
+		land -= dt
+	if dodge > 0 or not move.is_empty() or stun > 0:
+		vel = v * .5
+	var tr := angle_difference(last_yaw, yaw) / dt
+	last_yaw = yaw
+	lean = lerpf(lean, clampf(-tr * .03, -.14, .14) * smoothstep(2.5, 5., speed), minf(1, dt * 7))
+	velocity = v
+	var y0 := position.y
+	position.y = Game.H(position.x, position.z)
+	move_and_slide()
+	Game.I.bound(self)
+	var gy := Game.H(position.x, position.z)
+	position.y = lerpf(y0 - (a.position.y if false else 0.), gy, minf(1, dt * 16))
+	a.position.y = jy
+	a.rotation = Vector3(0, yaw, lean)
+	if speed > .5 and not air and move.is_empty():
+		stepd += speed * dt
+		if stepd > (1.0 if crouch else .8 + speed * .17):
+			stepd = 0
+			if not crouch:
+				Game.fx.play("step")
+	var wa: float = ward.get_meta("a", 0.)
+	wa = lerpf(wa, 1. if ward_t > 0 else 0., minf(1, dt * 10))
+	ward.set_meta("a", wa)
+	ward.set_instance_shader_parameter("a", wa)
+	ward.visible = wa > .02
+	if buff > 0 and randf() < .3:
+		Game.fx.burst(position + Vector3.UP * .4, 3, "#ff7a2a", .8, 2, .10, .8, -2)
+func gait(dir: float):
+	if crouch:
+		a.play("CrouchIdle" if speed < .25 else "CrouchWalk", .22, 1. if speed < .25 else speed / 1.45)
+		return
+	if speed < .25:
+		a.play("HeavyIdle", .22)
+	elif speed < 2.4:
+		a.play("HeavyWalking" if absf(dir) < .8 or absf(dir) > 2.3 else ("HeavyStrafeLWalk" if dir > 0 else "HeavyStrafeRWalk"), .22, speed / 1.45 * (-1. if absf(dir) > 2.3 else 1.))
+	elif absf(dir) > .8 and absf(dir) < 2.35:
+		a.play("HeavyStrafeL" if dir > 0 else "HeavyStrafeR", .18, speed / 5.0)
+	else:
+		a.play("HeavyRunning", .18, speed / 5.6 * (-1. if absf(dir) >= 2.35 else 1.))
