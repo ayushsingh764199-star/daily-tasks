@@ -9,7 +9,7 @@ func go():
 	g.state = "paused"; var pr := func(n): 
 		for i in 3: await process_frame
 		await RenderingServer.frame_post_draw; print(n, " ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000, "k tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " draws")
-	await pr.call("all"); g.life.visible = false; await pr.call("no people"); g.land.get_node("Grass").visible = false; await pr.call("no grass"); g.land.visible = false; await pr.call("no land"); g.sun.shadow_enabled = false; await pr.call("no sun shadow"); 
+	await pr.call("all"); g.life.visible = false; await pr.call("no people"); g.land.visible = false; await pr.call("no land"); g.sun.shadow_enabled = false; await pr.call("no sun shadow"); 
 	for l in [2., 4.]: root.mesh_lod_threshold = l; await pr.call("lod %s" % l)
 	var by := {}
 	for m in g.world.find_children("*", "GeometryInstance3D", true, false):

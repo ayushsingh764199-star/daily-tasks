@@ -97,9 +97,9 @@ func _ready():
 	a = Actor.new("morthael")
 	a.scale = Vector3.ONE * 1.45
 	add_child(a)
-	lv = maxi(int(Game.D.BOSS.level), int(Game.S.level)) # he is never weaker than you
-	hard = 1. + .03 * (lv - 15)
-	top = float(2500 + 230 * lv) * 1.28 * (1. + .35 * int(Game.S.get("exile", 0))) * Game.I.party.tough()
+	lv = int(Trials.again.get("lv", Game.D.BOSS.level)) # his strength is his own: every upgrade you earn counts
+	hard = (1. + .03 * (lv - 15)) * Trials.HARD.morthael
+	top = float(2500 + 230 * lv) * 1.28 * Trials.HARD.morthael * (1. + .35 * int(Game.S.get("exile", 0))) * Game.I.party.tough()
 	hp = top
 	core = MeshInstance3D.new()
 	var sm := SphereMesh.new()

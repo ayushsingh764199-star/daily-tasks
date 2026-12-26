@@ -343,7 +343,7 @@ func foes(L: Dictionary, kinds: Array, c: Vector3, lv: int, r: float, on_ := tru
 			z = c.z + cos(a) * r * .5
 		var big := i == kinds.size()
 		var k: String = kinds[i] if not big else "wolf" if boss[0].begins_with("wolf") else "revenant" if boss[0] == "revenant" else "raider"
-		var f := Foe.new().setup(k, x, z, Game.I.foe_level(lv + 2) if not big else maxi(lv, Game.S.level), on_)
+		var f := Foe.new().setup(k, x, z, Game.I.foe_level(lv + 2) if not big else Game.rival(lv), on_)
 		if big:
 			f.grow(boss)
 		Game.I.add_child(f)

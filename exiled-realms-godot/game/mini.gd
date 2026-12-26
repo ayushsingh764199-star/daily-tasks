@@ -27,8 +27,9 @@ func born(k: String, x: float, z: float, lv: int, yw := 0.) -> Mini:
 	yaw = yw
 	c = c.duplicate()
 	grit = Game.grit(lv)
-	c.dmg *= 1. + .2 * grit
-	hp = roundf((c.hp + c.per * lv) * (1.1 + .45 * grit) * (1. + .35 * int(Game.S.get("exile", 0))) * Game.I.party.tough())
+	c.dmg *= (1. + .2 * grit) * Trials.HARD.get(k, 1.)
+	c.pd *= Trials.HARD.get(k, 1.)
+	hp = roundf((c.hp + c.per * lv) * (1.1 + .45 * grit) * Trials.HARD.get(k, 1.) * (1. + .35 * int(Game.S.get("exile", 0))) * Game.I.party.tough())
 	top = hp
 	def = 18 + 2 * lv
 	h = c.h
@@ -143,6 +144,8 @@ func in_wind():
 		t *= .82
 	yaw = dir()
 	act(mv.ready[0], .15, mv.ready[2] / maxf(.6, t), mv.ready[1], true)
+	tempo = a.ap.speed_scale if a.ap else 1.
+	full = t
 	var p := position
 	var hurt := func(m := 1.):
 		return (c.dmg + c.pd * level) * mv.get("m", 1.) * m
@@ -205,6 +208,7 @@ func in_wind():
 					Game.I.blow(2, p.x, p.z, 15., q, .06, dm, p, true), "#7dff9a")
 func do_wind(dt: float):
 	t -= dt
+	heft_up(1. - t / full)
 	if mv.k in ["bolt", "toll"]:
 		yaw += angle_difference(yaw, dir()) * minf(1, dt * 5)
 	walk(yaw, 0, dt)
@@ -237,6 +241,7 @@ func in_strike():
 	t = mv.rec * (1. if chain <= 0 else .62)
 	exposed = mv.rec if chain <= 0 else 0. # only the last blow leaves an opening
 	act(mv.hit[0], .06, mv.hit[2], mv.hit[1], true)
+	tempo = a.ap.speed_scale if a.ap else 1.
 	var dm: float = (c.dmg + c.pd * level) * mv.get("m", 1.)
 	var p := position
 	match mv.k:
@@ -267,6 +272,8 @@ func land_():
 	Game.I.blow(0, position.x, position.z, mv.r, 0, 1, (c.dmg + c.pd * level) * mv.get("m", 1.), position, true)
 func do_strike(dt: float):
 	t -= dt
+	if mv.k != "none":
+		heft_down(mv.rec * (1. if exposed > 0 else .62) - t)
 	if mv.k == "leap" and not fly.is_empty():
 		fly.t += dt
 		var u := minf(1., fly.t / .42)

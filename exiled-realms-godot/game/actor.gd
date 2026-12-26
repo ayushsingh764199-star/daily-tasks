@@ -36,6 +36,9 @@ func _init(k: String, tint := Color.WHITE, cloak := true):
 			mat = q
 		mesh.set_surface_override_material(i, q)
 		mats.append(q)
+	outline()
+	if kind in ["garrick", "orsa", "aldric", "morthael"]:
+		aura()
 	for i in sk.get_bone_count():
 		bones[sk.get_bone_name(i)] = i
 	if k not in PEOPLE:
@@ -123,6 +126,28 @@ func play(n: String, blend := .18, speed := 1.0, from := 0.0, again := false):
 		ap.seek(from)
 func shadow(on: bool):
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+## A thin light round the outline: warm for friends, cold or red for enemies, strongest for a villain.
+const EDGE := {"bram": "#ffc98a:.50", "mara": "#ffc98a:.50", "silas": "#ffc98a:.50", "iona": "#ffc98a:.50", "rowan": "#ffc98a:.50", "traveler": "#ffc98a:.50",
+	"garrick": "#ff6a3a:1.0", "orsa": "#8ab8ff:1.0", "aldric": "#8aff9a:.7", "morthael": "#9affc0:.90",
+	"raider": "#ff5a3a:.42", "raider2": "#ff5a3a:.42", "raider3": "#ff5a3a:.42", "z1": "#b8e07a:.45", "z2": "#b8e07a:.45", "z3": "#b8e07a:.45", "z4": "#c08aff:.8", "wisp": "#8ad8ff:.5", "revenant": "#8ad8ff:.6", "wolf": "#ff8a6a:.30", "wolf2": "#ff8a6a:.30"}
+func outline(v := ""):
+	if v == "":
+		v = EDGE.get(kind, "#ffdcb0:.42" if kind[0] == "f" and kind.length() == 3 else "")
+	if v != "":
+		var c := Color(v.get_slice(":", 0)).srgb_to_linear()
+		for q in mats:
+			q.set_shader_parameter("edge", Vector4(c.r, c.g, c.b, float(v.get_slice(":", 1))))
+## A villain brings his own light, so that he can be seen across a dark field.
+func aura():
+	var l := OmniLight3D.new()
+	l.light_color = Color(EDGE[kind].get_slice(":", 0))
+	l.light_energy = 1.3
+	l.omni_range = 6.
+	l.omni_attenuation = 1.4
+	l.light_specular = .3
+	l.position = Vector3(0, 1.1, .9)
+	l.shadow_enabled = false
+	add_child(l)
 func flash(v: float):
 	for q in mats:
 		q.set_shader_parameter("flash", v * (.3 if Game.I.cfg.calm else 1.))

@@ -6,6 +6,7 @@ uniform sampler2DArray cloth : repeat_enable, filter_linear_mipmap;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec3 rim_color : source_color = vec3(1.0, .9, .78);
 uniform float rim_power = .9;
+uniform vec4 edge = vec4(0.0); // light round the outline, so that people and enemies stand out: colour, strength
 uniform float flash = 0.0;
 uniform float glow = 3.0;
 global uniform float fill;
@@ -33,4 +34,5 @@ void fragment() {
 	float fr = clamp(dot(NORMAL, normalize(VIEW)), 0.0, 1.0); EMISSION += (c + .004) * fill * COLOR.a * (.35 + .65 * fr); float f = pow(1.0 - fr, 3.0);
 	vec3 up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	EMISSION += rim_color * f * rim_power * COLOR.a * clamp(up.y * .5 + .55, 0.0, 1.0) * mix(.05, .10, pr.y);
+	EMISSION += (edge.rgb * (pow(1.0 - fr, 2.4) * .55 * clamp(up.y * .4 + .7, .3, 1.0)) + c * .30) * edge.a * (.35 + .65 * COLOR.a);
 }

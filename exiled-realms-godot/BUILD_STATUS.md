@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.6.0, 26 December 2026. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.8.0, 27 December 2026. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -15,11 +15,12 @@ Version 0.6.0, 26 December 2026. Follows `07_Technical/04_Implementation_Roadmap
 
 ## Tested
 
-- `tools/tests.gd`: 890 checks: objectives, houses, voices, conversations, item drops, hides, leather work, legendary animals, zombies, map marks, guide pages, special attack levels, numbers, story order, rewards, saves, real finger touches on every button, the town, night raids, gear, the horse, films, the edges of the land, waystones, chests, charms, deeds, all 100 floors of the Veil and the second exile.
+- `tools/tests.gd`: 940 checks: losing and getting stronger, horde hunts, rematches, the strength maths, objectives, houses, voices, conversations, item drops, hides, leather work, legendary animals, zombies, map marks, guide pages, special attack levels, numbers, story order, rewards, saves, real finger touches on every button, the town, night raids, gear, the horse, films, the edges of the land, waystones, chests, charms, deeds, all 100 floors of the Veil and the second exile.
 - `tools/qtest.gd`: a script checks every quest place and plays all 40 side quests and 120 bounties from start to reward. It skips the walking and the fights.
 - `tools/bot.gd`: a script plays the whole story from the first talk to Morthael's defeat. It is not a person, so it says nothing about fun or difficulty.
 - `tools/duo.gd`: two copies of the game play the story together over the network: joining, shared enemies, falling and helping up, Aldric and Morthael. 47 checks.
-- `tools/bot.gd ... duel=<villain>`: repeated fights. The script won 4 of 8 against Garrick, 5 of 8 against Orsa, 4 of 8 against Aldric and 1 of 8 against Morthael.
+- `tools/bot.gd ... duel=<villain>`: repeated fights. With the level and gear the game asks for, the script won 6 of 8 against Garrick, 3 of 8 against Orsa, 8 of 8 against Aldric and 5 of 8 against Morthael. About three levels stronger it won 8 of 8 against each. Weaker, it won 0 of 8 against Garrick and Aldric and 2 of 8 against Orsa.
+- `tools/ram.gd` pushes the hero at every house: he got into 0 of 67. `tools/agile.gd` checks climbing, swimming, diving and doors.
 - A speech recogniser understood about nine of ten words of the villains' lines.
 - Pictures drawn with the same renderer the phone uses, on a computer.
 - Android 13 test phone on GitHub (a simulated phone, Intel build, OpenGL mode): see the last workflow run. It has no graphics chip, so its speed means nothing.
@@ -33,10 +34,10 @@ Version 0.6.0, 26 December 2026. Follows `07_Technical/04_Implementation_Roadmap
 
 ## Known limits
 
-- 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
+- 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
 - 0.5.0 has a new signing key, so 0.4 must be uninstalled first, which deletes its save. The key is now kept in the build cache. If GitHub clears that cache, this happens again.
 - **Length.** The goal for the finished game is 100 hours. This version has one guardian of nine and is much shorter. No real player has timed it.
-- About 250,000 to 500,000 triangles in the open land and 600,000 to 900,000 in the village are drawn per picture on Auto graphics, shadows included. The kit aims for 200,000 to 500,000. Low graphics draws less.
+- About 570,000 triangles in the measured village view (775,000 before 0.8.0) are drawn per picture on Auto graphics, shadows included. The kit aims for 200,000 to 500,000. Low graphics draws less.
 - Music has one piece per situation. The kit's 19 themes are briefs, and Morthael's is the only guardian theme made so far.
 - What villagers say about the villains, and small greetings, are text with moving lips, without a recorded voice.
 - The kit's 240 armour pieces and inventory screen are not in yet. Kael has three sets.

@@ -335,10 +335,10 @@ func tick(dt: float):
 func night(here: Vector2):
 	var G := Game.I
 	var S := Game.S
-	var dark: bool = Game.life.n > .55 and S.step >= G.at("prologue_5")
+	var dark: bool = Game.life.n > .55 and S.step > G.at("prologue_3b") and S.weapon >= 0
 	if not herd_z.is_empty():
 		var l: Array = herd_z.f.filter(func(f): return is_instance_valid(f) and f.hp > 0)
-		if not dark: # the sun takes them
+		if not dark and not herd_z.get("hunt"): # the sun takes them
 			for f in l:
 				Game.fx.burst(f.position + Vector3.UP, 24, "#b8b0a0", 2.4, 1.2, .16, 1., -.6)
 				f.gone()
@@ -348,7 +348,7 @@ func night(here: Vector2):
 			return
 		if l.is_empty():
 			herd_z = {}
-			next_z = randf_range(40, 75)
+			next_z = randf_range(20, 40)
 			return
 		if here.distance_to(herd_z.p) > 110:
 			for f in l:
@@ -371,6 +371,8 @@ func night(here: Vector2):
 				next_z = 4.
 			else:
 				raise_herd(p)
+				var way: String = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"][wrapi(roundi((p - here).angle() / (PI / 4)), 0, 8)]
+				Game.ui.toast("A horde of the dead", "They are close, to the %s." % way, 3.5)
 	if dark and int(S.day) != wright.day:
 		wright = {"day": int(S.day), "go": randf() < .22 and S.level >= 6, "t": randf_range(15, 50)}
 	if dark and wright.go and G.legend == null and herd_z.is_empty():
@@ -394,14 +396,18 @@ func edge(here: Vector2, a: float, b: float) -> Vector2:
 			continue
 		return p
 	return Vector2.INF
-func raise_herd(p: Vector2):
+func raise_herd(p: Vector2, n := 0, hunt := false):
 	var S := Game.S
-	var n := clampi(4 + int(S.level) / 4, 4, 8)
-	herd_z = {"p": p, "f": []}
+	if n == 0:
+		n = clampi(4 + int(S.level) / 4, 4, 8)
+	herd_z = {"p": p, "f": [], "hunt": hunt}
 	for i in n:
 		var k := "z3" if i == 0 and S.level >= 7 else "z2" if i % 3 == 1 and S.level >= 5 else "z1"
 		var o := Vector2.from_angle(i * 2.4) * (1.2 + i * .62)
-		var f := Game.I.spawn(k, p.x + o.x, p.y + o.y, Game.I.foe_level(6 if p.y > -70 else 12))
+		var f := Game.I.spawn(k, p.x + o.x, p.y + o.y, Game.I.foe_level((6 if p.y > -70 else 12) if not hunt else 60))
+		if hunt:
+			f.awake = true
+			Game.fx.burst(f.position, 12, "#6a5a48", 2.4, 1.4, .18, .8, 5)
 		Game.I.push_out(f, .5)
 		f.home = Vector3(o.x, 0, o.y) # its own place inside the herd
 		f.pack = herd_z

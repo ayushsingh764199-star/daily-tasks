@@ -67,6 +67,7 @@ var way := PI # the way he is going
 var chain := 0 # hits in a row without being hit
 var chain_t := 0.
 var lean := 0.
+var push_ := 0.
 var ward: MeshInstance3D
 var streak: MeshStreak
 var r := .42
@@ -74,6 +75,16 @@ var last_yaw := PI
 var mounted: Mount
 var grip: Marker3D
 var wearing := ""
+var floor_ := 0. # how high the thing is that he stands on
+var climb := {} # {"m": "up" / "over", ...} while he is on a wall
+var swim := false
+var under := 0. # how far below the surface he is, in metres
+var dive := 0. # how deep he wants to be
+var breath := 1.
+var flat := 0. # 0 upright in the water, 1 lying along it
+var tilt := 0.
+var wall_t := 0. # how long he has been leaning on a wall
+var back_: Node3D # the blade, when it is on his back
 var inp := Vector2.ZERO # thumb stick: x right, y forward
 func _ready():
 	a = Actor.new("kael0")
@@ -224,7 +235,7 @@ func attack():
 	if mounted:
 		unride()
 		return
-	if dead > 0 or Game.I.state != "play":
+	if dead > 0 or Game.I.state != "play" or swim or climb.size():
 		return
 	if air and move.is_empty() and stun <= 0:
 		go("air")
@@ -239,7 +250,7 @@ func heavy():
 	if mounted:
 		unride()
 		return
-	if Game.I.state != "play" or (busy() and not (move.get("n") == "a1" and move.t < .2)) or air:
+	if Game.I.state != "play" or swim or climb.size() or (busy() and not (move.get("n") == "a1" and move.t < .2)) or air:
 		return
 	if stam < 25:
 		return
@@ -250,7 +261,10 @@ func roll():
 	if mounted:
 		unride()
 		return
-	if dead > 0 or Game.I.state != "play" or dodge > 0 or stun > 0 or air:
+	if climb.get("m") == "up": # let go
+		drop_off()
+		return
+	if dead > 0 or Game.I.state != "play" or dodge > 0 or stun > 0 or air or swim or climb.size():
 		return
 	if not move.is_empty() and move.t < moves(move.n).hit[1] and move.n != "ward":
 		buf = {"n": "roll", "t": .3}
@@ -275,7 +289,21 @@ func jump():
 	if mounted:
 		unride()
 		return
-	if dead > 0 or Game.I.state != "play" or air or stun > 0:
+	if dead > 0 or Game.I.state != "play" or stun > 0:
+		return
+	if swim: # up
+		dive = 0. if dive < 2.2 else dive - 1.8
+		if under < .3:
+			reach(true) # out of the water, on to a jetty or a bank
+		return
+	if climb.get("m") == "up": # push off
+		var w := yaw + PI
+		drop_off()
+		vy = 5.
+		vel = Vector3(sin(w), 0, cos(w)) * 4.
+		yaw = w
+		return
+	if air or climb.size():
 		return
 	if dodge > 0 or (not move.is_empty() and move.t < moves(move.n).hit[1]):
 		buf = {"n": "jump", "t": .3}
@@ -288,7 +316,7 @@ func jump():
 	crouch = false
 	air = true
 	vy = 6.9
-	jy = 0.
+	jy = floor_
 	a.play("Jump", .06, 1.0, 0, true)
 	Game.fx.play("dodge")
 	Game.fx.burst(position, 6, "#8a7a66", 1.6, .3, .14, .5, 1)
@@ -296,7 +324,10 @@ func toggle_crouch():
 	if mounted:
 		unride()
 		return
-	if dead > 0 or Game.I.state != "play" or air or busy():
+	if swim: # down
+		dive = minf(dive + 1.8, 9.)
+		return
+	if dead > 0 or Game.I.state != "play" or air or busy() or climb.size():
 		return
 	crouch = not crouch
 	if crouch and not Game.I.cfg.get("tip"):
@@ -307,7 +338,7 @@ func skill(i: int):
 	if mounted:
 		unride()
 		return
-	if dead > 0 or Game.I.state != "play" or air:
+	if dead > 0 or Game.I.state != "play" or air or swim or climb.size():
 		return
 	var s: Dictionary = Game.D.SKILLS[i]
 	if not Game.opened(i):
@@ -439,7 +470,7 @@ func hurt(n: float, from, big := false) -> bool:
 		m *= .5
 	if guard > 0:
 		m *= .5
-	var d := maxi(1, roundi(n * 100 / (100 + Game.stat().def) * m))
+	var d := maxi(1, roundi(n * 100 / (100 + Game.GUARD * Game.stat().def) * m))
 	hp -= d
 	chain = 0
 	inv = .45
@@ -453,6 +484,8 @@ func hurt(n: float, from, big := false) -> bool:
 	if (big or move.is_empty()) and buff <= 0:
 		stun = .55 if big else .28
 		move = {}
+		if climb.get("m") == "up":
+			drop_off()
 		if from != null and a.flow:
 			a.flow.blow(a.global_basis.inverse() * Vector3(position.x - from.x, 0, position.z - from.z).normalized() * (12. if big else 7.))
 		a.play("Hurt1" if randf() < .5 else "Hurt2", .06, .9 if big else 1.6, 0, true)
@@ -521,6 +554,12 @@ func tick(dt: float):
 	var mag := minf(1, inp.length())
 	if mag < .1:
 		mag = 0
+	if climb.size():
+		on_wall(dt)
+		return
+	if swim:
+		in_water(dt)
+		return
 	if stun > 0:
 		stun -= dt
 		v = knock * maxf(stun, 0) * 2
@@ -534,6 +573,9 @@ func tick(dt: float):
 		move.t += dt
 		var t: float = move.t
 		speed = 0
+		if Game.I.stop <= 0: # the arm gathers, falls fast, and settles slowly; the blow still lands at the same moment
+			var u0: float = t / maxf(.05, m.hit[0])
+			a.ap.speed_scale = m.sp * (.72 if u0 < .5 else 1.28 if u0 < 1. else 1.08 if t < m.hit[1] else .84)
 		if t > maxf(0, m.hit[0] - .12) and t < m.hit[1] and m.step > 0:
 			var u: float = (t - maxf(0, m.hit[0] - .12)) / (m.hit[1] - maxf(0, m.hit[0] - .12))
 			v = Vector3(sin(yaw), 0, cos(yaw)) * m.step * (1. if move.n == "step" else lunge / .25 * sin(PI * u) * 1.5) # ease in and out of the step
@@ -612,7 +654,8 @@ func tick(dt: float):
 			pace = move_toward(pace, want, acc * dt * (1. if absf(want - pace) > .5 else .6))
 			v = Vector3(sin(way), 0, cos(way)) * pace
 			if a.flow:
-				a.flow.pitch = lerpf(a.flow.pitch, clampf((pace - vel.length()) / dt * .010, -.16, .16) + .05 * smoothstep(3., 6., pace), minf(1, dt * 7))
+				push_ = lerpf(push_, clampf((pace - vel.length()) / dt * .006, -.10, .10), minf(1, dt * 5))
+				a.flow.pitch = lerpf(a.flow.pitch, push_ + .07 * smoothstep(3., 6., pace), minf(1, dt * 5))
 			vel = v
 			speed = pace
 			if lock:
@@ -629,14 +672,20 @@ func tick(dt: float):
 		jy += vy * dt
 		if move.is_empty() and vy < 1.5:
 			a.play(anim("HeavyFalling"), .2)
-		if jy <= 0:
-			jy = 0
+		if vy < 3.2 and mag > .4 and move.is_empty() and reach():
+			return
+		floor_ = Walls.floor_(position, jy)
+		if jy <= floor_ and vy <= 0:
+			var hard := vy < -11.
+			jy = floor_
 			air = false
-			land = .12 if speed > 2 else .22
-			Game.fx.play("step")
-			Game.fx.burst(position, 8, "#8a7a66", 1.8, .3, .15, .5, 1)
+			land = .12 if speed > 2 and not hard else .34 if hard else .22
+			Game.fx.play("heavy" if hard else "step")
+			Game.fx.burst(position + Vector3.UP * jy, 16 if hard else 8, "#8a7a66", 2.4 if hard else 1.8, .3, .15, .5, 1)
+			if hard:
+				Game.I.shake(.25)
 			if move.is_empty() and land > .15:
-				a.play("LandHard", .05, 2.4, .10, true)
+				a.play("LandHard", .05, 2.0 if hard else 2.4, .10, true)
 	elif land > 0:
 		land -= dt
 	if dodge > 0 or not move.is_empty() or stun > 0:
@@ -653,15 +702,26 @@ func tick(dt: float):
 			a.flow.twist = lerpf(a.flow.twist, 0, minf(1, dt * 9))
 	var tr := angle_difference(last_yaw, yaw) / dt
 	last_yaw = yaw
-	lean = lerpf(lean, clampf(-tr * .03, -.14, .14) * smoothstep(2.5, 5., speed), minf(1, dt * 7))
-	velocity = v
-	var y0 := position.y
-	position.y = Game.H(position.x, position.z)
-	move_and_slide()
-	Game.I.bound(self)
-	var gy := Game.H(position.x, position.z)
-	position.y = lerpf(y0 - (a.position.y if false else 0.), gy, minf(1, dt * 16))
-	a.position.y = jy + (.66 + mounted.a.position.y if mounted else 0.)
+	lean = lerpf(lean, clampf(-tr * .012, -.05, .05) * smoothstep(2.5, 5., speed), minf(1, dt * 7))
+	travel(v, dt)
+	if not air and not mounted:
+		floor_ = Walls.floor_(position, jy)
+		if floor_ < jy - .4 and dodge <= 0: # he walked off the edge
+			air = true
+			vy = 0.
+		else:
+			jy = lerpf(jy, floor_, minf(1, dt * 18))
+		if mag > .7 and Walls.hit.dot(Vector3(sin(wish()), 0, cos(wish()))) < -.75 and move.is_empty() and dodge <= 0 and stun <= 0: # leaning on something low: over it he goes
+			wall_t += dt
+			if wall_t > .22:
+				wall_t = 0
+				if low():
+					return
+		else:
+			wall_t = 0
+	if not mounted and not air and Game.wet(position.x, position.z) > 1.2 and jy < .3:
+		splash()
+	a.position = Vector3(0, jy + (.66 + mounted.a.position.y if mounted else 0.), 0)
 	a.rotation = Vector3(0, yaw, lean)
 	if speed > .5 and not air and move.is_empty() and not mounted:
 		stepd += speed * dt
@@ -701,3 +761,258 @@ func face(to: float, w: float, dt: float):
 	turn += (d * w * w - turn * 2. * w) * dt
 	turn = clampf(turn, -15., 15.)
 	yaw += turn * dt
+## Walk, in short steps, so that no speed can carry him through a wall.
+func travel(v: Vector3, dt: float):
+	var y0 := position.y
+	var n := clampi(ceili(v.length() * dt / .15), 1, 12)
+	var any := Vector3.ZERO
+	var fe := jy + (.75 if swim and under < .3 else 0.) # a swimmer slides over low things
+	for i in n:
+		var o := position
+		position += v * dt / n
+		position = Walls.push(position, .40 if not mounted else .6, fe)
+		if Walls.hit != Vector3.ZERO:
+			any = Walls.hit
+		if fe > .3 and Walls.top(position.x, position.z) > fe + Walls.STEP and Walls.top(o.x, o.z) <= fe + Walls.STEP: # up on a roof: chimneys, walls and higher roofs
+			any = (o - position).normalized()
+			position = Vector3(o.x, position.y, o.z)
+	Game.I.bound(self)
+	Walls.hit = any
+	position.y = lerpf(y0, Game.H(position.x, position.z), minf(1, dt * 16))
+## Back on his feet, wherever he was.
+func settle():
+	climb = {}
+	swim = false
+	under = 0
+	dive = 0
+	breath = 1
+	flat = 0
+	tilt = 0
+	floor_ = 0
+	sheathe(false)
+	a.rotation = Vector3(0, yaw, 0)
+## The blade goes on his back when he needs both hands.
+func sheathe(on: bool):
+	if a.armed == null:
+		return
+	if on and back_ == null:
+		var k: Node3D = a.armed.get_child(0).duplicate()
+		k.position = Vector3(-.16, .30, -.17)
+		k.rotation = Vector3(PI / 2 + .1, 0, .42)
+		back_ = a.hold("chest", k)
+	elif not on and back_:
+		if is_instance_valid(back_):
+			back_.queue_free()
+		back_ = null
+	a.armed.visible = back_ == null
+func big_fight() -> bool:
+	return Game.I.boss != null or Game.I.mini != null or Game.I.deep != null
+## Something low is in the way: step up on it.
+func low() -> bool:
+	var L := Walls.ledge(position, Vector3(sin(wish()), 0, cos(wish())), jy, .9)
+	if L.is_empty() or L.gain > 1.25:
+		return false
+	yaw = wish()
+	over(L)
+	return true
+## In the air or in the water: is there an edge or a wall to catch?
+func reach(water := false) -> bool:
+	if Game.I.home:
+		return false
+	var w := wish() if inp.length() > .3 else yaw
+	var dir := Vector3(sin(w), 0, cos(w))
+	var L := Walls.ledge(position, dir, jy, .95)
+	if L.is_empty():
+		return false
+	if L.gain < 2.45:
+		if L.gain < .5:
+			return false
+		yaw = w
+		over(L)
+		return true
+	if big_fight() or water or stam < 8:
+		return false
+	yaw = w
+	grab()
+	return true
+func grab():
+	climb = {"m": "up", "t": 0., "slip": 0.}
+	air = false
+	vy = 0
+	vel = Vector3.ZERO
+	speed = 0
+	crouch = false
+	sheathe(true)
+	a.play("c_climb", .10, 0.)
+	Game.fx.play("dodge")
+	Game.fx.burst(position + Vector3.UP * (jy + 1.9) + Vector3(sin(yaw), 0, cos(yaw)) * .4, 6, "#a89a80", 1., .2, .1, .4, 2)
+func drop_off():
+	climb = {}
+	sheathe(false)
+	air = true
+	vy = 0
+	vel = Vector3.ZERO
+	a.play(anim("HeavyFalling"), .15)
+## Hands on the edge, pull, knee up, stand.
+func over(L: Dictionary):
+	var quick: bool = L.gain < 1.3
+	var T := .56 if quick else .98
+	climb = {"m": "over", "t": 0., "T": T, "j0": jy if quick else maxf(jy, L.top - 2.2), "j": jy, "j1": L.top, "p0": position, "p1": position + Vector3(sin(yaw), 0, cos(yaw)) * (L.d + .42), "q": quick}
+	air = false
+	vy = 0
+	vel = Vector3.ZERO
+	speed = 0
+	move = {}
+	dodge = 0
+	swim = false
+	under = 0
+	crouch = false
+	sheathe(true)
+	a.play("c_vault" if quick else "c_mantle", .10, (.62 if quick else 1.2) / T, 0., true)
+	Game.fx.play("dodge")
+func on_wall(dt: float):
+	climb.t += dt
+	lean = lerpf(lean, 0, minf(1, dt * 9))
+	a.flow.pitch = lerpf(a.flow.pitch, 0, minf(1, dt * 9))
+	a.flow.twist = lerpf(a.flow.twist, 0, minf(1, dt * 9))
+	a.flow.look = a.flow.look.lerp(Vector2.ZERO, minf(1, dt * 6))
+	if climb.m == "over":
+		var u: float = clampf(climb.t / climb.T, 0, 1)
+		var from: float = lerpf(climb.j, climb.j0, smoothstep(0., .14, u))
+		jy = lerpf(from, climb.j1, smoothstep(.10 if climb.q else .14, .60 if climb.q else .72, u))
+		var p: Vector3 = climb.p0.lerp(climb.p1, smoothstep(.25 if climb.q else .50, .92, u))
+		position = Vector3(p.x, lerpf(position.y, Game.H(p.x, p.z), minf(1, dt * 16)), p.z)
+		if u >= 1:
+			climb = {}
+			floor_ = Walls.floor_(position, jy + .3)
+			jy = maxf(jy - .02, floor_)
+			set_meta("ok", position)
+			sheathe(false)
+			land = .06
+	else:
+		var L := Walls.ledge(position, Vector3(sin(yaw), 0, cos(yaw)), jy, 1.0)
+		var base := Walls.floor_(position, jy)
+		if L.is_empty() or stam <= 0 or big_fight():
+			drop_off()
+			return
+		if L.gain < 1.95 and inp.y > -.2 and inp.length() > .3 or L.gain < 1.5:
+			over(L)
+			return
+		var up := clampf(inp.y, -1., 1.) if absf(inp.y) > .25 else 0.
+		var side := clampf(inp.x, -1., 1.) if absf(inp.x) > .35 else 0.
+		jy += up * (1.75 if up > 0 else 2.4) * dt
+		stam -= (5. if up > 0 or side != 0 else 1.5) * dt
+		quiet = .6
+		if up < 0 and jy <= base + .05:
+			jy = base
+			climb = {}
+			sheathe(false)
+			return
+		if side != 0:
+			var o := position
+			position += Vector3(-cos(yaw), 0, sin(yaw)) * side * 1.2 * dt
+			var M := Walls.ledge(position, Vector3(sin(yaw), 0, cos(yaw)), jy, 1.0)
+			if M.is_empty():
+				position = o
+		# keep close to the wall, and turn with it
+		var q := Walls.push(position + Vector3(sin(yaw), 0, cos(yaw)) * .3, .34, 0.)
+		if Walls.hit != Vector3.ZERO:
+			var p := Vector3(q.x, position.y, q.z)
+			if p.distance_to(position) < .4:
+				position = position.lerp(p, minf(1, dt * 10))
+			yaw += angle_difference(yaw, atan2(-Walls.hit.x, -Walls.hit.z)) * minf(1, dt * 8)
+		position.y = Game.H(position.x, position.z)
+		a.play("c_climb" if up != 0 or side != 0 else "c_hang", .2, (1.5 if up > 0 else -1.6 if up < 0 else 1.2) if up != 0 or side != 0 else 1.)
+		stepd += (absf(up) + absf(side)) * dt * 1.8
+		if stepd > 1.:
+			stepd = 0
+			Game.fx.play("step")
+	last_yaw = yaw
+	floor_ = Walls.floor_(position, jy)
+	a.position = Vector3(0, jy, 0)
+	a.rotation = Vector3(0, yaw, lean)
+# --- water ---
+const SURF := -.55
+func splash():
+	swim = true
+	air = false
+	vy = 0
+	move = {}
+	dodge = 0
+	crouch = false
+	lock = null
+	dive = 0
+	under = 0
+	sheathe(true)
+	Game.fx.play("splash")
+	Game.fx.burst(Vector3(position.x, SURF, position.z), 26, "#dfeef2", 3.2, 1.6, .10, .7, 9)
+	Game.ui.tip("swim")
+func in_water(dt: float):
+	var deep_ := SURF - Game.H(position.x, position.z) # how deep the water is here
+	var mag := minf(1, inp.length()) if inp.length() > .12 else 0.
+	if deep_ < 1.05: # he can stand again
+		settle()
+		jy = 0
+		a.play(anim("HeavyIdle"), .3)
+		Game.fx.play("splash")
+		return
+	var w := wish()
+	var down := under > .35
+	sprint = clampf(sprint + dt * (.7 if mag > .85 else -2.), 0., 1.6)
+	var want := (2.5 if down else 2.7 + .9 * clampf(sprint - .5, 0, 1)) * mag * Game.boon("run")
+	pace = move_toward(pace, want, dt * (3.4 if want > pace else 2.6)) # water is slow to let go
+	if mag > 0:
+		face(w, 6., dt)
+	else:
+		turn *= exp(-6 * dt)
+	vel = Vector3(sin(yaw), 0, cos(yaw)) * pace
+	speed = pace
+	# looking down while swimming under water goes down
+	if down and mag > 0:
+		dive = clampf(dive + sin(Game.I.cam_pitch - .12) * pace * dt * 1.4, 0., 9.)
+	dive = minf(dive, maxf(0., deep_ - 1.0))
+	if dive < .35 and dive > 0 and down:
+		dive = 0
+	var was := under
+	under = move_toward(under, dive, dt * 1.9)
+	var climb_ := (was - under) / dt
+	flat = lerpf(flat, 1. if pace > .5 or down else 0., minf(1, dt * 3.2))
+	tilt = lerpf(tilt, clampf(-climb_ * .32, -.6, .6) if down else 0., minf(1, dt * 4))
+	travel(vel, dt)
+	jy = maxf(-.45, deep_ - lerpf(1.40, .90, flat) - under + .035 * sin(Time.get_ticks_msec() * .0017) * (1. if not down else .3))
+	floor_ = 0
+	if pace > .5:
+		a.play("s_breast" if down else "s_crawl", .35, clampf(pace / (2.1 if down else 2.5), .6, 1.7))
+	else:
+		a.play("s_breast", .45, .62)
+	# he turns about his middle: upright when he rests, along the water when he swims
+	var R := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, lerpf(-1.38, 0., flat) + tilt)
+	var mid := Vector3.UP * .96
+	a.basis = R.scaled(Vector3.ONE * 1.075)
+	a.position = Vector3(0, jy, 0) + mid - R * mid
+	a.flow.pitch = lerpf(a.flow.pitch, 0, minf(1, dt * 6))
+	a.flow.twist = lerpf(a.flow.twist, 0, minf(1, dt * 6))
+	last_yaw = yaw
+	# breath
+	var gone := under > .8
+	breath = clampf(breath + (-dt / 32. if gone else dt / 2.5), 0., 1.)
+	if gone and breath <= 0:
+		hp -= Game.stat().hp * .09 * dt
+		Game.ui.hurt = maxf(Game.ui.hurt, .5)
+		if hp <= 0:
+			hp = 0
+			dead = .01
+			dive = 0
+			Game.fx.play("die")
+			Game.ui.toast("You have drowned", "The oath holds. You wake at the last safe place.", 4)
+	if (was > .3) != (under > .3):
+		Game.fx.play("splash")
+		Game.fx.burst(Vector3(position.x, SURF, position.z), 16, "#dfeef2", 2.4, 1.3, .09, .6, 9)
+	stepd += dt * (pace + .3)
+	if stepd > 2.2:
+		stepd = 0
+		if down:
+			Game.fx.burst(a.global_position + Vector3.UP * 1.1, 5, "#bfe4ee", .5, 1.4, .06, 1.1, -3)
+		elif pace > .5:
+			Game.fx.play("splash", 1.5)
+			Game.fx.burst(Vector3(position.x, SURF, position.z) + Vector3(sin(yaw), 0, cos(yaw)) * .8, 9, "#dfeef2", 1.4, .8, .07, .5, 8)

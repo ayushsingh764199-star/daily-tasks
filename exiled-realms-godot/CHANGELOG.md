@@ -1,5 +1,18 @@
 # Changes
 
+## 0.8.0
+- **Lose, get stronger, come back.** After a defeat a page shows what the fight asks for (level, blade, armour), and offers another try or ways to get stronger. The raid waits until you go to the gate.
+- **Horde hunt.** Three waves of the dead near the village, from the inn or the defeat page, as often as you like. Hordes also rise soon after dark, much earlier in the story, and a message says where.
+- **Challenge a villain again at the inn**, as he was or at your own level, for gold, ore and experience.
+- **New maths.** Villains keep their own strength. Every level, every tempering (4%) and every suit of armour can be felt, and each fight was tuned by letting a script fight it many times.
+- **Swimming and diving**, with breath shown on the green bar.
+- **Climbing.** Jump at anything; if it is high, Kael catches it, climbs and pulls himself up. Roofs can be walked on.
+- **Solid walls.** Nobody walks through a house or a fence any more. Walking into a door goes in by itself.
+- **Movement with weight.** The hero runs steadily, blows gather slowly and fall fast.
+- **People and villains stand out**: a thin light round everyone, names over people, and each villain has his own glow.
+- **Simpler screen.** One goal at a time, buttons appear when needed and show their names until you know them. The menu has five pages instead of eight; nothing was removed.
+- **Lighter to draw**, and the Auto setting reacts faster when the phone cannot keep up.
+
 ## 0.7.1
 - **Objectives.** The Journal lists every objective of the prologue and Chapter 1. Finished ones get a tick and the word Done, the current one is marked, and its parts are ticked one by one.
 - A banner with a tick appears when an objective is finished, and a page with all ticks when Chapter 1 ends. The gold panel shows how many are done.

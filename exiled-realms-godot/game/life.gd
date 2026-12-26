@@ -175,7 +175,7 @@ func tick(dt: float):
 	var q: Dictionary = G.q()
 	if S.step < G.at("prologue_4b"):
 		S.time = clampf(S.time + dt * DAY, 6.5, 16.5)
-	elif q.kind == "raid":
+	elif q.kind == "raid" and not S.hold:
 		S.time = 23.
 	elif G.state == "play" and G.fight.is_empty():
 		var o: float = S.time

@@ -95,6 +95,7 @@ func open(data: Dictionary):
 			add_child(mi)
 	water(tint)
 	walls(data)
+	Walls.open(data)
 	for l in 3:
 		tuft.append(load("res://world/tuft%d.res" % l))
 	plants = (load("res://world/plants.res") as Image).get_data()

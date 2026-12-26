@@ -18,6 +18,8 @@ var panel: Control
 var draw: Control
 var bars := {}
 var goal_c: Label
+var goal_was := ""
+var goal_t := 0.
 var goal_l: Label
 var dist_l: Label
 var lv: Label
@@ -88,7 +90,8 @@ var land_tex: Texture2D
 var mini: Control
 var fps_l: Label
 var calm := 1.
-const TABS := [["menu", "Hero", "hero"], ["bag", "Bag", "bag"], ["map", "Map", "map"], ["side", "Side quests", "ask"], ["journal", "Journal", "journal"], ["guide", "Guide", "guide"], ["tales", "Stories", "stories"], ["settings", "Settings", "settings"]]
+const TABS := [["menu", "Hero", "hero"], ["bag", "Bag", "bag"], ["map", "Map", "map"], ["journal", "Quests", "ask"], ["more", "More", "settings"]]
+const UNDER := {"side": "journal", "guide": "more", "tales": "more", "settings": "more"} # pages that live inside another one
 static var kit := {}
 static func tx(n: String) -> Texture2D:
 	if not kit.has(n): # kept, or a picture used only while drawing would vanish again
@@ -212,7 +215,7 @@ func _ready():
 	var gs := TextureRect.new()
 	gs.texture = gr
 	gs.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	gs.size = Vector2(760, 330)
+	gs.size = Vector2(700, 230)
 	gs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(gs)
 	var me := Control.new()
@@ -355,15 +358,15 @@ func fit():
 	mini.position = Vector2(v.x - 190 - safe.z, 16 + safe.y)
 	hud.get_node("Menu").position = Vector2(v.x - 296 - safe.z, 14 + safe.y)
 	purse.position = Vector2(v.x - 296 - safe.z - 330, 38 + safe.y)
-	say_l.size = Vector2(460, 0)
-	say_l.position = Vector2(v.x / 2 - 230, v.y - 270)
+	say_l.size = Vector2(540, 0)
+	say_l.position = Vector2(v.x / 2 - 270, v.y - 270)
 	toast_r.position = Vector2(v.x / 2 - 260, v.y * .17 + 68)
 	toast_t.position = Vector2(0, v.y * .17 - 6)
 	toast_t.size = Vector2(v.x, 70)
 	toast_s.position = Vector2(0, v.y * .17 + 88)
 	toast_s.size = Vector2(v.x, 50)
-	bossbox.size = Vector2(620, 90)
-	bossbox.position = Vector2(v.x / 2 - 310, 12 + safe.y)
+	bossbox.size = Vector2(520, 90)
+	bossbox.position = Vector2(v.x / 2 - 245, 12 + safe.y)
 	fps_l.position = Vector2(v.x / 2 - 60, 4)
 # --- where the buttons are ---
 func spot(k: String) -> Dictionary:
@@ -462,6 +465,13 @@ func paint():
 				var al := clampf(minf(h.t * 3, (2.6 - h.t) * 5), 0, 1)
 				draw.draw_style_box(bubble, Rect2(at - Vector2(w / 2 + 16, 32), Vector2(w + 32, 42))) if al > .5 else null
 				draw.draw_string(th.default_font, at - Vector2(w / 2, 4), h.w, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color(INK, al))
+	if Game.I.state == "play" and Game.I.cam and Game.I.boss == null and Game.I.mini == null:
+		for f in Game.I.folk.values(): # names over the people of the story
+			if not f.hide and f.visible:
+				over(f.position + Vector3.UP * 2.12, Game.D.TALK[f.id].name if Game.D.TALK.has(f.id) else "", Color("#ffd9a0"), 24, 26.)
+		for f in Game.I.life.folk: # and over villagers standing close
+			if f.soul.size() and f.a.visible and not f.inside:
+				over(f.global_position + Vector3.UP * 2.0 * f.a.scale.y, f.soul[1] if f.soul[1] in Game.S.known else "Villager", Color("#e8e2d4"), 20, 9.)
 	if Game.I.state == "play" and Game.I.cam:
 		for f in Game.I.foes():
 			if f.hp > 0 and f.hp < f.top:
@@ -497,6 +507,11 @@ func paint():
 					o *= clampf((calm - .42) / .58, 0, 1)
 			if o < .03:
 				continue
+			if ed.is_empty(): # only what is needed now
+				if k == "potion" and calm < .5 and Game.P.hp > Game.stat().hp * .97 or Game.P.swim and not k in ["jump", "crouch"] or Game.P.mounted and not k in ["attack", "jump", "horse"]:
+					continue
+				if k == "crouch" and not Game.P.crouch and not Game.P.swim:
+					o *= .6
 			var on: bool = (k == "crouch" and Game.P.crouch) or (k == "lock" and Game.P.lock != null) or (k == "horse" and Game.P.mounted != null)
 			var down := touch.values().has(k)
 			var r: float = b.r * (.94 if down else 1.)
@@ -522,6 +537,23 @@ func paint():
 				mid(str(Game.S.pots.health_small), b.p + Vector2(r, -r) * .72, 25, Color(INK, o))
 			if not ed.is_empty():
 				tag(k, b, PAD[k][1])
+			elif Game.P.swim or int(Game.S.count.get("b_" + k, 0)) < 4: # its name, until it has been used a few times
+				var nm: String = {"jump": "Up", "crouch": "Dive"}.get(k, PAD[k][1]) if Game.P.swim else PAD[k][1]
+				var nw := th.default_font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+				var at: Vector2 = b.p + Vector2(-nw / 2, b.r + 17)
+				draw.draw_string_outline(th.default_font, at, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 8, Color(0, 0, 0, .75))
+				draw.draw_string(th.default_font, at, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, INK)
+func over(at: Vector3, t: String, c: Color, s: int, most: float):
+	if t == "" or Game.I.cam.is_position_behind(at):
+		return
+	var d := at.distance_to(Game.I.cam.global_position)
+	if d > most or hails.any(func(h): return is_instance_valid(h.f) and h.f.global_position.distance_to(at) < 2.5):
+		return
+	var al := clampf((most - d) / most * 4., 0, 1)
+	var p := Game.I.cam.unproject_position(at)
+	var w := th.default_font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x
+	draw.draw_string_outline(th.default_font, p - Vector2(w / 2, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, 7, Color(0, 0, 0, .7 * al))
+	draw.draw_string(th.default_font, p - Vector2(w / 2, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, Color(c, al))
 func mid(t: String, p: Vector2, s: int, c: Color):
 	var f := th.get_font("font", "Button")
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s)
@@ -668,6 +700,7 @@ func over_ui(p: Vector2) -> bool:
 func press(k: String):
 	if Game.I.cfg.buzz:
 		Input.vibrate_handheld(8)
+	Game.S.count["b_" + k] = int(Game.S.count.get("b_" + k, 0)) + 1
 	match k:
 		"attack":
 			Game.P.held = .001
@@ -892,13 +925,18 @@ func tick(dt: float):
 	var st := Game.stat()
 	bars.hp.value = P.hp / st.hp
 	bars.mana.value = P.mana / st.mana
-	bars.stam.value = P.stam / 100
+	var wet_: bool = P.breath < .995
+	bars.stam.value = P.breath if wet_ else P.stam / 100
+	bars.stam.self_modulate = Color(.45, .85, 2.2) if wet_ else Color.WHITE # under water it shows the breath that is left
+	bars.stam.visible = wet_ or P.stam < 99.5 or calm > .5
+	bars.mana.visible = Game.S.weapon >= 0
 	hurt = maxf(.35 + (0. if Game.I.cfg.calm else .12) * sin(Time.get_ticks_msec() * .005) if P.hp / st.hp < .3 and P.dead <= 0 else 0., hurt - dt * 2)
 	toast_n -= dt
 	toast_t.modulate.a = clampf(toast_n * 2.5, 0, 1)
 	toast_s.modulate.a = toast_t.modulate.a
 	toast_r.modulate.a = toast_t.modulate.a
 	say_t -= dt
+	say_l.position.y = root.get_viewport_rect().size.y - 270 if toast_n > 0 else 100 + safe.y # words at the top leave the fight clear
 	say_l.modulate.a = clampf(say_t * 3, 0, 1)
 	for h in hails.duplicate():
 		h.t -= dt
@@ -926,7 +964,7 @@ func tick(dt: float):
 			tip_l.text = k[1]
 			tip_i.texture = tx(k[2])
 			tip_card.visible = true
-			tip_t = 9.
+			tip_t = 7.
 			Game.fx.play("ui")
 	draw.queue_redraw()
 	mini.queue_redraw()
@@ -935,7 +973,7 @@ func tick(dt: float):
 		return
 	ht = .1
 	lv.text = str(Game.S.level)
-	hp_l.text = "%d / %d" % [maxi(0, int(P.hp)), st.hp]
+	hp_l.text = "%d / %d" % [maxi(0, int(P.hp)), st.hp] if P.hp < st.hp - 1 else ""
 	res_l.text = "Resolve %d" % P.res if P.res else ""
 	xp_ring.queue_redraw()
 	if purse_was != [Game.S.gold, Game.S.dia]:
@@ -965,11 +1003,11 @@ func tick(dt: float):
 		bars.boss.value = b.hp / b.top
 		boss_s.text = b.status()
 	elif mb:
-		boss_n.text = "%s, %s" % [mb.c.name, mb.c.title.to_lower() if mb.c.title.begins_with("The M") else mb.c.title]
+		boss_n.text = mb.c.name
 		bars.boss.value = mb.hp / mb.top
 		boss_s.text = ""
 	hints(P, hot, b != null or mb != null)
-	cards.visible = b == null and mb == null
+	cards.visible = b == null and mb == null and toast_n < .2
 	quest_card.visible = true
 	side_card.visible = false
 	goal_l.text = q.text
@@ -990,6 +1028,13 @@ func tick(dt: float):
 		var m: String = far.call(Game.I.story_goals())
 		c += (", " if c and m else "") + m
 		var on: bool = Game.S.track != "main" and Quests.on(Game.S.track)
+		var ch := Chapters.of(int(Game.S.step)) # which chapter: only for a few seconds after something changed
+		if goal_was != q.text:
+			goal_was = q.text
+			goal_t = 7.
+		goal_t -= .1
+		goal_c.text = "%s: %d of %d done" % [ch.name, Chapters.done(ch), ch.to - ch.from] if not ch.is_empty() else ""
+		goal_c.visible = goal_c.text != "" and goal_t > 0
 		if not Game.I.pin.is_empty():
 			side_card.visible = true
 			side_n.text = "Going to"
@@ -1003,10 +1048,10 @@ func tick(dt: float):
 			m = far.call(goals)
 			side_d.text = sw[1] + (", " if sw[1] and m else "") + m
 			tip("side")
-		var ch := Chapters.of(int(Game.S.step))
-		goal_c.text = "%s: %d of %d done" % [ch.name, Chapters.done(ch), ch.to - ch.from] if not ch.is_empty() else ""
-		goal_c.visible = goal_c.text != ""
-		quest_card.modulate.a = .72 if side_card.visible else 1.
+		quest_card.visible = not side_card.visible or goal_t > 0 # one thing to do at a time
+	if hot and Game.I.deep == null: # in a fight only the fight matters
+		quest_card.visible = false
+		side_card.visible = false
 	dist_l.text = c
 	dist_l.visible = c != ""
 	cards.reset_size()
@@ -1016,10 +1061,12 @@ func hints(P: Player, hot: bool, big_: bool):
 	var S := Game.S
 	if Game.I.state != "play" or S.tips.size() >= Guide.TIPS.size():
 		return
-	if S.step < Game.I.at("ch01_5"):
+	if S.step < Game.I.at("prologue_3"):
 		tip("move")
 	if hot:
 		tip("fight")
+	if P.climb.size():
+		tip("climb")
 	if big_:
 		tip("villain")
 	if P.hp < Game.stat().hp * .4 and S.pots.health_small > 0:
@@ -1230,7 +1277,7 @@ func back():
 		talk_done()
 	elif Game.I.state == "film":
 		Game.I.film.skip()
-	elif open in ["menu", "map", "settings", "journal", "shop", "forge", "credits", "inn", "tales", "bag", "stone", "veil", "side", "guide"]:
+	elif open in ["menu", "map", "settings", "journal", "shop", "forge", "credits", "inn", "tales", "bag", "stone", "veil", "side", "guide", "more"]:
 		close()
 	elif Game.I.state == "title":
 		Game.I.get_tree().quit()
@@ -1252,7 +1299,8 @@ func screen(n: String):
 	var D := Game.D
 	panel = full(ColorRect.new())
 	panel.color = Color("#0c0c0ff0")
-	var tab: bool = TABS.any(func(t): return t[0] == n) and not S.is_empty() and Game.I.state != "title"
+	var top_: String = UNDER.get(n, n)
+	var tab: bool = TABS.any(func(t): return t[0] == top_) and not S.is_empty() and Game.I.state != "title"
 	root.add_child(panel)
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 10)
@@ -1264,12 +1312,12 @@ func screen(n: String):
 		panel.add_child(strip)
 		strip.add_child(bar)
 		for t in TABS:
-			var b := button(t[1], screen.bind(t[0]), t[0] == n)
+			var b := button(t[1], screen.bind(t[0]), t[0] == top_)
 			b.icon = tx(t[2])
-			b.add_theme_constant_override("icon_max_width", 34)
+			b.add_theme_constant_override("icon_max_width", 38)
 			b.add_theme_constant_override("h_separation", 7)
 			b.custom_minimum_size = Vector2(0, 74)
-			b.add_theme_font_size_override("font_size", 26)
+			b.add_theme_font_size_override("font_size", 31)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			bar.add_child(b)
 		var cl := button("Close", close)
@@ -1313,7 +1361,26 @@ func screen(n: String):
 		v.add_child(heading(t, ic))
 	var money := func():
 		v.add_child(purse_row())
+	if tab and (n == "journal" or n == "side"):
+		var two := HBoxContainer.new()
+		two.add_theme_constant_override("separation", 14)
+		v.add_child(two)
+		for q in [["journal", "Main story", "quest"], ["side", "Side quests", "ask"]]:
+			var b := button(q[1], screen.bind(q[0]), q[0] == n)
+			b.icon = tx(q[2])
+			b.add_theme_constant_override("icon_max_width", 32)
+			b.custom_minimum_size = Vector2(300, 66)
+			two.add_child(b)
+	elif tab and top_ == "more" and n != "more":
+		var bk := button("Back to More", screen.bind("more"))
+		bk.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		v.add_child(bk)
 	match n:
+		"more":
+			for q in [["guide", "How to play", "What to do now, and how everything works.", "guide"], ["tales", "Stories", "Films and stories you have found.", "stories"], ["settings", "Settings", "Pictures, sound, and where the buttons are.", "settings"]]:
+				row.call(q[1], q[2], button("Open", screen.bind(q[0])), INK, q[3])
+			row.call("Photo", "Stop the world and take a picture.", button("Open", photo_start), INK, "camera")
+			row.call("Save and quit", "The game also saves by itself.", button("Quit", func(): Game.I.state = "play"; Game.I.save(); Game.I.state = "title"; Game.I.zone = -1; Game.fx.sing("title"); Game.I.get_tree().reload_current_scene()), INK, "home" if false else "deed")
 		"menu":
 			hero_page(v)
 		"map":
@@ -1375,20 +1442,20 @@ func screen(n: String):
 					row.call(x[0], "%s. Base attack %d. %s.\nNeeds level %d, %d gold and %d forge ore.%s" % [x[1], int(x[4]), x[6], int(x[3]), c[0], c[1], " This tier comes with a later chapter." if S.weapon else ""], b, Color(x[2]), "forge")
 			if S.weapon >= 0:
 				var tl := int(S.temper)
-				var tg := 150 + 90 * tl
-				var to := 1 + tl / 4
+				var tg: int = Game.temper_cost()[0]
+				var to: int = Game.temper_cost()[1]
 				var tb := button("Temper", func(): S.gold -= tg; S.ore -= to; S.temper = tl + 1; Game.I.gear(); screen("forge"), true)
 				tb.disabled = tl >= 50 or S.gold < tg or S.ore < to
-				row.call("Temper your blade: %d of 50" % tl, "Each time adds 1.2%% attack, to any blade you carry.%s" % ("" if tl >= 50 else "\nNeeds %d gold and %d forge ore." % [tg, to]), tb, INK, "forge")
+				row.call("Temper your blade: %d of 50" % tl, "Each of the first ten adds 4%% attack, later ones 1%%, to any blade you carry.%s" % ("" if tl >= 50 else "\nNeeds %d gold and %d forge ore." % [tg, to]), tb, INK, "forge")
 			title.call("Armour", "armour")
 			var ar: Array = Tale.ARMOUR[S.armour]
-			row.call(ar[0], "You’re wearing this. Defence %d." % int(ar[2]), null, Color(ar[3]), "armour")
+			row.call(ar[0], "You’re wearing this. Defence %d stops %d%% of a blow." % [int(ar[2]), int(100 - 10000 / (100 + Game.GUARD * Game.stat().def))], null, Color(ar[3]), "armour")
 			if S.armour < 2:
 				var ax: Array = Tale.ARMOUR[S.armour + 1]
 				var ac: Array = Tale.PRICE[S.armour]
 				var ab := button("Buy", func(): S.gold -= ac[0]; S.ore -= ac[1]; S.dia -= ac[2]; S.armour += 1; Game.I.gear(); screen("forge"), true)
 				ab.disabled = S.gold < ac[0] or S.ore < ac[1] or S.dia < ac[2] or S.level < ac[3]
-				row.call(ax[0], "%s. Defence %d.\nNeeds %s%d gold%s and %d blue diamond%s." % [ax[1], int(ax[2]), "level %d, " % ac[3] if ac[3] > 1 else "", ac[0], ", %d forge ore" % ac[1] if ac[1] else "", ac[2], "s" if ac[2] > 1 else ""], ab, Color(ax[3]), "armour")
+				row.call(ax[0], "%s. Defence %d, about 15%% less damage.\nNeeds %s%d gold%s and %d blue diamond%s." % [ax[1], int(ax[2]), "level %d, " % ac[3] if ac[3] > 1 else "", ac[0], ", %d forge ore" % ac[1] if ac[1] else "", ac[2], "s" if ac[2] > 1 else ""], ab, Color(ax[3]), "armour")
 			title.call("Leather work", "hide")
 			text.call("%d wolf pelts, %d boar hides, %d deer hides, %d cold bones and %d moonsteel." % [S.hides.wolf, S.hides.boar, S.hides.deer, S.hides.bone, S.hides.moon], 27, DIM)
 			for k in S.trophies:
@@ -1425,6 +1492,7 @@ func screen(n: String):
 				sl.add_child(button("Sleep until morning", func(): close(); Game.I.sleep(false), true))
 				if inn == 0:
 					sl.add_child(button("Sleep until night", func(): close(); Game.I.sleep(true)))
+			Trials.inn(self, v)
 			Pages.bounties(self, v)
 			title.call("Work on the board", "work")
 			for j in Tale.JOBS:
@@ -1510,6 +1578,9 @@ func screen(n: String):
 			var fb := button("Enter", func(): shut(); Game.I.start_boss(), true)
 			fb.name = "Enter"
 			h.add_child(fb)
+		"fallen":
+			head.call("%s was too strong this time" % Trials.full(Trials.last), false)
+			Trials.fallen(self, v)
 		"chapter":
 			var L := Chapters.all().filter(Chapters.finished)
 			head.call("%s is done" % L[-1].name if L.size() else "The story", false)
@@ -1676,17 +1747,11 @@ func hero_page(v: VBoxContainer):
 			var si: int = D.SKILLS.find(s)
 			var op := Game.opened(si)
 			right.add_child(card(s.name if op else "%s: opens at level %d" % [s.name, Game.OPENS[si]], "%s Ready after %d seconds." % [s.text, int(s.cd)] if op else s.text, null, INK if op else DIM))
-	var q := button("Save and quit", func(): Game.I.state = "play"; Game.I.save(); Game.I.state = "title"; Game.I.zone = -1; Game.fx.sing("title"); Game.I.get_tree().reload_current_scene())
-	var ph := button("Photo", photo_start)
-	ph.icon = tx("camera")
-	ph.add_theme_constant_override("icon_max_width", 32)
-	left.add_child(ph)
 	if S.gems.size():
 		var ng := button("Walk the exile again", func(): pass)
 		var sure := [false]
 		ng.pressed.connect(func(): if sure[0]: shut(); Game.I.again() else: sure[0] = true; ng.text = "Sure? The story starts over")
 		left.add_child(ng)
-	left.add_child(q)
 func hero_view() -> Control:
 	var c := SubViewportContainer.new()
 	c.stretch = true

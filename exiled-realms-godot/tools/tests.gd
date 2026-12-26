@@ -25,6 +25,7 @@ func run():
 	var x: int = G.S.gold; ok(g.grant("t", {"gold": 10, "xp": 5}) and not g.grant("t", {"gold": 10, "xp": 5}) and G.S.gold == x + 10, "a reward is given only once")
 	for q in 200: await physics_frame
 	ok(is_finite(g.P.position.y) and absf(g.P.position.y - G.H(g.P.position.x, g.P.position.z)) < .3, "Kael stands on the ground")
+	await stronger(g)
 	if not quick: await town(g)
 	if not quick: await gear(g)
 	if not quick: await wild(g)
@@ -85,7 +86,7 @@ func wild(g):
 	g.go_to(Vector3(-60, 0, 20)); g.cam_yaw = -PI / 2; P.inp = Vector2(0, 1); for q in 600: await physics_frame
 	ok(P.position.x < -85, "you can walk straight out of the village (%.0f)" % P.position.x); P.inp = Vector2.ZERO
 	g.go_to(Vector3(168, 0, 120)); g.cam_yaw = PI * .78; P.inp = Vector2(0, 1); for q in 600: await physics_frame
-	ok(g.wet(P.position.x, P.position.z) < 1.2, "deep water stops you (%.2f m)" % g.wet(P.position.x, P.position.z)); P.inp = Vector2.ZERO
+	ok(P.swim, "in deep water he swims (%.2f m)" % g.wet(P.position.x, P.position.z)); P.inp = Vector2.ZERO
 	g.go_to(Vector3(-128, 0, 62)); for q in 60: await physics_frame
 	ok("fold" in S.found, "walking to a place finds it"); ok(W.herd.any(func(b): return b.kind == "sheep" and b.position.distance_to(P.position) < 30), "there are sheep at the fold")
 	var stone: Dictionary = g.props.filter(func(p): return p.o.get("stone") == 2)[0]; stone.use.call(stone); ok(2 in S.lit, "a waystone wakes"); S.lit.append(0); W.travel(0); ok(P.position.distance_to(Vector3(15.5, P.position.y, 20.5)) < 4, "you can travel between waystones"); W.travel(2); P.position += Vector3(6, 0, 0); g.respawn(); ok(Vector2(P.position.x + 135, P.position.z - 70).length() < 8, "you wake at the nearest waystone")
@@ -132,7 +133,7 @@ func rise(g):
 		for q in 90: await physics_frame
 	S.weapon = -1; S.level = 30; ok(not g.opened(0), "no special attack without a weapon"); S.weapon = 0
 	S.level = 5; S.xp = 0; g.add_xp(g.xp_next(5)); ok(S.level == 6 and g.opened(1), "reaching level 6 opens the second attack")
-	ok(g.grit(4) == 0. and g.grit(20) == 1. and g.grit(10) < g.grit(15), "villains grow bolder with level"); S.level = 5; ok(g.rival(9) == 9, "a villain never drops below his level"); S.level = 19; ok(g.rival(9) == 15, "a villain grows slower than the hero")
+	ok(g.grit(4) == 0. and g.grit(20) == 1. and g.grit(10) < g.grit(15), "villains grow bolder with level"); S.level = 5; ok(g.rival(9) == 9, "a villain never drops below his level"); S.level = 19; ok(g.rival(9) == 13, "an elite grows much slower than the hero")
 	S.level = 12; g.go_to(Vector3(0, 0, 15)); var a = g.spawn("raider", 3, 20, 3); var b = g.spawn("raider", 3, 24, 16); ok(b.top > a.top * 1.5, "a higher raider is tougher"); a.gone(); b.gone()
 	# a raider stuck behind something still reaches the hero
 	var c = g.spawn("raider", 5, -36, 4, true); g.go_to(Vector3(-19.4, 0, -41.2)); var q := 0
@@ -238,3 +239,38 @@ func objectives(g):
 	for k in 6: g.ui.press_first("Next"); await process_frame
 	g.ui.press_first("Close"); await process_frame; await process_frame; ok(g.ui.open == "chapter" and has.call("Done") == 9, "the chapter page opens with nine ticks"); g.ui.press_first("Keep playing"); await process_frame; ok(g.state == "play", "and closes again")
 	for i in g.D.QUEST.size() - 1: ok(Chapters.name_(g.D.QUEST[i]) != "", "objective %d has a name" % i)
+
+# Losing, getting stronger, hordes, rematches and the maths behind them.
+func stronger(g):
+	g.begin(g.FRESH.duplicate(true)); g.ui.close_all(); g.state = "play"; var S = g.S; var P = g.P
+	ok(roundi(g.health(1)) == 878 and g.health(10) > g.health(1) * 1.35, "health grows with level"); ok(g.attack(10, 0, 0) > g.attack(1, 0, 0) * 1.1, "attack grows with level"); ok(absf(g.attack(5, 0, 5) / g.attack(5, 0, 0) - 1.2) < .001, "five temperings are 20% more attack")
+	var last := 0.
+	for a in 3: var n: float = Trials.power(8, 0, 0, a); ok(n > last * 1.1, "armour %d makes a real difference" % a); last = n
+	for k in Trials.LIST:
+		var r = Trials.READY[k]; S.level = r.level; S.weapon = r.weapon; S.temper = r.temper; S.armour = r.armour; S.off = 0; S.sur = 0; S.worn = []; ok(absf(Trials.odds(k) - 1.) < .05, "%s is a fair fight at what the page asks (%.2f)" % [k, Trials.odds(k)])
+		S.level = r.level + 3; S.temper = r.temper + 2; ok(Trials.odds(k) > 1.1, "and easier when you are stronger"); S.level = maxi(1, r.level - 3); S.temper = 0; S.armour = maxi(0, r.armour - 1); ok(Trials.odds(k) < .9, "and too hard when you are weaker")
+	# he loses to Garrick: the raid waits, the page opens, and he can go hunting
+	S.level = 4; S.weapon = 0; S.temper = 0; S.armour = 0; S.met = ["garrick"]; S.ledger = []; S.step = 0
+	for i in g.D.QUEST.size(): if g.D.QUEST[i].kind == "raid": S.step = i; break
+	g.setup(); g.meet_mini("garrick", Vector2(-8.95, -33.5), 0., 5); ok(g.mini.level == 5, "Garrick keeps his own level"); g.respawn(); await process_frame; ok(S.hold and Trials.last == "garrick" and g.mini == null, "after losing, the raid waits for the hero")
+	ok(g.props.any(func(p): return p.label == "Face Garrick"), "a mark at the gate starts the fight again") if S.hold else null
+	for i in 400: await physics_frame
+	ok(g.mini == null and g.fight.is_empty(), "and nothing starts by itself")
+	g.ui.screen("fallen"); await process_frame; ok(g.ui.open == "fallen" and g.ui.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree()).size() >= 5, "the page offers a second try and ways to get stronger"); g.ui.press_first("Get stronger first"); await process_frame; ok(g.state == "play" and S.hold, "and lets him go")
+	Trials.start_hunt(); ok(not Trials.hunt.is_empty() and g.state == "play", "a horde hunt starts"); var gold: int = S.gold; var xp: int = S.xp + S.level * 100000
+	g.go_to(Vector3(Trials.hunt.p.x, 0, Trials.hunt.p.y + 12)); var waves := 0
+	for i in 60 * 40:
+		await physics_frame; P.hp = 9999.
+		if g.wilds.herd_z.size(): waves = maxi(waves, Trials.hunt.get("w", 0)); for f in g.wilds.herd_z.f: if is_instance_valid(f) and f.hp > 0 and i % 60 == 0: f.hp = 0; f.die()
+		if Trials.hunt.is_empty(): break
+	ok(waves == 3 and Trials.hunt.is_empty(), "three waves come (%d)" % waves); ok(S.gold > gold and S.xp + S.level * 100000 > xp, "and pay"); ok(int(S.count.get("hordes", 0)) >= 1, "and are counted")
+	# the inn
+	S.ledger = ["mini:garrick", "mini:orsa", "mini:aldric", "boss:morthael"]; S.met = ["garrick", "orsa", "aldric"]; S.step = g.at("end"); S.level = 12; S.hold = false; g.setup(); ok(Trials.open_().size() == 4, "everyone he has met can be challenged"); g.ui.screen("inn"); await process_frame; ok(g.ui.open == "inn", "the inn lists them"); g.ui.close_all(); g.state = "play"
+	for k in ["garrick", "orsa", "aldric"]:
+		for lv in [Trials.READY[k].lv, 14]:
+			var step: int = S.step; gold = S.gold; var led: int = S.ledger.size(); Trials.fight(k, lv); ok(g.mini != null and g.mini.level == lv, "%s comes back at level %d" % [k, lv]); g.mini.hp = 0; g.mini_down(g.mini); for i in 40: await physics_frame
+			if g.mini: g.mini.queue_free(); g.mini = null
+			ok(S.gold > gold and S.step == step and S.ledger.size() == led and Trials.again.is_empty(), "beating %s again pays, and leaves the story alone" % k)
+	g.ui.close_all(); g.state = "play"; Trials.again = {}
+	for p in ["more", "journal", "side", "guide", "tales", "settings"]: g.ui.screen(p); await process_frame; ok(g.ui.open == p, "%s opens from the menu" % p); g.ui.close(); await process_frame
+	g.begin(g.FRESH.duplicate(true)); g.ui.close_all(); g.state = "play"; await process_frame

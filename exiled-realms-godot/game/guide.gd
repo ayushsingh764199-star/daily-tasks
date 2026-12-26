@@ -1,6 +1,8 @@
 class_name Guide
 ## Everything that tells the player what to do: first-time hints, the guide page and the side quest page.
 const TIPS := {
+	"swim": ["In the water", "Walk to swim. Down goes under, Up comes back. Watch your breath: the green bar turns blue.", "fish"],
+	"climb": ["Climbing", "Jump at a wall to catch it. Hold forward to climb, and he pulls himself up at the top.", "stone"],
 	"move": ["Moving", "Left thumb: walk. Push far to run. Right thumb: look around.", "guide"],
 	"fight": ["Fighting", "Tap the red button to strike. A red shape on the ground shows where a blow will land. Roll out before it fills.", "blade"],
 	"hurt": ["You are badly hurt", "Tap the potion button. You have a few seconds, so roll away first.", "health_small"],

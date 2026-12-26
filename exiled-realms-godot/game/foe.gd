@@ -72,6 +72,14 @@ func act(n: String, blend := .18, speed := 1.0, from := 0.0, again := false):
 		a.play(n, blend, speed, from, again)
 	if nid and Game.I.party.on:
 		Game.I.party.acted(self, n, blend, speed, from, again)
+## Weight: the arm goes up fast and then hangs, the blow falls faster than it rose, and he needs a moment to gather himself.
+var tempo := 1. # the plain speed of the clip that is playing
+func heft_up(u: float):
+	if a and a.ap and not c.get("beast"):
+		a.ap.speed_scale = tempo * lerpf(1.5, .5, clampf(u, 0, 1))
+func heft_down(e: float):
+	if a and a.ap and not c.get("beast"):
+		a.ap.speed_scale = tempo * (1.22 if e < .2 else lerpf(1., .68, clampf((e - .2) / .35, 0, 1)))
 func grow(e: Array) -> Foe:
 	elite = e
 	c = c.duplicate()
@@ -371,13 +379,17 @@ func wants(d: float) -> bool:
 func in_wind():
 	t = c.wind * Game.D.DIFF[Game.S.diff][1] * (1. - .22 * grit)
 	act(c.ready[0], .15, c.ready[2] / Game.D.DIFF[Game.S.diff][1], c.ready[1], true)
+	tempo = a.ap.speed_scale if a.ap else 1.
+	full = t
 	if shootr:
 		Game.fx.play("whisper" if fl else "swing")
 	else:
 		dec = Game.fx.warn(1, position.x, position.z, c.reach + .75, dir(), t, .85)
 		yaw = dir()
+var full := 1. # how long this wind-up is
 func do_wind(dt: float):
 	t -= dt
+	heft_up(1. - t / full)
 	if shootr:
 		yaw += angle_difference(yaw, dir()) * minf(1, dt * 6)
 	walk(yaw, 0, dt)
@@ -387,6 +399,7 @@ func in_strike():
 	t = .55
 	dec = null
 	act(c.hit[0], .06, c.hit[2], c.hit[1], true)
+	tempo = a.ap.speed_scale if a.ap else 1.
 	if shootr:
 		Game.I.shoot(position, yaw, c.dmg + c.pd * level, not fl)
 	else:
@@ -394,6 +407,7 @@ func in_strike():
 		Game.I.blow(1, position.x, position.z, c.reach + .75, yaw, .85, c.dmg + c.pd * level, position)
 func do_strike(dt: float):
 	t -= dt
+	heft_down(.55 - t)
 	walk(yaw, 0. if t <= .35 or shootr else 6. if c.get("beast") else 1.6, dt)
 	if t <= 0:
 		free_token()
@@ -446,9 +460,7 @@ func walk(mv: float, s: float, dt: float):
 			if l < rr and l > .01:
 				v += q / l * (rr - l) * 6
 	var o := position
-	velocity = v
-	position.y = Game.H(position.x, position.z)
-	move_and_slide()
+	position = Walls.push(position + v * dt, .38)
 	position.y = lerpf(o.y, Game.H(position.x, position.z), minf(1, dt * 14))
 	if s > 1.5 and Vector2(position.x - o.x, position.z - o.z).length() < s * dt * .35:
 		jam += dt
