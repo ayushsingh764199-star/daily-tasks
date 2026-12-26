@@ -84,7 +84,7 @@ func won():
 	if first and GIFT.has(floor_):
 		var it := Loot.give(GIFT[floor_])
 		S.dia += 2
-		Game.ui.say("For reaching floor %d: %s and 2 blue diamonds." % [floor_, it], 6)
+		Game.ui.say("The keeper of floor %d dropped %s and 2 blue diamonds." % [floor_, it], 6)
 	if first and floor_ % 4 == 0:
 		S.ore += 1
 	Deeds.check()

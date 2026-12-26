@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 // The whole land from three pictures: height, how much of ground layers 1-4 (forest, rock, cobbles, earth; the rest is meadow), and tint.
 // Every square uses the same flat mesh, lifted here. The far version sinks out of sight close to the camera.
-uniform sampler2D hm : filter_nearest, repeat_disable; uniform sampler2D wm : filter_linear_mipmap, repeat_disable; uniform sampler2D tm : filter_linear_mipmap, repeat_disable; uniform float far_land = 0.0; global uniform vec3 eye;
+uniform sampler2D hm : filter_nearest, repeat_disable; uniform sampler2D wm : filter_linear_mipmap, repeat_disable; uniform sampler2D tm : filter_linear_mipmap, repeat_disable; uniform float far_land = 0.0; global uniform vec3 eye; global uniform float dusk;
 uniform sampler2D a0 : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D a1 : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D a2 : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D a3 : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D a4 : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D n0 : repeat_enable, filter_linear_mipmap; uniform sampler2D n1 : repeat_enable, filter_linear_mipmap; uniform sampler2D n2 : repeat_enable, filter_linear_mipmap; uniform sampler2D n3 : repeat_enable, filter_linear_mipmap; uniform sampler2D n4 : repeat_enable, filter_linear_mipmap;
 uniform sampler2D stain : repeat_enable, filter_linear_mipmap;
@@ -23,5 +23,5 @@ void fragment() {
 	if (w.z > .01) { const float k = .40; vec4 a = textureGrad(a3, p * k, dx * k, dy * k); float q = w.z * w.z * (a.a + .15); vec3 e = a.rgb * mix(.74, 1.14, m.b); e = mix(e, vec3(.052, .066, .022), smoothstep(.55, .25, a.a) * smoothstep(.45, .66, m.r) * .75); c += e * q; n += textureGrad(n3, p * k, dx * k, dy * k) * q; s += q; }
 	if (w.w > .01) { const float k = .42; vec4 a = mix(textureGrad(a4, p * k, dx * k, dy * k), texture(a4, R * p * .13), .25 + .4 * far); float q = w.w * w.w * (a.a + .15); c += a.rgb * mix(.78, 1.12, m.g) * q; n += textureGrad(n4, p * k, dx * k, dy * k) * q; s += q; }
 	s = max(s, .0001); c /= s; n /= s; vec2 t = (n.xy * 2.0 - 1.0) * mix(1.35, .6, far); vec3 g = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz; g = normalize(g + vec3(t.x, 0.0, -t.y) * .8);
-	NORMAL = normalize((VIEW_MATRIX * vec4(g, 0.0)).xyz); ALBEDO = c * tint * mix(.82, 1.16, f); ROUGHNESS = clamp(n.a, .3, 1.0); SPECULAR = .3;
+	NORMAL = normalize((VIEW_MATRIX * vec4(g, 0.0)).xyz); ALBEDO = c * tint * mix(.82, 1.16, f) * (1.0 - .34 * min(dusk, 1.0) * clamp(1.0 - w.z * 1.4, 0.0, 1.0)); ROUGHNESS = clamp(n.a, .3, 1.0); SPECULAR = .3;
 }

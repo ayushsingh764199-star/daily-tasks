@@ -102,6 +102,7 @@ func finish(id: String):
 	var q: Dictionary = all[id]
 	stop(id)
 	var S := Game.S
+	var paid: bool = S.sq[id].get("paid", false)
 	S.sq.erase(id)
 	if q.get("bounty"):
 		S.bdone = S.bdone.filter(func(x): return x.begins_with("b%d_" % int(S.day)))
@@ -114,18 +115,43 @@ func finish(id: String):
 	var line := "%d gold, %d experience" % [roundi(q.gold * Game.boon("gold")), q.xp]
 	if q.wood or q.lv > 3:
 		line += ", a blue diamond"
-	var it := Loot.give(q.get("item", ""))
+	var w: String = q.get("item", "")
+	var it := ""
+	if w.begins_with("r:"): # a keepsake, only for the memory of it
+		it = "You keep: %s. " % Loot.give(w)
+	elif w != "" and not paid:
+		var who := Game.I.spoils.owe(w)
+		if who:
+			it = "%s has your reward: %s." % [who, Spoils.title(w)]
 	if S.track == id:
 		S.track = "main"
 		for o in S.sq:
 			S.track = o
 	Game.I.add_xp(q.xp)
-	Game.ui.toast(q.t, "Finished. " + line + "." + (" You get: " + it if it else ""), 5.5)
+	Game.ui.toast(q.t, "Finished. " + line + "." + ("\n" + it if it else ""), 5.5)
 	Game.fx.play("level")
 	Game.fx.burst(Game.P.position + Vector3.UP, 40, "#ffd27a", 4, 1.4, .1, 1.1)
 	Deeds.check()
 	Game.I.save()
 # --- the world side of a step ---
+## The last enemy of a quest's last fight carries its reward.
+func fell(f: Foe):
+	for id in live:
+		var L: Dictionary = live[id]
+		if not f in L.foes or not Game.S.sq.has(id) or Game.S.sq[id].get("paid"):
+			continue
+		var w: String = all[id].get("item", "")
+		if w == "" or w.begins_with("r:"):
+			return
+		var last := -1
+		for i in all[id].steps.size():
+			if all[id].steps[i].k in ["kill", "hold"]:
+				last = i
+		var s := step(id)
+		if at(id) != last or (s.k == "hold" and L.w < s.waves.size() - 1) or L.foes.any(func(x): return x != f and is_instance_valid(x) and x.hp > 0):
+			return
+		Game.S.sq[id].paid = true
+		Game.I.spoils.put(w, f.position)
 func start(id: String):
 	stop(id)
 	var s := step(id)

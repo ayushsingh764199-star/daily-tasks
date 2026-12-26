@@ -82,7 +82,7 @@ static func news() -> Array:
 	if s > G.at("ch01_2b"):
 		return ["No bell in the fog, three nights running. Mara slept until noon.", "They say there’s a knight at the ossuary who hasn’t sat down in two hundred years."]
 	if s > G.at("prologue_4d"):
-		return ["That horse let you ride him. He hasn’t let anybody near him since the girls.", "There’s a bell ringing up in the forest. There isn’t a tower up there.", "Mister Vane’s dead, then. My wife lit a candle. I didn’t ask her who for."]
+		return ["That horse looked at you. He hasn’t looked at anybody since the girls.", "There’s a bell ringing up in the forest. There isn’t a tower up there.", "Mister Vane’s dead, then. My wife lit a candle. I didn’t ask her who for."]
 	if s >= G.at("prologue_4b"):
 		return ["That stone ring’s humming. The cat won’t go near it.", "Rowan’s got the good blankets out. He only does that when he’s frightened."]
 	if s >= G.at("prologue_3"):

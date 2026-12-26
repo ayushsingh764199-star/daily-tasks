@@ -25,15 +25,37 @@ func run():
 	if s.step >= g.at("ch01_1"): s.pos = [2, -100]
 	if s.step >= g.at("ch01_5"): s.pos = [0, -172]
 	if a.size() > 4: s.weapon = int(a[4]); s.armour = int(a[5])
+	s.pots.health_small = maxi(s.pots.health_small, 3)
 	g.begin(s)
 	if "veil" in a: var v = Veil.new(); g.add_child(v); v.enter(1)
+	var duel := ""
+	for x in a: if x.begins_with("duel="): duel = x.substr(5)
+	if duel != "": # one legendary animal or herd, again and again
+		await physics_frame; g.S.step = g.at("ch01_1"); g.setup(); g.S.time = 1.; g.S.legend = {}; var n := 0; var won := 0
+		while n < 6:
+			n += 1; g.wilds.clear(); g.S.day += 4; g.P.dead = 0; g.P.hp = g.stat().hp; g.P.mana = 80; g.S.pots.health_small = 5; g.S.time = 1.; g.wilds.next_z = 9e9; g.wilds.wright = {"day": g.S.day, "go": false, "t": 9e9}
+			var q: Vector2 = Vector2(Hunts.LIST[duel].at[0], Hunts.LIST[duel].at[1]) if Hunts.LIST.has(duel) else Vector2(-160, 100)
+			if a.size() > 2: g.S.level = int(a[2])
+			g.go_to(Vector3(q.x + 12, 0, q.y)); await physics_frame
+			if Hunts.LIST.has(duel): var f = Hunts.new().from_list(duel); g.add_child(f); g.legend = f; f.awake = true
+			elif duel == "wright": g.wilds.lone(q); g.legend.awake = true
+			else: g.wilds.raise_herd(q); for f in g.wilds.herd_z.f: f.awake = true
+			var t1 := 0.; var left := 1.
+			while t1 < 240 and g.P.dead <= 0 and g.foes().any(func(f): return f.hp > 0 and f.awake):
+				await physics_frame; t1 += 1 / 60.; think(); g.S.time = 12. if duel == "goldhorn" else 1.
+				if is_instance_valid(g.legend) and g.P.dead <= 0: left = g.legend.hp / g.legend.top
+			if g.P.dead <= 0 and is_instance_valid(g.legend) and g.legend.hp > 0: print("  it gave up")
+			for z in 90: await physics_frame
+			print("DUEL %s level %d: %s after %ds, %d%% left, hero %d%%" % [duel, g.S.level, "won" if g.P.dead <= 0 else "lost", t1, 100 * left if g.P.dead > 0 else 0, 100 * g.P.hp / g.stat().hp]); won += 1 if g.P.dead <= 0 else 0
+			await physics_frame
+		print("hides ", g.S.hides, " trophies ", g.S.trophies); quit(); return
 	var end := float(a[3])
 	while t < end and g.S.step < g.at("end"):
 		await physics_frame
 		t += 1 / 60.
 		think()
 		if int(t * 60) % 1200 == 0:
-			print(g.ui.open, " ", g.deep, g.S.prog, " ", g.goals(), " st ", g.P.move);print('  ..%d %s pos %s hp %d boss %s foes %d near %s' % [t, g.state, g.P.position.snappedf(.1), g.P.hp, ([g.boss.phase, int(g.boss.hp), g.boss.s, g.boss.seals.size()] if g.boss else null), g.foes().size(), g.nearest().get('label')])
+			print("F ", g.foes().map(func(f): return [f.type, f.position.snappedf(1), f.awake, f.via.size()]), "mini ", [g.mini.hp, g.mini.top, g.mini.position.snappedf(.1)] if g.mini else 0, " ", g.ui.open, " ", g.deep, g.S.prog, " ", g.goals(), " st ", g.P.move);print('  ..%d %s pos %s hp %d boss %s foes %d near %s' % [t, g.state, g.P.position.snappedf(.1), g.P.hp, ([g.boss.phase, int(g.boss.hp), g.boss.s, g.boss.seals.size()] if g.boss else null), g.foes().size(), g.nearest().get('label')])
 	print("END t=%d step=%d level=%d deaths=%d state=%s" % [t, g.S.step, g.S.level, deaths, g.state])
 	quit()
 func press(n: String) -> bool:
@@ -68,7 +90,7 @@ func think():
 		if not dd:
 			dd = true
 			deaths += 1
-			print("  died t=%d at %s level %d" % [t, g.q().id, g.S.level])
+			print("  died t=%d at %s level %d villain %s" % [t, g.q().id, g.S.level, ("%d%%" % (100 * g.mini.hp / g.mini.top)) if g.mini else ("%d%%" % (100 * g.boss.hp / g.boss.top)) if g.boss else "-"])
 		return
 	dd = false
 	P.inp = Vector2.ZERO
@@ -91,8 +113,9 @@ func think():
 				break
 	var dodge := false
 	for d in g.fx.decals:
-		if d.fn.is_valid() and d.T - d.t < .32:
-			dodge = true
+		if not d.has("seen") and d.T - d.t < .30 and Fx.inside(d.ty, d.x, d.z, d.r, d.yaw, d.w, P.position, .5):
+			d.seen = true # it sees each warning once, and is in time for three in four
+			dodge = randf() < .75
 	if T:
 		tp = T.global_position
 	elif tp == Vector3.ZERO:
@@ -105,7 +128,7 @@ func think():
 	var d: float = v.length() - (T.r if T else 0.)
 	var y := atan2(v.x, v.y)
 	g.cam_yaw = y + side
-	if T and dodge and P.dodge <= 0 and randf() < .5:
+	if dodge and P.dodge <= 0:
 		P.inp = Vector2(1, -.3)
 		P.roll()
 		return
@@ -118,9 +141,9 @@ func think():
 	if not T and g.q().kind == "arm" and g.S.gold < 80 and g.S.job == null: g.take_job("h1")
 	if T and d < 2.4 and g.S.weapon < 0: P.attack(); return
 	if T and d < 2.4:
-		if P.cd[1] <= 0 and P.mana > 30:
+		if g.opened(1) and P.cd[1] <= 0 and P.mana > 30:
 			P.skill(1)
-		elif P.cd[3] <= 0 and P.mana > 40 and B:
+		elif g.opened(3) and P.cd[3] <= 0 and P.mana > 40 and B:
 			P.skill(3)
 		else:
 			P.attack()

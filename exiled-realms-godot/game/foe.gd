@@ -6,6 +6,10 @@ const KIND := {
 	"wisp": {"hp": 110, "per": 16, "dmg": 40, "pd": 8, "sp": 2.6, "reach": 9.0, "wind": 1.0, "h": 2.4, "name": "Grave Wisp", "idle": "k_Idle", "walk": "k_Idle", "run": "k_Idle", "ready": ["k_Spellcast_Long", 0., 1.1], "hit": ["k_Spellcast_Shoot", .20, 1.0]},
 	"archer": {"hp": 110, "per": 16, "dmg": 36, "pd": 8, "sp": 3.2, "reach": 12.0, "wind": 1.05, "h": 2.15, "name": "Raider archer", "idle": "LightIdle", "walk": "LightWalking", "run": "LightRunning", "ready": ["k_Spellcast_Long", 0., 1.2], "hit": ["k_Throw", .30, 1.3]},
 	"wolf": {"hp": 90, "per": 14, "dmg": 34, "pd": 7, "sp": 5.4, "reach": 1.9, "wind": .60, "h": 1.35, "name": "Wolf", "beast": true, "idle": "idle", "walk": "walk", "run": "run", "ready": ["low", 0., 1.], "hit": ["bite", 0., 1.]},
+	"z1": {"hp": 130, "per": 18, "dmg": 34, "pd": 7, "sp": 2.1, "reach": 1.8, "wind": .95, "h": 2.0, "name": "Shambler", "dead": true, "idle": "HurtIdle", "walk": "k_Walking_C", "run": "k_Walking_C", "ready": ["k_Unarmed_Idle", 0., 1.], "hit": ["k_1H_Melee_Attack_Chop", .28, 1.2]},
+	"z2": {"hp": 105, "per": 15, "dmg": 30, "pd": 7, "sp": 6.0, "reach": 1.8, "wind": .55, "h": 2.0, "name": "Runner", "dead": true, "idle": "HurtIdle", "walk": "k_Walking_C", "run": "LightRunning", "ready": ["k_Unarmed_Idle", 0., 1.4], "hit": ["k_1H_Melee_Attack_Slice_Diagonal", .25, 1.5]},
+	"z3": {"hp": 380, "per": 42, "dmg": 74, "pd": 11, "sp": 1.9, "reach": 2.5, "wind": 1.15, "h": 2.45, "s": 1.24, "name": "Bloated", "dead": true, "idle": "HurtIdle", "walk": "k_Walking_C", "run": "k_Walking_C", "ready": ["k_2H_Melee_Attack_Chop", 0., .4], "hit": ["k_2H_Melee_Attack_Chop", .62, 1.2]},
+	"deer": {"hp": 70, "per": 9, "dmg": 0, "pd": 0, "sp": 7.4, "reach": 1., "wind": 1., "h": 1.5, "name": "Deer", "beast": true, "prey": true, "idle": "idle", "walk": "walk", "run": "run", "ready": ["low", 0., 1.], "hit": ["low", 0., 1.]},
 	"boar": {"hp": 210, "per": 24, "dmg": 56, "pd": 9, "sp": 4.4, "reach": 2.1, "wind": .85, "h": 1.25, "name": "Boar", "beast": true, "idle": "idle", "walk": "walk", "run": "run", "ready": ["low", 0., 1.], "hit": ["bite", 0., 1.]}}
 var type: String
 var c: Dictionary
@@ -31,6 +35,9 @@ var wander = null
 var det := 0.
 var ds := 1.
 var jam := 0.
+var turns_ := 0 # how many times in a row something was in the way
+var near_ := 1e9 # the closest it has come to the hero in this chase
+var lost := 0. # seconds without getting closer
 var sp := 0.
 var hsm: LimboHSM
 var fl := false
@@ -38,11 +45,15 @@ var st := {}
 var hitdone := false
 var via := [] # corners to walk through first, such as the gate
 var job := ""
+var grit := 0.
 var elite := [] # model, name, size, health times
 var mode := "idle"
 var bst := {"ph": 0., "g": 0., "k": 0.}
 var shootr := false
 var fl_t := 0.
+var dealt := {} # how much damage each hero did, for sharing the prizes
+var pack := {} # the herd it walks with: {"p": place}
+var scared := 0. # animals that run away
 static var tokens := 0
 ## People play their motions; animals only remember which one, and Beast works out the legs.
 func act(n: String, blend := .18, speed := 1.0, from := 0.0, again := false):
@@ -59,8 +70,9 @@ func grow(e: Array) -> Foe:
 	c.h *= e[2]
 	h = c.h
 	c.reach *= lerpf(1, e[2], .7)
-	c.dmg *= 1.25
-	hp = roundf(hp * e[3])
+	grit = Game.grit(level)
+	c.dmg *= 1.25 + .3 * grit
+	hp = roundf(hp * e[3] * (1. + .6 * grit))
 	top = hp
 	r *= e[2]
 	return self
@@ -92,7 +104,7 @@ func _ready():
 	cs.shape.height = 1.7
 	cs.position.y = 1
 	add_child(cs)
-	a = Actor.new(elite[0] if not elite.is_empty() else ["raider", "raider2", "raider3"].pick_random() if type in ["raider", "archer"] else type)
+	a = Actor.new(elite[0] if not elite.is_empty() else c.get("model", ["raider", "raider2", "raider3"].pick_random() if type in ["raider", "archer"] else type), c.get("tint", Color.WHITE))
 	add_child(a)
 	a.scale = Vector3.ONE * (elite[2] if not elite.is_empty() else c.get("s", randf_range(.97, 1.06)))
 	if type == "archer" and elite.is_empty():
@@ -139,7 +151,10 @@ func on_hit(s: int):
 	fl_t = .12
 	poise += 1 + s
 	var wind: bool = hsm.get_active_state() == st.wind
-	if not wind or poise > 3 or s > 0:
+	if (elite.size() or type == "z3") and poise <= 5 + int(7 * grit): # named enemies shrug off small hits
+		if not wind:
+			kv = Vector3.ZERO
+	elif not wind or poise > 3 or s > 0:
 		Game.fx.drop(dec)
 		dec = null
 		free_token()
@@ -148,8 +163,11 @@ func on_hit(s: int):
 		var v := -to_hero().normalized()
 		kv = v * (5. if s > 0 else 2.4)
 		hsm.dispatch(&"hit")
+	if c.get("prey"):
+		scared = 4.
+		return
 	for f in Game.I.foes():
-		if f != self and f.position.distance_to(position) < 9:
+		if f != self and not f.c.get("prey") and f.position.distance_to(position) < 9:
 			f.wake()
 func wake():
 	awake = true
@@ -170,12 +188,24 @@ func in_idle():
 func do_idle(dt: float):
 	t -= dt
 	var P := Game.P
+	if c.get("prey"):
+		graze(dt)
+		return
 	var see := (4.2 if P.crouch else 9. if Game.S.step < 3 and type == "raider" else 11.) * (1.35 if type == "wolf" else .7 if type == "boar" else 1.)
 	if dist() < see and P.dead <= 0:
 		awake = true
 		Game.fx.play({"raider": "talk", "archer": "talk", "wolf": "howl", "boar": "growl"}.get(type, "whisper"))
 	if awake:
 		hsm.dispatch(&"notice")
+		return
+	if not pack.is_empty(): # a herd drifts along together
+		var q := Vector2(pack.p.x + home.x - position.x, pack.p.y + home.z - position.z)
+		if q.length() > 1.6:
+			walk(atan2(q.x, q.y), minf(1.5, .5 + q.length() * .2), dt)
+			yaw += angle_difference(yaw, atan2(q.x, q.y)) * minf(1, dt * 2)
+		else:
+			walk(yaw, 0, dt)
+		legs()
 		return
 	var far := Vector2(position.x - home.x, position.z - home.z).length() > 12
 	if t <= 0:
@@ -187,13 +217,40 @@ func do_idle(dt: float):
 	else:
 		walk(yaw, 0, dt)
 	legs()
+## Deer: eat, look about, and run from anybody who is near and not crouching.
+func graze(dt: float):
+	awake = false
+	var P := Game.P
+	var d := dist()
+	scared = maxf(0., scared - dt)
+	if P.dead <= 0 and d < (3.6 if P.crouch else 15. if P.mounted else 11. if P.speed > 3. else 7.):
+		scared = 2.6
+	if scared > 0:
+		var w: float = dir() + PI + sin(Time.get_ticks_msec() * .001 + home.x) * .35
+		yaw += angle_difference(yaw, w) * minf(1, dt * 6)
+		walk(yaw, c.sp, dt)
+		home = position
+	else:
+		if t <= 0:
+			t = randf_range(3, 8)
+			wander = atan2(home.x - position.x + randf_range(-9, 9), home.z - position.z + randf_range(-9, 9)) if randf() < .5 else null
+		if wander != null:
+			walk(wander, 1.1, dt)
+			yaw += angle_difference(yaw, wander) * minf(1, dt * 2)
+		else:
+			walk(yaw, 0, dt)
+	legs()
 func in_chase():
 	cool = maxf(cool, .35)
 func do_chase(dt: float):
 	cool -= dt
 	var d := dist()
 	var py := dir()
-	if Game.P.dead > 0 or (not summoned and Vector2(position.x - home.x, position.z - home.z).length() > 34):
+	if c.get("prey"):
+		awake = false
+		hsm.dispatch(&"lose")
+		return
+	if Game.P.dead > 0 or (not summoned and pack.is_empty() and Vector2(position.x - home.x, position.z - home.z).length() > (90 if c.get("legend") else 34)):
 		awake = false
 		hp = top
 		hsm.dispatch(&"lose")
@@ -222,6 +279,15 @@ func do_chase(dt: float):
 			return
 	if summoned and d > 13:
 		s *= 1.35
+	if d < near_ - .6 or d < 7:
+		near_ = d
+		lost = 0.
+		if d < 7:
+			turns_ = 0
+	else:
+		lost += dt
+	if summoned and lost > 9 and d > 9 and come():
+		return
 	if wants(d):
 		tok = true
 		tokens += 1
@@ -229,10 +295,34 @@ func do_chase(dt: float):
 		return
 	walk(mv, s, dt)
 	legs()
+## Stuck behind a house or a fence: walk in from another side, where nobody is looking.
+func come() -> bool:
+	lost = 7.
+	var P := Game.P.position
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.is_position_in_frustum(position + Vector3.UP) and Game.I.clear_way(cam.global_position, position + Vector3.UP * 1.4):
+		return false
+	for k in 12:
+		var q := Vector2.from_angle(randf() * TAU) * randf_range(11, 17)
+		var p := Vector3(P.x + q.x, 0, P.z + q.y)
+		p.y = Game.H(p.x, p.z)
+		if absf(p.y - P.y) > 3 or (cam and cam.is_position_in_frustum(p + Vector3.UP)):
+			continue
+		if not Game.I.clear_way(P + Vector3.UP, p + Vector3.UP) or not Game.I.clear_way(p + Vector3.UP * 9, p + Vector3.UP * .5):
+			continue
+		position = p
+		via.clear()
+		near_ = 1e9
+		lost = 0.
+		det = 0.
+		turns_ = 0
+		reset_physics_interpolation()
+		return true
+	return false
 func wants(d: float) -> bool:
 	return cool <= 0 and d < (11. if fl else 13. if shootr else c.reach + .5) and tokens < 2 and Game.I.state == "play"
 func in_wind():
-	t = c.wind * Game.D.DIFF[Game.S.diff][1]
+	t = c.wind * Game.D.DIFF[Game.S.diff][1] * (1. - .22 * grit)
 	act(c.ready[0], .15, c.ready[2] / Game.D.DIFF[Game.S.diff][1], c.ready[1], true)
 	if shootr:
 		Game.fx.play("whisper" if fl else "swing")
@@ -261,7 +351,7 @@ func do_strike(dt: float):
 	walk(yaw, 0. if t <= .35 or shootr else 6. if c.get("beast") else 1.6, dt)
 	if t <= 0:
 		free_token()
-		cool = randf_range(1.1, 2.2) * (.75 if not elite.is_empty() else 1.)
+		cool = randf_range(1.1, 2.2) * (.75 - .35 * grit if not elite.is_empty() else 1.)
 		hsm.dispatch(&"done")
 func in_stagger():
 	act("Hurt1" if randf() < .5 else "Hurt2", .05, 1.3 if t < .5 else .7, 0, true)
@@ -279,14 +369,14 @@ func in_dead():
 	collision_mask = 0
 	remove_from_group("foe")
 	act("Die1", .08, 1.15, 0, true)
-	Game.S.gold += roundi((4 + randi() % 7) * (0. if c.get("beast") else 6. if not elite.is_empty() else 1.) * Game.boon("gold"))
+	if Game.I.deep:
+		Game.S.gold += roundi((4 + randi() % 7) * (0. if c.get("beast") else 1.) * Game.boon("gold"))
+	else:
+		Game.I.spoils.from(self)
 	Game.I.add_xp((8 + 2 * level) * (5 if not elite.is_empty() else 1))
 	Game.I.killed(self)
 	if type in ["revenant", "wisp"]:
 		Game.fx.play("whisper")
-		if randf() < .1 and Game.S.ore < 99:
-			Game.S.ore += 1
-			Game.ui.say("Found grave-root ore.", 2.5)
 func do_dead(dt: float):
 	t += dt
 	if randf() < .3:
@@ -318,7 +408,10 @@ func walk(mv: float, s: float, dt: float):
 		jam += dt
 		if jam > .3:
 			jam = 0
-			det = randf_range(.9, 1.8)
+			turns_ += 1 # follow the wall one way for longer and longer, then try the other way
+			det = minf(5., .8 + turns_ * .5)
+			if turns_ > 1 and turns_ % 4 != 0:
+				return
 			ds = 1. if randf() < .5 else -1.
 func legs():
 	if sp < .3:
@@ -331,7 +424,7 @@ func tick(dt: float):
 	var d := position.distance_to(Game.P.position)
 	var see := d < 62
 	a.visible = see
-	if not see and hp > 0:
+	if not see and hp > 0 and not summoned: # raiders keep coming even while nobody can see them
 		return
 	a.shadow(d < 24)
 	hsm.update(dt)

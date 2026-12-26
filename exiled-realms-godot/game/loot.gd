@@ -38,9 +38,32 @@ static func give(what: String) -> String:
 				S.relics.append(v)
 			return Side.RELICS[v][0]
 	return ""
+## Leather work at Bram's forge: name, words, which hide, what it adds, how much each time, how often.
+const CRAFT := {
+	"lining": ["Padded lining", "Wolf fur under the plates", "wolf", "def", 2, 15],
+	"cloak": ["Warm cloak", "Soft, and heavier than it looks", "deer", "hp", 1.5, 15],
+	"grip": ["Hide-bound grip", "The blade stops slipping", "boar", "atk", 1.2, 15],
+	"boots": ["Bone-studded boots", "They click on the stones", "bone", "run", 1.5, 6],
+	"edge": ["Moonsteel edge", "It cuts before it arrives", "moon", "atk", 3, 5],
+	"plates": ["Moonsteel plates", "Light as a promise", "moon", "hp", 3, 5],
+	"saddle": ["Good saddle", "Bramble picked the leather himself", "deer", "ride", 2, 5],
+	"barding": ["Horse armour", "Plates for his chest, neck and head", "moon", "barding", 25, 3]}
+static func craft_cost(k: String) -> Array: # hides, gold
+	var n := int(Game.S.craft.get(k, 0))
+	return [1 + n / 2 if CRAFT[k][2] == "moon" else 2 + n / 2, (120 + 130 * n) if CRAFT[k][2] == "moon" else 30 + 35 * n]
+static func craft(k: String):
+	var c := craft_cost(k)
+	var h: String = CRAFT[k][2]
+	if Game.S.hides[h] < c[0] or Game.S.gold < c[1] or int(Game.S.craft.get(k, 0)) >= CRAFT[k][5]:
+		return
+	Game.S.hides[h] -= c[0]
+	Game.S.gold -= c[1]
+	Game.S.craft[k] = int(Game.S.craft.get(k, 0)) + 1
+	Game.fx.play("level")
+	Game.I.save()
 static func slots() -> int:
 	return 2 + (1 if Game.S.level >= 10 else 0) + (1 if Game.S.gems.size() else 0)
-const WHAT := {"hp": "%d%% more health", "atk": "%d%% more attack", "def": "%d more defence", "stam": "Stamina returns %d%% faster", "mana": "%d more mana", "gold": "%d%% more gold", "xp": "%d%% more experience", "pot": "Potions heal %d%% more", "ride": "Bramble runs %d%% faster", "run": "You run %d%% faster", "leech": "%d health back for every enemy beaten", "night": "%d%% more attack at night", "first": "A first hit from hiding does %d%% more"}
+const WHAT := {"hp": "%d%% more health", "atk": "%d%% more attack", "def": "%d more defence", "stam": "Stamina returns %d%% faster", "mana": "%d more mana", "gold": "%d%% more gold", "xp": "%d%% more experience", "pot": "Potions heal %d%% more", "ride": "Bramble runs %d%% faster", "run": "You run %d%% faster", "leech": "%d health back for every enemy beaten", "night": "%d%% more attack at night", "barding": "Bramble takes %d%% less harm", "first": "A first hit from hiding does %d%% more"}
 static func says(c: String) -> String:
 	return WHAT[Side.CHARMS[c][2]] % Side.CHARMS[c][3]
 static func sum(key: String) -> float:
@@ -48,6 +71,9 @@ static func sum(key: String) -> float:
 	for c in Game.S.get("worn", []):
 		if Side.CHARMS[c][2] == key:
 			t += Side.CHARMS[c][3]
+	for k in CRAFT:
+		if CRAFT[k][3] == key:
+			t += CRAFT[k][4] * int(Game.S.get("craft", {}).get(k, 0))
 	if Game.I and Game.I.deep:
 		t += Game.I.deep.power.get(key, 0)
 	if key in ["gold", "xp"]:

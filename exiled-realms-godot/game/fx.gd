@@ -151,7 +151,7 @@ func warn(ty: int, x: float, z: float, size: float, yaw: float, time: float, w :
 	m.set_instance_shader_parameter("ty", ty)
 	m.set_instance_shader_parameter("w", w)
 	m.set_instance_shader_parameter("c", Color(c))
-	var d := {"m": m, "t": 0., "T": maxf(time, .01), "fn": fn}
+	var d := {"m": m, "t": 0., "T": maxf(time, .01), "fn": fn, "ty": ty, "x": x, "z": z, "r": size, "yaw": yaw, "w": w}
 	decals.append(d)
 	return d
 func drop(d):

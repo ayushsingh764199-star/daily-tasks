@@ -6,7 +6,8 @@ const CAMPS := [ # x, z, level, who lives there
 const CHESTS := [[-140.2, 56], [-214.9, 143.8], [-196.9, 161.6], [79, 137], [147, 72], [134, -14], [-255, 31], [-243, -57], [-222, -56], [273.4, -18.9], [14.7, 154.3], [-78, 128], [155.5, 190], [-106, 178], [300, 120], [-300, 90],
 	[-138, -148], [122, -246], [-217.9, -260.9], [-202.5, -262.6], [202, -139], [-96.4, -230.9], [10, -344], [-262, -392], [247, -377], [-198, -108], [262, -242], [96, -408], [-108, -434], [112, -100]]
 const CANDLES := [[-70, 60], [-170, 72], [-240, 60], [-215, 170], [40, 150], [100, 60], [180, -30], [236, 20], [120, 190], [-120, 130], [-40, 182], [-190, -30], [-60, -140], [-110, -100], [-240, -90], [-170, -300], [-260, -330], [-40, -440], [40, -300], [140, -350], [270, -290], [220, -200], [150, -119], [70, -90]]
-const HERDS := [["sheep", -119, 64, 5, 5], ["deer", 60, 60, 3, 9], ["deer", -200, 60, 3, 10], ["deer", 240, 40, 4, 10], ["deer", -60, 80, 2, 8], ["deer", 100, -70, 3, 10], ["deer", -130, -190, 2, 9], ["deer", 40, -250, 2, 9], ["deer", -300, 130, 3, 9], ["sheep", 40, 108, 3, 4]]
+const HERDS := [["sheep", -119, 64, 5, 5], ["sheep", 40, 108, 3, 4]]
+const DEER := [[60, 60, 3], [-200, 60, 3], [240, 40, 4], [-60, 80, 2], [100, -70, 3], [-300, 130, 3], [170, 140, 3], [-130, -190, 2], [40, -250, 2], [-230, -160, 3], [120, -170, 2], [220, -300, 3], [-120, -370, 3]]
 const TALES := [ # people met on the road
 	["f04", "Pedlar", "Potions! Slightly used. Don’t ask how. Two for thirty gold.", "sell"],
 	["f01", "Traveller", "They’re behind me! I dropped everything and ran!", "help"],
@@ -14,6 +15,10 @@ const TALES := [ # people met on the road
 	["f05", "Woman with a lantern", "I’m looking for my brother. He has a scar here. …No? Well. I’ve asked four thousand people. You’re the first who stopped.", "talk"],
 	["f10", "Gambler", "Heads you win thirty, tails I do. It’s a fair coin. It’s a FAIRLY fair coin.", "coin"]]
 var camps := {}
+var deer := {}
+var herd_z := {} # the walking dead near the hero: {"p": Vector2, "f": []}
+var next_z := 12. # seconds until the next herd
+var wright := {"day": -1, "go": false, "t": 0.} # is tonight one of the nights he walks?
 var herd := []
 var fires := []
 var sites := []
@@ -157,7 +162,7 @@ func chest(i: int):
 		Game.S.gold += gold
 		var more := ""
 		if i % 5 == 0:
-			more = Loot.give("c:" + ["coin", "root", "thimble", "glass", "tooth", "eye"][(i / 5) % 6])
+			more = Loot.give("o:2")
 		elif i % 3 == 0:
 			more = Loot.give("o:1")
 		elif i % 2 == 0:
@@ -190,6 +195,18 @@ func clear():
 			if is_instance_valid(f) and f.hp > 0:
 				f.gone()
 	camps = {}
+	for k in deer:
+		for f in deer[k]:
+			if is_instance_valid(f) and f.hp > 0:
+				f.gone()
+	deer = {}
+	for f in herd_z.get("f", []):
+		if is_instance_valid(f) and f.hp > 0:
+			f.gone()
+	herd_z = {}
+	if is_instance_valid(Game.I.legend):
+		Game.I.legend.gone()
+	Game.I.legend = null
 	bye()
 func bye():
 	if road.has("f") and is_instance_valid(road.f):
@@ -244,7 +261,7 @@ func tick(dt: float):
 				Game.S.gold += g
 				Game.ui.say("The camp is quiet. You find %d gold." % g if c[3].has("raider") else "The path is safe again.", 3)
 				if randf() < .25:
-					Loot.give("p:1")
+					G.spoils.put("p:1", Vector3(c[0], Game.H(c[0], c[1]), c[1]))
 		elif d < 66 and d > 24 and G.quests.live.values().filter(func(L): return L.foes.size() > 0).is_empty() and Game.S.step >= G.at("prologue_3"):
 			camps[i] = {"f": [], "beaten": false}
 			for q in c[3].size():
@@ -252,6 +269,60 @@ func tick(dt: float):
 				G.push_out(f, .6)
 				f.home = f.position
 				camps[i].f.append(f)
+			if Game.S.spoil.any(func(q): return int(q[1]) == i): # a chief sits here, and he has something
+				var k := Spoils.kind(i)
+				var f := Foe.new().setup(k, c[0], c[1], G.foe_level(c[2] + 1)).grow([Spoils.CHIEF[k][0], Spoils.chief(i), 1.2, 2.3])
+				G.add_child(f)
+				f.reset_physics_interpolation()
+				G.push_out(f, .7)
+				f.home = f.position
+				f.set_meta("camp", i)
+				camps[i].f.append(f)
+	night(here)
+	# deer, and the legendary animals
+	for i in DEER.size():
+		var c: Array = DEER[i]
+		var d := here.distance_to(Vector2(c[0], c[1]))
+		if deer.has(i):
+			if d > 130:
+				var some := false
+				for f in deer[i]:
+					if is_instance_valid(f) and f.hp > 0:
+						some = true
+						f.gone()
+				if some or randf() < .003: # an empty meadow fills again, slowly
+					deer.erase(i)
+		elif d < 74 and d > 30:
+			deer[i] = []
+			for q in c[2]:
+				var f := G.spawn("deer", c[0] + sin(q * 2.4) * 5., c[1] + cos(q * 2.4) * 5., clampi(int(Game.S.level), 1, 12))
+				G.push_out(f, .6)
+				f.home = f.position
+				deer[i].append(f)
+	if is_instance_valid(G.legend) and G.legend.hp > 0:
+		if G.legend.id == "wright":
+			if here.distance_to(Vector2(G.legend.position.x, G.legend.position.z)) > 120:
+				G.legend.gone()
+				G.legend = null
+		elif not G.legend.awake and here.distance_to(Vector2(G.legend.position.x, G.legend.position.z)) > 130 or (not G.legend.awake and not Hunts.due(G.legend.id)):
+			G.legend.gone()
+			G.legend = null
+	else:
+		G.legend = null
+		for k in Hunts.LIST:
+			var q: Dictionary = Hunts.LIST[k]
+			var d := here.distance_to(Vector2(q.at[0], q.at[1]))
+			if d < 90 and d > 20 and Hunts.due(k):
+				var f := Hunts.new().from_list(k)
+				G.add_child(f)
+				f.reset_physics_interpolation()
+				G.push_out(f, 1.)
+				f.home = f.position
+				G.legend = f
+				Game.ui.toast(q.n, q.t + " is near.", 4)
+				Game.fx.play("howl" if q.fur == "wolf" else "whisper")
+				Game.ui.tip("legend")
+				break
 	# somebody on the road now and then
 	road_t -= .5
 	if road.has("f"):
@@ -260,6 +331,93 @@ func tick(dt: float):
 			road_t = randf_range(70, 140)
 	elif road_t <= 0 and not Game.in_town(P.position) and Vector2(P.position.x, P.position.z + 112).length() > 40:
 		meet()
+## Night: the dead. Herds of shamblers, runners and bloated ones, and now and then the one who walks alone.
+func night(here: Vector2):
+	var G := Game.I
+	var S := Game.S
+	var dark: bool = Game.life.n > .55 and S.step >= G.at("prologue_5")
+	if not herd_z.is_empty():
+		var l: Array = herd_z.f.filter(func(f): return is_instance_valid(f) and f.hp > 0)
+		if not dark: # the sun takes them
+			for f in l:
+				Game.fx.burst(f.position + Vector3.UP, 24, "#b8b0a0", 2.4, 1.2, .16, 1., -.6)
+				f.gone()
+			if l.size():
+				Game.ui.say("Sunrise. The dead fall apart.", 3)
+			herd_z = {}
+			return
+		if l.is_empty():
+			herd_z = {}
+			next_z = randf_range(40, 75)
+			return
+		if here.distance_to(herd_z.p) > 110:
+			for f in l:
+				f.gone()
+			herd_z = {}
+			next_z = 10.
+			return
+		var to: Vector2 = (here - herd_z.p).normalized().rotated(sin(flash_t * .13) * .9) # they drift your way, but not straight
+		var q: Vector2 = herd_z.p + to * .55
+		if Game.wet(q.x, q.y) < .2 and not Game.in_town(Vector3(q.x, 0, q.y)):
+			herd_z.p = q
+		for f in l:
+			if f.awake:
+				herd_z.p = herd_z.p.lerp(Vector2(f.position.x, f.position.z), .06)
+	elif dark:
+		next_z -= .5
+		if next_z <= 0:
+			var p := edge(here, 40, 52)
+			if p == Vector2.INF:
+				next_z = 4.
+			else:
+				raise_herd(p)
+	if dark and int(S.day) != wright.day:
+		wright = {"day": int(S.day), "go": randf() < .22 and S.level >= 6, "t": randf_range(15, 50)}
+	if dark and wright.go and G.legend == null and herd_z.is_empty():
+		wright.t -= .5
+		if wright.t <= 0:
+			var p := edge(here, 34, 44)
+			if p != Vector2.INF:
+				wright.go = false
+				lone(p)
+	if is_instance_valid(G.legend) and G.legend.id == "wright" and not dark:
+		Game.fx.burst(G.legend.position + Vector3.UP, 40, "#c07aff", 4, 1.4, .16, 1.)
+		G.legend.gone()
+		G.legend = null
+## A dry, open place in the dark, away from the villages.
+func edge(here: Vector2, a: float, b: float) -> Vector2:
+	for k in 14:
+		var p := here + Vector2.from_angle(randf() * TAU) * randf_range(a, b)
+		if absf(p.x) > 318 or p.y > 196 or p.y < -448 or Game.wet(p.x, p.y) > .05 or absf(Game.H(p.x, p.y) - Game.P.position.y) > 9:
+			continue
+		if Vector2(p.x, p.y - 4).length() < 62 or Vector2(p.x, p.y + 112).length() < 44 or p.distance_to(Game.AR) < 44:
+			continue
+		return p
+	return Vector2.INF
+func raise_herd(p: Vector2):
+	var S := Game.S
+	var n := clampi(4 + int(S.level) / 4, 4, 8)
+	herd_z = {"p": p, "f": []}
+	for i in n:
+		var k := "z3" if i == 0 and S.level >= 7 else "z2" if i % 3 == 1 and S.level >= 5 else "z1"
+		var o := Vector2.from_angle(i * 2.4) * (1.2 + i * .62)
+		var f := Game.I.spawn(k, p.x + o.x, p.y + o.y, Game.I.foe_level(6 if p.y > -70 else 12))
+		Game.I.push_out(f, .5)
+		f.home = Vector3(o.x, 0, o.y) # its own place inside the herd
+		f.pack = herd_z
+		herd_z.f.append(f)
+	Game.fx.play("die", .6)
+	Game.ui.tip("dead")
+func lone(p: Vector2):
+	var f := Hunts.new().from_list("wright")
+	f.position = Vector3(p.x, Game.H(p.x, p.y), p.y)
+	f.home = f.position
+	Game.I.add_child(f)
+	f.reset_physics_interpolation()
+	Game.I.legend = f
+	Game.ui.toast("The Gravewright", "He Dug Them All. He is walking tonight.", 4.5)
+	Game.fx.play("bell")
+	Game.ui.tip("wright")
 func meet():
 	road_t = 20.
 	var P := Game.P

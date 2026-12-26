@@ -7,6 +7,7 @@ const H := 696.
 static var zoom := 1.9
 static var pan := Vector2.ZERO
 static var filter := 0
+static var focus := Vector2.INF # a place somebody asked to see
 # --- map ---
 static func map(u: Ui, v: VBoxContainer):
 	var h := HBoxContainer.new()
@@ -15,14 +16,37 @@ static func map(u: Ui, v: VBoxContainer):
 	var box := PanelContainer.new()
 	box.add_theme_stylebox_override("panel", Ui.frame("panel", 52, 10, 10))
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	h.add_child(box)
 	var m := Control.new()
 	m.clip_contents = true
-	m.custom_minimum_size = Vector2(0, 570)
+	m.custom_minimum_size = Vector2(0, u.root.get_viewport_rect().size.y - 196 - u.safe.y)
 	box.add_child(m)
-	pan = Vector2(Game.P.position.x, Game.P.position.z)
-	m.draw.connect(paint.bind(u, m))
+	whole(Vector2(1, u.root.get_viewport_rect().size.y - 196 - u.safe.y))
+	var mark := focus
+	if focus != Vector2.INF:
+		pan = focus
+		zoom = 2.6
+		focus = Vector2.INF
+	m.draw.connect(paint.bind(u, m, mark))
+	var st := [Vector2.ZERO, false]
+	var bar := HBoxContainer.new()
 	m.gui_input.connect(func(e):
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed:
+				st[0] = e.position
+			elif e.position.distance_to(st[0]) < 14: # a tap, not a drag: put a mark here
+				var w: Vector2 = (e.position - m.size / 2) / zoom + pan
+				w = w.clamp(Vector2(-330, -460), Vector2(330, 204))
+				var t := "Your mark"
+				for s in Game.I.wilds.sites:
+					if s.id in Game.S.found and Vector2(s.p.x, s.p.z).distance_to(w) < maxf(12, 22 / zoom):
+						t = s.n
+						w = Vector2(s.p.x, s.p.z)
+				Game.I.pin = {"t": t, "p": Vector3(w.x, 0, w.y)}
+				bar.visible = true
+				Game.fx.play("pick")
+				m.queue_redraw()
 		if (e is InputEventMouseMotion and e.button_mask) or e is InputEventScreenDrag:
 			pan -= e.relative / zoom
 			pan = pan.clamp(Vector2(-340, -470), Vector2(340, 214))
@@ -36,18 +60,46 @@ static func map(u: Ui, v: VBoxContainer):
 	z.add_theme_constant_override("separation", 8)
 	side.add_child(z)
 	for q in [["Closer", 1.5], ["Further", 1 / 1.5]]:
-		var b := u.button(q[0], func(): zoom = clampf(zoom * q[1], .78, 6.); m.queue_redraw())
+		var b := u.button(q[0], func(): zoom = clampf(zoom * q[1], fit_, 6.); m.queue_redraw())
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		z.add_child(b)
-	var me := u.button("Me", func(): pan = Vector2(Game.P.position.x, Game.P.position.z); zoom = 1.9; m.queue_redraw())
-	z.add_child(me)
+	var z2 := HBoxContainer.new()
+	z2.add_theme_constant_override("separation", 8)
+	side.add_child(z2)
+	for q in [["Whole map", func(): whole(m.size); m.queue_redraw()], ["Me", func(): pan = Vector2(Game.P.position.x, Game.P.position.z); zoom = 2.4; m.queue_redraw()]]:
+		var b := u.button(q[0], q[1])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		z2.add_child(b)
+	bar.add_theme_constant_override("separation", 8)
+	bar.visible = not Game.I.pin.is_empty()
+	side.add_child(bar)
+	bar.add_child(u.button("Go there", func(): Game.I.way_t = 16.; u.close(); u.say("Follow the line of sparks.", 3), true))
+	bar.add_child(u.button("Remove mark", func(): Game.I.pin = {}; bar.visible = false; m.queue_redraw()))
+	var tapn := u.label("Tap the map to put a mark anywhere.", 23, Ui.DIM)
+	side.add_child(tapn)
 	side.add_child(u.label("Places found: %d of %d" % [Game.S.found.size(), Game.I.wilds.sites.size()], 27, Ui.GOLD))
-	var key := u.label("Yellow: what you’re following. Blue: your other quests. Gold “!”: somebody needs help. Flame: a waystone you can travel to.", 24, Ui.DIM)
-	key.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	key.custom_minimum_size.x = 390
+	var key := GridContainer.new()
+	key.columns = 2
+	key.add_theme_constant_override("h_separation", 10)
+	key.add_theme_constant_override("v_separation", 4)
 	side.add_child(key)
+	for q in [["quest", "Your goal", "#ffd24a"], ["journal", "Your other quests", "#8ad0ff"], ["ask", "Needs help", "#ffd27a"], ["skull", "Villain with loot", "#ffffff"], ["paw", "Legendary animal", "#ffffff"], ["stone", "Waystone", "#ffffff"]]:
+		var x := HBoxContainer.new()
+		x.custom_minimum_size.x = 196
+		x.add_theme_constant_override("separation", 6)
+		var i := Ui.pic(q[0], 28)
+		i.modulate = Color(q[2])
+		x.add_child(i)
+		x.add_child(u.label(q[1], 21, Ui.DIM))
+		key.add_child(x)
 	side.add_child(u.heading("Travel", "stone"))
 	travel(u, side, -1)
+static var fit_ := 1.
+## As far out as needed to see all of it.
+static func whole(size: Vector2):
+	fit_ = size.y / (H - 14.) if size.x < 10 else minf(size.x / W, size.y / (H - 14.))
+	zoom = fit_
+	pan = Vector2(0, Z0 + H / 2)
 static func travel(u: Ui, into: Container, here: int):
 	var hot: bool = Game.I.deep != null or Game.I.boss != null or Game.I.mini != null or not Game.I.fight.is_empty() or Game.I.foes().any(func(f): return f.awake and f.hp > 0 and f.position.distance_to(Game.P.position) < 40)
 	var n := 0
@@ -66,7 +118,7 @@ static func travel(u: Ui, into: Container, here: int):
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.custom_minimum_size.x = 390
 		into.add_child(t)
-static func paint(u: Ui, m: Control):
+static func paint(u: Ui, m: Control, mark := Vector2.INF):
 	var at := func(x: float, z: float) -> Vector2:
 		return m.size / 2 + (Vector2(x, z) - pan) * zoom
 	m.draw_rect(Rect2(Vector2.ZERO, m.size), Color("#17140f"))
@@ -76,9 +128,11 @@ static func paint(u: Ui, m: Control):
 		var ws := u.big.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x
 		m.draw_string_outline(u.big, p - Vector2(ws / 2, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, 8, Color(Ui.SLATE, .88))
 		m.draw_string(u.big, p - Vector2(ws / 2, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, s, c)
-	word.call("Open Grassland", at.call(-150, 10), 30, Color(1, .95, .8, .55))
-	word.call("Haunted Forest", at.call(-60, -270), 30, Color(.8, .92, .9, .55))
+	word.call("Open Grassland", at.call(-190, 100), 30, Color(1, .95, .8, .8))
+	word.call("Haunted Forest", at.call(170, -330), 30, Color(.8, .92, .9, .8))
+	var small := clampf(zoom / 1.9, .62, 1.)
 	var ico := func(n: String, p: Vector2, s: float, c := Color.WHITE, back := true):
+		s *= small
 		if back:
 			m.draw_circle(p, s * .62, Color(Ui.SLATE, .9), true, -1, true)
 		m.draw_texture_rect(Ui.tx(n), Rect2(p - Vector2(s, s) / 2, Vector2(s, s)), false, c)
@@ -86,12 +140,28 @@ static func paint(u: Ui, m: Control):
 		word.call(q[0], at.call(q[1], q[2]), 25, Ui.INK)
 	for s in Game.I.wilds.sites:
 		var p: Vector2 = at.call(s.p.x, s.p.z)
-		if s.id in S.found:
-			word.call(s.n, p + Vector2(0, -16), 21, Ui.INK)
-			m.draw_circle(p, 5, Ui.INK, true, -1, true)
+		if s.id in S.found and zoom > 1.4:
+			word.call(s.n, p + Vector2(0, 30 + 8 * zoom), 21, Ui.INK)
+		elif zoom < 1.5:
+			m.draw_circle(p + Vector2(0, 14), 4, Color(1, .95, .85, .8), true, -1, true)
 		else:
+			p += Vector2(0, 26)
 			m.draw_circle(p, 13, Color(Ui.SLATE, .75), true, -1, true)
 			m.draw_string(u.big, p + Vector2(-6, 8), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Color(1, .95, .85, .75))
+	for k in Hunts.LIST:
+		var q: Dictionary = Hunts.LIST[k]
+		var p: Vector2 = at.call(q.at[0], q.at[1])
+		m.draw_arc(p, 34 * zoom, 0, TAU, 60, Color(Color(q.c), .55), 2, true)
+		m.draw_circle(p, 34 * zoom, Color(Color(q.c), .10))
+		ico.call("paw", p, 30., Color(q.c) if int(S.legend.get(k, 0)) <= int(S.day) else Color(.5, .5, .5))
+		if zoom > 1.4:
+			word.call(q.n, p + Vector2(0, 38), 20, Color(q.c))
+	for q in S.spoil:
+		var c: Array = Wilds.CAMPS[int(q[1])]
+		var p: Vector2 = at.call(c[0], c[1])
+		ico.call("skull", p, 30.)
+		if zoom > 1.4:
+			word.call(Spoils.chief(int(q[1])), p + Vector2(0, 38), 20, Color("#ffb0a0"))
 	for i in Game.data.shrines.size():
 		if i in S.lit:
 			var a: Array = Game.data.shrines[i]
@@ -124,6 +194,28 @@ static func paint(u: Ui, m: Control):
 		ico.call("quest", at.call(p.x, p.z), 36., Color("#ffd24a"))
 	if S.horse:
 		ico.call("horse", at.call(Game.I.horse.position.x, Game.I.horse.position.z), 26.)
+	if not Game.I.pin.is_empty():
+		var p: Vector2 = at.call(Game.I.pin.p.x, Game.I.pin.p.z)
+		m.draw_circle(p, 5, Color("#ff5a3c"), true, -1, true)
+		m.draw_line(p, p + Vector2(0, -30), Color("#2a1a12"), 5)
+		m.draw_circle(p + Vector2(0, -36), 13, Color("#2a1a12"), true, -1, true)
+		m.draw_circle(p + Vector2(0, -36), 10, Color("#ff5a3c"), true, -1, true)
+		m.draw_circle(p + Vector2(0, -36), 4, Color("#ffe0c8"), true, -1, true)
+		word.call(Game.I.pin.t, p + Vector2(0, -56), 21, Color("#ffc8b0"))
+	if mark != Vector2.INF:
+		var p: Vector2 = at.call(mark.x, mark.y)
+		m.draw_arc(p, 26, 0, TAU, 40, Color("#ffd24a"), 5, true)
+	# north, and how far 100 metres is
+	var n := Vector2(52, 60)
+	m.draw_circle(n, 34, Color(Ui.SLATE, .8), true, -1, true)
+	m.draw_arc(n, 34, 0, TAU, 48, Color("#b98d4a"), 2, true)
+	m.draw_colored_polygon(PackedVector2Array([n + Vector2(0, -28), n + Vector2(8, 0), n + Vector2(-8, 0)]), Color("#d8503c"))
+	m.draw_colored_polygon(PackedVector2Array([n + Vector2(0, 28), n + Vector2(8, 0), n + Vector2(-8, 0)]), Color("#d8cdb0"))
+	m.draw_string(u.big, n + Vector2(38, 9), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Ui.INK)
+	var e := Vector2(30, m.size.y - 26)
+	m.draw_rect(Rect2(e - Vector2(10, 26), Vector2(100 * zoom + 20, 42)), Color(Ui.SLATE, .7))
+	m.draw_line(e + Vector2(0, 6), e + Vector2(100 * zoom, 6), Ui.INK, 4)
+	m.draw_string(u.big, e + Vector2(0, -2), "100 m", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Ui.INK)
 	var c: Vector2 = at.call(Game.P.position.x, Game.P.position.z)
 	var a := PI - Game.P.yaw
 	for k in [[1.35, Ui.SLATE], [1., Color.WHITE]]:
@@ -158,15 +250,7 @@ static func journal(u: Ui, v: VBoxContainer):
 		for i in 3:
 			if S.step > g0 or i in S.prog:
 				l.add_child(u.card(D.STONES[i][0], D.STONES[i][1], null))
-	l.add_child(u.heading("Side quests in hand: %d" % S.sq.size(), "journal"))
-	if S.sq.is_empty():
-		var t := u.label("Look for a gold “!” over somebody’s head, or on the map.", 26, Ui.DIM)
-		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.add_child(t)
-	for id in S.sq:
-		var w := Q.words(id)
-		var p := Q.target(id)
-		l.add_child(u.card(Q.all[id].t, "%s%s. %d m away." % [w[0], " (" + w[1] + ")" if w[1] else "", int(Vector2(p.x - Game.P.position.x, p.z - Game.P.position.z).length())], follow.call(id), Ui.INK, "ask"))
+	l.add_child(u.card("Side quests: %d" % S.sq.size(), "They have their own page now, with every step.", u.button("Open", func(): u.screen("side"), true), Ui.INK, "ask"))
 	for s in D.SIDE:
 		var x = S.side.get(s.id)
 		if x != null and not x.get("done"):
@@ -175,19 +259,6 @@ static func journal(u: Ui, v: VBoxContainer):
 		var j := Game.I.job(S.job.id)
 		l.add_child(u.heading("Work from the inn", "work"))
 		l.add_child(u.card(j[2], "%s\n%d of %d done." % [j[3], int(S.job.got), j[5]], null))
-	var give := []
-	for n in Q.givers:
-		var a := Q.about(n)
-		if a.size() and a[0] == "new":
-			give.append([n, a[1]])
-	give.sort_custom(func(x, y): return Q.all[x[1]].lv < Q.all[y[1]].lv)
-	r.add_child(u.heading("People who need help: %d" % give.size(), "people"))
-	for k in give.slice(0, 7):
-		var p := Q.spot(k[0])
-		var where := "Hearthcross" if Game.in_town(p) else "Lantern Hollow" if Vector2(p.x, p.z + 112).length() < 26 else "out in the " + ("forest" if p.z < -70 else "grassland")
-		r.add_child(u.card(k[0], "In %s. Level %d." % [where, Q.all[k[1]].lv] if where[0] == where[0].to_upper() else "%s. Level %d." % [where.capitalize().left(1) + where.substr(1), Q.all[k[1]].lv], null, Ui.INK, "ask"))
-	if give.size() > 7:
-		r.add_child(u.label("And %d more, on the map." % (give.size() - 7), 25, Ui.DIM))
 	var gr := Side.GRASS.filter(func(x): return x.id in S.sqd).size()
 	var wo := Side.WOOD.filter(func(x): return x.id in S.sqd).size()
 	r.add_child(u.heading("Finished", "deed"))
@@ -208,7 +279,7 @@ static func bag(u: Ui, v: VBoxContainer):
 	var pick := HBoxContainer.new()
 	pick.add_theme_constant_override("separation", 10)
 	v.add_child(pick)
-	var tabs := [["Charms", "charm"], ["Blade trails", "trail"], ["Bramble", "horse"], ["Deeds", "deed"], ["Fish and keepsakes", "fish"]]
+	var tabs := [["Charms", "charm"], ["Blade trails", "trail"], ["Coats", "horse"], ["Deeds", "deed"], ["Fish and keepsakes", "fish"], ["Hides", "hide"]]
 	for i in tabs.size():
 		var b := u.button(tabs[i][0], func(): filter = i; u.screen("bag"), filter == i)
 		b.icon = Ui.tx(tabs[i][1])
@@ -238,14 +309,14 @@ static func bag(u: Ui, v: VBoxContainer):
 				var has: bool = t in S.trails
 				var b := u.button("In use" if S.trail == t else "Use", func(): S.trail = t; Game.P.trail(); Game.I.save(); u.screen("bag"), S.trail != t)
 				b.disabled = not has or S.trail == t
-				put.call(Side.TRAILS[t][0] if has else "Not found yet", "" if has else "A reward for a quest or a deed", b, Color(Side.TRAILS[t][1]) if has else Ui.DIM, "trail")
+				put.call(Side.TRAILS[t][0] if has else "Not found yet", "" if has else "Somebody out there has it", b, Color(Side.TRAILS[t][1]) if has else Ui.DIM, "trail")
 		2:
-			note.call("Coats for Bramble. He likes all of them. %d of %d." % [S.coats.size(), Side.COATS.size()])
+			note.call("Coats for Bramble, for when he is yours in the third realm. %d of %d." % [S.coats.size(), Side.COATS.size()])
 			for t in Side.COATS:
 				var has: bool = t in S.coats
 				var b := u.button("In use" if S.coat == t else "Use", func(): S.coat = t; Game.I.horse.dress(); Game.I.save(); u.screen("bag"), S.coat != t)
 				b.disabled = not has or S.coat == t
-				put.call(Side.COATS[t][0] if has else "Not found yet", "" if has else "A reward for a quest or a deed", b, Ui.INK if has else Ui.DIM, "horse")
+				put.call(Side.COATS[t][0] if has else "Not found yet", "" if has else "Somebody out there has it", b, Ui.INK if has else Ui.DIM, "horse")
 		3:
 			note.call("%d of %d done." % [S.deeds.size(), Deeds.LIST.size()])
 			for d in Deeds.LIST:
@@ -258,6 +329,15 @@ static func bag(u: Ui, v: VBoxContainer):
 				put.call(f[0] if n else "?", "Caught %d" % n if n else "%s" % ["", "Common", "Sometimes", "Rare", "Very rare", "Nobody believes in it"][f[1]], null, Ui.INK if n else Ui.DIM, "fish")
 			for k in S.relics:
 				put.call(Side.RELICS[k][0], Side.RELICS[k][1], null, Ui.GOLD, "bag")
+		5:
+			note.call("Hunt animals for hides. Bram turns them into better gear at his forge.")
+			for k in Spoils.FUR:
+				put.call("%s: %d" % [Spoils.FUR[k][0], int(S.hides[k])], "For: " + ", ".join(Loot.CRAFT.values().filter(func(x): return x[2] == k).map(func(x): return x[0].to_lower())), null, Ui.INK, "hide")
+			for k in S.trophies:
+				put.call(Hunts.LIST[k].hide, "Take it to Bram. It becomes %s." % Side.CHARMS[Hunts.LIST[k].charm][0], null, Color(Hunts.LIST[k].c), "paw")
+			for k in Loot.CRAFT:
+				if int(S.craft.get(k, 0)):
+					put.call("%s, made %d times" % [Loot.CRAFT[k][0], int(S.craft[k])], Loot.CRAFT[k][1], null, Ui.GOLD, "armour")
 	v.add_child(g)
 # --- bounties, the Veil ---
 static func bounties(u: Ui, v: VBoxContainer):

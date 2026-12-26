@@ -77,13 +77,19 @@ var said := false
 var fl_t := 0.
 var y_ := -6.5
 var warned := []
-const DMG := 122.
+const DMG := 132.
+var lv := 15
+var hard := 1.
+var chain := 0 # blows still to come without a rest
+var wrath := false
 func _ready():
 	add_to_group("boss")
 	a = Actor.new("morthael")
 	a.scale = Vector3.ONE * 1.45
 	add_child(a)
-	top = float(2500 + 230 * int(Game.D.BOSS.level)) * (1. + .35 * int(Game.S.get("exile", 0)))
+	lv = maxi(int(Game.D.BOSS.level), int(Game.S.level)) # he is never weaker than you
+	hard = 1. + .03 * (lv - 15)
+	top = float(2500 + 230 * lv) * 1.28 * (1. + .35 * int(Game.S.get("exile", 0)))
 	hp = top
 	core = MeshInstance3D.new()
 	var sm := SphereMesh.new()
@@ -140,7 +146,7 @@ func tick(dt: float):
 	var v := P.position - position
 	var d := Vector2(v.x, v.z).length()
 	var py := atan2(v.x, v.z)
-	var W: float = Game.D.DIFF[Game.S.diff][1]
+	var W: float = Game.D.DIFF[Game.S.diff][1] * (.90 if phase < 2 else .84) * (.85 if wrath else 1.) * (.78 if chain > 0 else 1.)
 	var sway := sin(tm * .9)
 	var G := {"hips": [0, 0, .02 * sway], "chest": [.06 + .03 * sin(tm * 1.1), .04 * sway, 0], "head": [.12, .10 * sin(tm * .6), .04 * sway], "uaL": [-.10, 0, .10 + .04 * sway], "uaR": [-.10, 0, -.10 + .04 * sway], "faL": [-.10, 0, 0], "faR": [-.10, 0, 0], "haL": [.1, 0, 0], "haR": [.1, 0, 0], "cp1": [.05 * sin(tm * 1.3), 0, .03 * sin(tm)], "cp2": [.10 * sin(tm * 1.5), 0, .05 * cos(tm)]}
 	var k := 1 - exp(-6 * dt)
@@ -185,6 +191,11 @@ func tick(dt: float):
 			return
 	else:
 		var f := hp / top
+		if f < .14 and not wrath and phase == 3:
+			wrath = true
+			Game.fx.play("roar")
+			Game.I.shake(.6)
+			Game.ui.say("“Stay. STAY. You will all stay with me.”", 4)
 		var ph := 1 if f > .70 else 2 if f > .35 else 3
 		if ph > phase and s == "move":
 			shift(ph)
@@ -233,7 +244,7 @@ func tick(dt: float):
 					k = 1 - exp(-16 * dt)
 				if t < -.55:
 					s = "move"
-					cool = randf_range(.8, 1.5) / (1.35 if phase == 3 else 1.)
+					rest()
 			"slam":
 				if t > 0:
 					G.chest = [-.30, 0, 0]
@@ -256,14 +267,14 @@ func tick(dt: float):
 					t = exposed
 				elif t < -.9:
 					s = "move"
-					cool = randf_range(.7, 1.3)
+					rest()
 			"roots":
 				G.chest = [.35, 0, 0]
 				G.uaL = [-.9, 0, .5]
 				G.uaR = [-.9, 0, -.5]
 				if t < -.6:
 					s = "move"
-					cool = randf_range(.8, 1.4)
+					rest()
 			"summon":
 				G.chest = [-.15, 0, 0]
 				G.uaL = [-1.3, 0, .8]
@@ -354,6 +365,16 @@ func cleanse(g):
 	t = 5
 	clear_warn()
 	Game.ui.say("The grave answers. His heart is open.", 3)
+## Between blows. Later in the fight one blow often runs straight into the next.
+func rest():
+	if chain > 0:
+		chain -= 1
+		cool = .12
+	elif randf() < [.25, .25, .42, .60][phase]:
+		chain = 1 if phase < 3 else randi_range(1, 2)
+		cool = .15
+	else:
+		cool = randf_range(.6, 1.15) / (1.35 if phase == 3 else 1.)
 func choose(d: float, py: float, W: float):
 	var P := Game.P
 	var o := ["roots", "slam", "roots"] if d > 9 else ["sweep", "slam", "roots" if phase > 1 else "sweep"]
@@ -372,7 +393,7 @@ func choose(d: float, py: float, W: float):
 			T = 1.25 * W * (.88 if phase == 3 else 1.)
 			t = T
 			var yw := yaw
-			w(1, x0, z0, 8.2, yw, T, 1.25, func(): Game.fx.play("heavy"); if Fx.inside(1, x0, z0, 8.2, yw, 1.25, P.position): P.hurt(DMG, position, true))
+			w(1, x0, z0, 8.2, yw, T, 1.25, func(): Game.fx.play("heavy"); if Fx.inside(1, x0, z0, 8.2, yw, 1.25, P.position): P.hurt(DMG * hard, position, true))
 		"slam":
 			T = 1.2 * W * (.88 if phase == 3 else 1.)
 			t = T
@@ -381,7 +402,7 @@ func choose(d: float, py: float, W: float):
 			var z := z0 + cos(py) * rr
 			yaw = py
 			var open := not sealed()
-			w(0, x, z, 3.1, 0, T, 1, func(): Game.fx.play("slam"); Game.I.shake(.6); Game.fx.burst(Vector3(x, Game.H(x, z) + .2, z), 36, "#b9a88a", 7, 1.2, .24, .9, 7); exposed = 3.3 if open else exposed; if Fx.inside(0, x, z, 3.1, 0, 1, P.position): P.hurt(DMG * 1.15, Vector3(x, 0, z), true))
+			w(0, x, z, 3.1, 0, T, 1, func(): Game.fx.play("slam"); Game.I.shake(.6); Game.fx.burst(Vector3(x, Game.H(x, z) + .2, z), 36, "#b9a88a", 7, 1.2, .24, .9, 7); exposed = 2.7 if open and chain <= 0 else exposed; if Fx.inside(0, x, z, 3.1, 0, 1, P.position): P.hurt(DMG * hard * 1.15, Vector3(x, 0, z), true))
 		"roots":
 			T = 1.15 * W
 			t = T
@@ -400,7 +421,7 @@ func root_line(i: int, x: float, z: float, q: float):
 	for j in range(2, 13):
 		Game.fx.erupt(x + sin(q) * j * 1.45, z + cos(q) * j * 1.45)
 	if Fx.inside(2, x, z, 19, q, .045, Game.P.position):
-		Game.P.hurt(DMG * .8, Vector3(x, 0, z), true)
+		Game.P.hurt(DMG * hard * .8, Vector3(x, 0, z), true)
 func leave():
 	clear_warn()
 	for o in seals:

@@ -30,6 +30,9 @@ func run():
 	await deep(g)
 	await films(g)
 	await fingers(g)
+	await rise(g)
+	await prize(g)
+	await dead(g)
 	print("%d checks, %d failed" % [n, bad]); quit(1 if bad else 0)
 
 # Real touches on the glass, the same events a phone sends.
@@ -39,6 +42,8 @@ func fingers(g):
 	var u = load("res://game/ui.gd").I if "I" in load("res://game/ui.gd") else g.ui
 	g.state = "play"; await process_frame; await process_frame
 	var v: Vector2 = u.root.get_viewport_rect().size; var st: Vector2 = u.spot("stick").p
+	var u0 = g.spawn("raider", g.P.position.x + 5, g.P.position.z, 1); u0.awake = true; g.S.weapon = maxi(g.S.weapon, 0); g.S.level = maxi(g.S.level, 12); for q in 40: await physics_frame
+	ok(u.calm > .9, "the attack buttons light up near an enemy"); u0.gone()
 	u.touch.clear(); down(0, st); ok(u.stick_id == 0 and u.touch.is_empty(), "a finger on the stick takes the stick and no button")
 	drag(0, st + Vector2(0, -80), Vector2(0, -80)); ok(g.P.inp.y > .8 and u.touch.is_empty(), "pushing the stick up walks forward")
 	var a: Vector3 = g.P.position; for q in 60: await physics_frame
@@ -46,8 +51,9 @@ func fingers(g):
 	var free := Vector2(v.x * .60, v.y * .42); down(1, free); ok(u.look_id == 1 and u.touch.is_empty(), "empty screen turns the camera and never attacks"); var y: Vector2 = g.turn; drag(1, free + Vector2(40, 0), Vector2(40, 0)); ok(g.turn != y, "dragging on empty screen turns the camera"); down(1, free, false)
 	ok(u.stick_id == 0 and g.P.inp.y > .8, "walking goes on while the other hand is used")
 	for k in u.PAD:
-		var b = u.spot(k); if b.hide or (k == "lock" and u.calm < .5): continue
-		u.touch.clear(); down(2, b.p); ok(u.touch.size() == 1 and u.touch.get(2) == k, "button %s presses itself, not %s" % [k, u.touch.get(2)]); down(2, b.p, false); ok(not u.touch.has(2), "button %s lets go" % k)
+		var b = u.spot(k); if b.hide: continue
+		if k[0] == "s" and k.length() == 2 and (not g.opened(int(k[1]))): continue
+		u.calm = 1.; u.touch.clear(); down(2, b.p); ok(u.touch.size() == 1 and u.touch.get(2) == k, "button %s presses itself, not %s" % [k, u.touch.get(2)]); down(2, b.p, false); ok(not u.touch.has(2), "button %s lets go" % k)
 		if g.state != "play": g.state = "play"
 		await process_frame
 	down(0, st, false); ok(u.stick_id == -1 and g.P.inp == Vector2.ZERO, "letting go stops the hero")
@@ -80,8 +86,8 @@ func wild(g):
 	ok("fold" in S.found, "walking to a place finds it"); ok(W.herd.any(func(b): return b.kind == "sheep" and b.position.distance_to(P.position) < 30), "there are sheep at the fold")
 	var stone: Dictionary = g.props.filter(func(p): return p.o.get("stone") == 2)[0]; stone.use.call(stone); ok(2 in S.lit, "a waystone wakes"); S.lit.append(0); W.travel(0); ok(P.position.distance_to(Vector3(15.5, P.position.y, 20.5)) < 4, "you can travel between waystones"); W.travel(2); P.position += Vector3(6, 0, 0); g.respawn(); ok(Vector2(P.position.x + 135, P.position.z - 70).length() < 8, "you wake at the nearest waystone")
 	var gold: int = S.gold; var ch: Array = g.props.filter(func(p): return p.label == "Open the chest"); ok(ch.size() == W.CHESTS.size(), "every chest is there"); ch[0].use.call(ch[0]); ok(S.gold > gold and S.chests.size() == 1, "a chest pays once"); var ca: Array = g.props.filter(func(p): return p.label == "Light the grave candle"); ok(ca.size() == W.CANDLES.size(), "every candle is there"); ca[0].use.call(ca[0]); ok(S.candles.size() == 1, "a candle stays lit")
-	for c in Side.CHARMS: var a: Dictionary = g.stat(); S.charms = [c]; S.worn = [c]; var b: Dictionary = g.stat(); var k: String = Side.CHARMS[c][2]; ok(Loot.WHAT.has(k) and Loot.sum(k) == Side.CHARMS[c][3], "charm %s does what it says" % c); if k in ["hp", "atk", "def", "mana"]: ok(b[k] > a[k], "charm %s makes %s better" % [c, k]); S.worn = []
-	Loot.give("c:bell"); ok(Loot.give("c:bell") == "60 gold", "a second copy of a charm turns into gold"); S.count.foes = 400; Deeds.check(); ok("foes" in S.deeds and "blood" in S.trails, "a deed gives its reward"); var n: int = S.deeds.size(); Deeds.check(); ok(S.deeds.size() == n, "a deed pays only once")
+	for c in Side.CHARMS: var a: Dictionary = g.stat(); S.craft = {}; S.charms = [c]; S.worn = [c]; var b: Dictionary = g.stat(); var k: String = Side.CHARMS[c][2]; ok(Loot.WHAT.has(k) and Loot.sum(k) == Side.CHARMS[c][3], "charm %s does what it says" % c); if k in ["hp", "atk", "def", "mana"]: ok(b[k] > a[k], "charm %s makes %s better" % [c, k]); S.worn = []
+	Loot.give("c:bell"); ok(Loot.give("c:bell") == "60 gold", "a second copy of a charm turns into gold"); S.count.foes = 400; Deeds.check(); ok("foes" in S.deeds and S.spoil.any(func(q): return q[0] == "t:blood"), "a deed sends a villain with the reward"); var n: int = S.deeds.size(); Deeds.check(); ok(S.deeds.size() == n, "a deed pays only once")
 	Q.take("g01"); ok(S.track == "g01" and g.goals().size() == 1, "a new quest is followed on the map"); g.save(); var o: Dictionary = g.load_save(); ok(o.sq.has("g01") and o.found.has("fold") and o.chests == S.chests and o.track == "g01", "quests, places and chests are in the save")
 	var old: Dictionary = g.FRESH.duplicate(true); for k in ["sq", "sqd", "track", "charms", "worn", "trails", "trail", "coats", "coat", "relics", "found", "lit", "chests", "candles", "deeds", "fish", "count"]: old.erase(k)
 	old.step = 9; old.weapon = 0; g.write_save(old); o = g.load_save(); ok(o.step == 9 and o.sq == {} and o.trail == "ember", "a 0.4 save opens and has room for the new things"); for f in ["save.json", "save-backup.json"]: DirAccess.remove_absolute("user://" + f)
@@ -113,3 +119,59 @@ func films(g):
 	var end := [false]; var f = F.run(T.opening(), func(): end[0] = true); var q := 0
 	while not end[0] and q < 60 * 60: q += 1; await physics_frame
 	ok(end[0] and q > 60 * 25, "the opening film plays to its end (%d seconds)" % (q / 60)); ok(T.HERO.size() == 8 and T.FOE.size() == 12, "every hero and villain has a story")
+
+func rise(g):
+	var S = g.S; var P = g.P; g.state = "play"; S.weapon = 0; S.level = 1; for k in 4: P.cd[k] = 0.
+	for i in 4:
+		var lv: int = g.OPENS[i]; S.level = lv - 1; P.move = {}; P.mana = 999.; P.skill(i); ok(not g.opened(i) and P.move.is_empty() and P.cd[i] <= 0, "special attack %d is closed below level %d" % [i + 1, lv])
+		S.level = lv; P.move = {}; P.dodge = 0.; P.stun = 0.; P.mana = 999.; P.skill(i); ok(g.opened(i) and P.cd[i] > 0, "special attack %d opens at level %d" % [i + 1, lv]); P.move = {}
+		for q in 90: await physics_frame
+	S.weapon = -1; S.level = 30; ok(not g.opened(0), "no special attack without a weapon"); S.weapon = 0
+	S.level = 5; S.xp = 0; g.add_xp(g.xp_next(5)); ok(S.level == 6 and g.opened(1), "reaching level 6 opens the second attack")
+	ok(g.grit(4) == 0. and g.grit(20) == 1. and g.grit(10) < g.grit(15), "villains grow bolder with level"); S.level = 5; ok(g.rival(9) == 9, "a villain never drops below his level"); S.level = 19; ok(g.rival(9) == 15, "a villain grows slower than the hero")
+	S.level = 12; g.go_to(Vector3(0, 0, 15)); var a = g.spawn("raider", 3, 20, 3); var b = g.spawn("raider", 3, 24, 16); ok(b.top > a.top * 1.5, "a higher raider is tougher"); a.gone(); b.gone()
+	# a raider stuck behind something still reaches the hero
+	var c = g.spawn("raider", 5, -36, 4, true); g.go_to(Vector3(-19.4, 0, -41.2)); var q := 0
+	while q < 60 * 40 and is_instance_valid(c) and c.dist() > 4.: q += 1; P.hp = g.stat().hp; await physics_frame
+	ok(q < 60 * 40, "a raider behind a house finds the way (%d s)" % (q / 60)); if is_instance_valid(c): c.gone()
+	g.home() if g.has_method("home") else null
+	var I = Intro.new(); g.add_child(I); var seen := {}; q = 0
+	while q < 60 * 60 and seen.size() < 5: q += 1; I.tick(1 / 60.); seen[I.i] = 1; if q % 20 == 0: await process_frame
+	ok(seen.size() == 5, "the start screen shows all five shots"); I.clear(); I.queue_free()
+
+func prize(g):
+	var S = g.S; var P = g.P; var W = g.spoils; g.state = "play"; P.hp = g.stat().hp; P.dead = 0; g.wilds.clear(); W.sweep(); g.go_to(Vector3(0, 0, 15)); g.S.time = 12.
+	var gold: int = S.gold; var f = g.spawn("raider", 2, 20, 5); f.die(); for q in 5: await physics_frame
+	ok(S.gold == gold and W.list.size() >= 1, "gold falls on the ground, it is not handed over"); for q in 1500: await physics_frame
+	ok(S.gold > gold and W.list.is_empty(), "walking near or waiting picks it up")
+	for k in ["wolf", "boar", "deer"]: var n: int = S.hides[k]; var b = g.spawn(k, 2, 20, 3); b.die(); for q in 1500: await physics_frame; if S.hides[k] > n: break
+	ok(S.hides.wolf > 0 and S.hides.boar > 0 and S.hides.deer > 0, "wolves, boars and deer leave hides")
+	W.put("c:tooth", P.position); S.charms.erase("tooth"); g.save(); var o: Dictionary = g.load_save(); ok("c:tooth" in o.ground, "a rare thing on the ground is in the save"); W.sweep(); ok("tooth" in S.charms and S.ground.is_empty(), "nothing rare is lost")
+	S.spoil = []; S.charms.erase("honey"); var who: String = W.owe("c:honey"); ok(who != "" and S.spoil.size() == 1, "a quest without a fight sends you to a villain (%s)" % who); var i := int(S.spoil[0][1]); ok(Spoils.kind(i) != "", "he is a villain, not a wolf"); for q in S.spoil: ok(Spoils.kind(int(q[1])) != "", "every villain with loot exists")
+	var h = Foe.new().setup(Spoils.kind(i), 3, 20, 5).grow([Spoils.CHIEF[Spoils.kind(i)][0], "x", 1.2, 2.]); g.add_child(h); h.set_meta("camp", i); h.die(); W.sweep(); ok("honey" in S.charms and S.spoil.is_empty(), "the chief drops it")
+	S.spoil = []; S.seeded = false; W.seed_(); for q in S.spoil: ok(Spoils.kind(int(q[1])) != "", "charm %s is carried by a villain" % q[0])
+	S.hides = {"wolf": 9, "boar": 9, "deer": 9, "bone": 9, "moon": 9}; S.gold = 5000; S.craft = {}; S.worn = []; var a: Dictionary = g.stat(); Loot.craft("lining"); Loot.craft("cloak"); Loot.craft("grip"); Loot.craft("edge"); var b2: Dictionary = g.stat(); ok(b2.def > a.def and b2.hp > a.hp and b2.atk > a.atk and S.hides.wolf < 9 and S.gold < 5000, "leather work makes the hero stronger and costs hides")
+	var sh: Dictionary = Spoils.share({"kael": 700., "nyx": 250., "tor": 50.}, {"g": 1000, "moon": 2, "p": 3}); ok("g:700" in sh.kael and "g:250" in sh.nyx and "g:50" in sh.tor, "a team shares the prize by damage"); ok(sh.nyx.any(func(x): return x.begins_with("f:moon")) and not sh.tor.any(func(x): return x.begins_with("f:moon")), "rare material needs a tenth of the damage")
+	for k in Hunts.LIST:
+		var q: Dictionary = Hunts.LIST[k]; ok(Game.wet(q.at[0], q.at[1]) < .2 and Side.CHARMS.has(q.charm), "%s has dry ground and a prize" % k); S.trophies = []; S.charms.erase(q.charm); g.go_to(Vector3(q.at[0], 0, q.at[1] + 14)); var L = Hunts.new().from_list(k); g.add_child(L); g.legend = L; ok(L.top > 3.5 * (300 + 40 * L.level), "%s has far more health than a raider (%d)" % [k, L.top]); L.awake = true
+		for z in 400: P.hp = g.stat().hp; P.dead = 0; await physics_frame
+		L.hp = L.top * .4; L.on_hit(0); ok(L.half, "%s has a second half" % k); L.die(); for z in 5: await physics_frame
+		W.sweep(); ok(k in S.trophies and int(S.legend[k]) > int(S.day), "%s leaves its hide" % k)
+	S.trophies = []; g.wilds.clear()
+func dead(g):
+	var S = g.S; var P = g.P; g.S.step = g.at("ch01_1"); g.setup(); g.wilds.clear(); g.go_to(Vector3(-160, 0, 100)); S.level = 10; S.time = 23.; g.life.n = 1.; g.wilds.next_z = 1.; g.wilds.wright = {"day": int(S.day), "go": false, "t": 0.}
+	for q in 400: P.hp = g.stat().hp; P.dead = 0; await physics_frame; if g.wilds.herd_z.size(): break
+	ok(g.wilds.herd_z.size() > 0 and g.wilds.herd_z.f.size() >= 4, "a herd comes at night"); var kinds := {}; for f in g.wilds.herd_z.get("f", []): kinds[f.type] = 1
+	ok(kinds.size() == 3, "three kinds walk together"); var p: Vector2 = g.wilds.herd_z.p; for q in 300: P.hp = g.stat().hp; P.dead = 0; await physics_frame
+	ok(g.wilds.herd_z.is_empty() or g.wilds.herd_z.p.distance_to(p) > 1.5, "the herd moves"); S.time = 9.; g.life.n = 0.; for q in 120: await physics_frame
+	ok(g.wilds.herd_z.is_empty() and not g.foes().any(func(f): return f.type in ["z1", "z2", "z3"] and f.hp > 0), "sunrise ends them")
+	S.time = 23.; g.life.n = 1.; g.wilds.next_z = 9e9; g.wilds.lone(Vector2(-150, 104)); var w = g.legend; var z3 = g.spawn("z3", -150, 100, 10); ok(w.top > z3.top * 3, "the lone one is much stronger (%d against %d)" % [w.top, z3.top]); var m: int = S.hides.moon; w.awake = true; for q in 300: P.hp = g.stat().hp; P.dead = 0; await physics_frame
+	w.die(); for q in 5: await physics_frame
+	g.spoils.sweep(); ok(S.hides.moon > m, "he leaves moonsteel"); z3.gone(); g.wilds.clear()
+	S.horse = true; g.save(); ok(not g.load_save().horse, "the horse waits for the third realm"); S.realm = 3; g.save(); ok(g.load_save().horse, "in the third realm he is yours"); S.realm = 1; S.horse = false
+	g.pin = {"t": "x", "p": Vector3(100, 0, 60)}; ok(g.goals().size() > 0 and g.goals()[g.goals().size() - 1].distance_to(Vector3(100, 0, 60)) < 1, "your own mark leads the way"); g.pin = {}
+	S.sq = {"g01": {"i": 1, "got": []}}; g.quests.start("g01")
+	for i in 5: Guide.tab = i; Guide.sel = ""; g.ui.screen("side"); await process_frame; ok(g.ui.open == "side", "side quest page %d opens" % i); g.ui.close()
+	for n in ["guide", "map", "journal", "forge", "bag"]: Pages.filter = 5; g.ui.screen(n); for q in 3: await process_frame
+	Pages.filter = 0; ok(absf(Pages.zoom - Pages.fit_) < .01, "the big map opens with all of it showing"); g.ui.close(); for k in Guide.TIPS: ok(ResourceLoader.exists("res://ui/kit/%s.png" % Guide.TIPS[k][2]), "hint %s has a picture" % k)
+	for id in g.quests.all: for s in g.quests.all[id].steps: ok(Guide.HOW.has(s.k), "quest %s step has instructions" % id)

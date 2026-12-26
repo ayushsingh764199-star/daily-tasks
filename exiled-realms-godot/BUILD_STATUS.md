@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.5.0, 26 December 2026. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.6.0, 26 December 2026. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -15,7 +15,7 @@ Version 0.5.0, 26 December 2026. Follows `07_Technical/04_Implementation_Roadmap
 
 ## Tested
 
-- `tools/tests.gd`: 351 checks: numbers, story order, rewards, saves, real finger touches on every button, the town, night raids, gear, the horse, films, the edges of the land, waystones, chests, charms, deeds, all 100 floors of the Veil and the second exile.
+- `tools/tests.gd`: 547 checks: item drops, hides, leather work, legendary animals, zombies, map marks, guide pages, special attack levels, numbers, story order, rewards, saves, real finger touches on every button, the town, night raids, gear, the horse, films, the edges of the land, waystones, chests, charms, deeds, all 100 floors of the Veil and the second exile.
 - `tools/qtest.gd`: a script checks every quest place and plays all 40 side quests and 120 bounties from start to reward. It skips the walking and the fights.
 - `tools/bot.gd`: a script plays the whole story from the first talk to Morthael's defeat. It is not a person, so it says nothing about fun or difficulty.
 - Pictures drawn with the same renderer the phone uses, on a computer.
@@ -29,6 +29,7 @@ Version 0.5.0, 26 December 2026. Follows `07_Technical/04_Implementation_Roadmap
 
 ## Known limits
 
+- 0.6.0 uses the same signing key as 0.5.0 and should install over it.
 - 0.5.0 has a new signing key, so 0.4 must be uninstalled first, which deletes its save. The key is now kept in the build cache. If GitHub clears that cache, this happens again.
 - **Length.** The goal for the finished game is 100 hours. This version has one guardian of nine and is much shorter. No real player has timed it.
 - About 250,000 to 500,000 triangles in the open land and 600,000 to 900,000 in the village are drawn per picture on Auto graphics, shadows included. The kit aims for 200,000 to 500,000. Low graphics draws less.

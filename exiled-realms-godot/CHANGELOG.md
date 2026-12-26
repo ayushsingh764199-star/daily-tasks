@@ -1,5 +1,22 @@
 # Changes
 
+## 0.6.0
+- **Moving start screen.** The menu now sits over live scenes from the game: the village at dawn, the lake, the night road and Morthael.
+- **Cleaner screen.** Separate small panels for the story (gold) and your side quest (blue). Tap a panel to open its page.
+- **Side quests have their own page**: every step, what to do, who asked, the reward, "Lead me there" and "Show on map".
+- **Guide page** with what to do now and how everything works, and short hints the first time something happens.
+- **New detailed map.** The whole land on one screen, with hills, trees, roofs and a drawing for every landmark. Tap anywhere to put your own mark, and a line of sparks leads you there.
+- **Nobody hands you items now.** Gold, potions, ore and charms drop from villains. If a quest has no fight, a named villain carries the reward, and the map shows him.
+- **Hunting.** Wolves, boars and deer leave hides. Bram makes linings, cloaks, grips and more from them.
+- **Seven legendary animals**, with their own attacks and far more health. Each leaves a hide for one special item. Prizes are already worked out by damage done, ready for team play.
+- **Zombies at night.** Three kinds walk in herds: shamblers, runners and bloated ones. A fourth, the Gravewright, walks alone, is rare and much stronger, and drops moonsteel. Sunrise ends them.
+- **Bigger places.** Lantern Hollow grew from 4 to 14 houses. New houses at Oakmere, the mill and the woodcutters' camp.
+- **Villains are harder**, more so at high levels: combinations, shorter warnings, less rest. Morthael has a last rage.
+- **Special attacks open at levels 4, 6, 9 and 12.**
+- **Bramble the horse waits for the third realm**, which comes later. His armour is ready for then.
+- A long run gets faster. Night grass is no longer bright.
+- Fixed: raiders could get stuck behind a house or stop far away, so a fight never ended.
+
 ## 0.5.0
 - **Open world.** You can walk anywhere: grassland, a lake, a river, hills and a deep forest, with mountains at the edge. 25 places to find.
 - **40 side quests**, 20 in each region, given by the people you meet: rescues, tracking, races, puzzles, defending places, following lights and fishing.

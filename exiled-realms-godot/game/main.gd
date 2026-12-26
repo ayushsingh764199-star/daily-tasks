@@ -8,6 +8,7 @@ static var S := {}
 static var D := {}
 static var land: Land
 static var data := {}
+const ME := "kael" # who this phone plays; other phones will have their own name here
 const AR := Vector2(0, -205)
 const EDGE := {"x": 332., "s": 206., "n": 462.}
 static func wet(x: float, z: float) -> float: # how deep the water is here
@@ -15,7 +16,8 @@ static func wet(x: float, z: float) -> float: # how deep the water is here
 static func in_town(p: Vector3) -> bool:
 	return absf(p.x) < 52 and p.z > -39 and p.z < 47
 const FRESH := {"v": 3, "level": 1, "xp": 0, "gold": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "weapon": -2, "armour": 0, "horse": false, "time": 6.5, "job": null, "jobs": [], "known": {}, "ore": 0, "pots": {"health_small": 2, "mana_small": 0}, "stock": {"health_small": 12, "mana_small": 10, "rare_ore": 4}, "step": 0, "prog": [], "side": {}, "met": [], "ledger": [], "gems": [], "pos": [0, 15], "diff": "Normal",
-	"sq": {}, "sqd": [], "track": "main", "charms": [], "worn": [], "trails": ["ember"], "trail": "ember", "coats": ["bay"], "coat": "bay", "relics": [], "found": [], "lit": [], "chests": [], "candles": [], "deeds": [], "fish": {}, "count": {}, "day": 1, "bdone": [], "veil": 0, "temper": 0, "exile": 0}
+	"sq": {}, "sqd": [], "track": "main", "charms": [], "worn": [], "trails": ["ember"], "trail": "ember", "coats": ["bay"], "coat": "bay", "relics": [], "found": [], "lit": [], "chests": [], "candles": [], "deeds": [], "fish": {}, "count": {}, "day": 1, "bdone": [], "veil": 0, "temper": 0, "exile": 0,
+	"realm": 1, "hides": {"wolf": 0, "boar": 0, "deer": 0, "bone": 0, "moon": 0}, "craft": {}, "trophies": [], "legend": {}, "spoil": [], "ground": [], "tips": []}
 var cfg := {"gfx": "Auto", "sens": 1., "shake": true, "sfx": .9, "mus": .8, "left": false, "fp": false, "fps": 60, "buzz": true, "calm": false, "big": false, "lay": {}}
 var state := "load"
 var world: Node3D
@@ -41,8 +43,14 @@ var mini: Mini
 var horse: Mount
 var quests: Quests
 var wilds: Wilds
+var spoils: Spoils
+var legend: Hunts # the legendary animal nearby, if any
 var deep: Veil
+var intro: Intro
 var raid_t := 0.
+var pin := {} # a place the player asked to be led to
+var way_t := 0. # sparks that show the way
+var way_k := 0.
 var idx := {}
 var crowd := []
 var props := []
@@ -78,6 +86,13 @@ static func stat() -> Dictionary:
 	if Loot.sum("night") and life and life.n > .5:
 		atk *= boon("night")
 	return {"hp": roundi(650 * 1.35 * (1 + .035 * (l - 1)) * (1 + .03 * S.sur) * boon("hp")), "mana": 80. + 2 * (l - 1) + Loot.sum("mana"), "atk": atk, "def": roundf(Tale.ARMOUR[S.armour][2] + l * .6) + Loot.sum("def")}
+## How much harder a villain fights: 0 at level 4, 1 from level 20 on. More health, bigger hits, shorter warnings, less rest between blows.
+static func grit(lv: int) -> float:
+	return clampf((lv - 4) / 16., 0., 1.)
+## The level that opens each special attack.
+const OPENS := [4, 6, 9, 12]
+static func opened(i: int) -> bool:
+	return S.get("weapon", -2) >= 0 and S.level >= OPENS[i]
 static func damage(atk: float, co: float, df: float, mul := 1.) -> int:
 	return maxi(1, int(atk * co * 100 / (100 + df) * mul))
 func q() -> Dictionary:
@@ -88,6 +103,9 @@ func at(id: String) -> int:
 		for i in D.QUEST.size():
 			idx[D.QUEST[i].id] = i
 	return idx[id]
+## A named villain grows with you, but not as fast: levels you earn always help.
+static func rival(lv: int) -> int:
+	return lv + maxi(0, int(ceilf((S.level - lv) * .6)))
 func foe_level(b: int) -> int:
 	return maxi(1, mini(b, S.level + 1))
 # --- saving ---
@@ -133,7 +151,6 @@ func load_save() -> Dictionary:
 				o.step = [0, 1, 2, 4, 8, 9, 10, 12, 13, 15, 16][clampi(int(s.step), 0, 10)]
 				o.weapon = int(s.weapon) if s.step > 2 else -1
 				o.armour = 1 if s.step > 3 else 0
-				o.horse = s.step > 4
 			for k in ["level", "xp", "gold", "dia", "sp", "off", "role", "sur", "weapon", "armour", "ore", "step"]:
 				o[k] = int(o[k])
 			for k in o.pots:
@@ -145,9 +162,16 @@ func load_save() -> Dictionary:
 			for k in o.count:
 				o.count[k] = int(o.count[k])
 			for k in o.sq.keys():
-				o.sq[k] = {"i": int(o.sq[k].i), "got": o.sq[k].got.map(func(x): return int(x)), "pick": o.sq[k].get("pick", 0), "lv": int(o.sq[k].get("lv", 1))}
+				o.sq[k] = {"i": int(o.sq[k].i), "got": o.sq[k].got.map(func(x): return int(x)), "pick": o.sq[k].get("pick", 0), "lv": int(o.sq[k].get("lv", 1)), "paid": o.sq[k].get("paid", false)}
+			for k in ["hides", "craft", "legend"]:
+				for x in o[k]:
+					o[k][x] = int(o[k][x])
+			o.spoil = o.spoil.map(func(x): return [x[0], int(x[1])])
 			for k in ["day", "veil", "temper", "exile"]:
 				o[k] = int(o[k])
+			for k in FRESH.hides:
+				o.hides[k] = int(o.hides.get(k, 0))
+			o.horse = o.horse and int(o.get("realm", 1)) >= 3 # Bramble waits in the third realm
 			o.prog = o.prog.map(func(x): return int(x) if x is float else x)
 			return o
 	return {}
@@ -177,6 +201,9 @@ func add_xp(n: int):
 		P.hp = stat().hp
 		P.mana = stat().mana
 		ui.toast("Level %d" % S.level, "You have %d skill points to spend in the menu" % S.sp if S.sp > 1 else "You have a skill point to spend in the menu" if S.sp else "Health and mana restored")
+		for i in 4:
+			if S.weapon >= 0 and S.level >= OPENS[i] and S.level - up < OPENS[i]:
+				ui.unlocked(i)
 		fx.play("level")
 		fx.burst(P.position + Vector3.UP, 40, "#ffb36a", 4, 1, .1, 1)
 # --- if the phone's fast graphics driver fails twice while the world loads, use the simpler one ---
@@ -248,6 +275,8 @@ func _ready():
 	life.people()
 	quests = Quests.new()
 	add_child(quests)
+	spoils = Spoils.new()
+	add_child(spoils)
 	wilds = Wilds.new()
 	add_child(wilds)
 	horse = Mount.new()
@@ -389,6 +418,7 @@ func look(f: float, a: float, dk: float, n := 0.):
 	env.fog_height_density = m.call("hd")
 	env.tonemap_exposure = m.call("exp")
 	RenderingServer.global_shader_parameter_set("fill", lerpf(lerpf(.20, .52, n) + (.18 - .32 * n) * f, .55, a))
+	RenderingServer.global_shader_parameter_set("dusk", maxf(n, maxf(f * .9, a)) * (.95 if plain > 1 else 1.)) # leaves and grass lose their green in the dark
 	RenderingServer.global_shader_parameter_set("wind", .45 + .15 * f)
 	for l in lamps:
 		l.light_energy = ((1.1 + 2.0 * f + 1.4 * a) if not l.get_meta("night") else 0.) * l.get_meta("k") + 2.6 * n * l.get_meta("k")
@@ -489,6 +519,8 @@ func people():
 		add_child(o)
 		folk[f[0]] = o
 func begin(s: Dictionary):
+	if intro:
+		intro.stop()
 	S = s
 	for f in foes():
 		f.gone()
@@ -513,6 +545,8 @@ func begin(s: Dictionary):
 	state = "play"
 	places()
 	wilds.begin()
+	spoils.seed_()
+	spoils.sweep()
 	quests.all_start()
 	setup()
 	sides()
@@ -562,7 +596,7 @@ func roam():
 				spawn("raider", p[0] + i * 2, p[1] + i, foe_level(4))
 	hunt()
 	if S.step >= at("ch01_1") and S.gems.is_empty():
-		for p in [[-20, -88, "revenant"], [25, -106, "wisp"], [22, -100, "revenant"], [-27, -121, "revenant"], [-22, -136, "wisp"], [15, -138, "revenant"], [-10, -148, "revenant"], [30, -158, "wisp"], [26, -166, "revenant"], [-20, -160, "revenant"]]:
+		for p in [[-30, -80, "revenant"], [46, -104, "wisp"], [44, -98, "revenant"], [-48, -126, "revenant"], [-34, -146, "wisp"], [22, -148, "revenant"], [-12, -152, "revenant"], [30, -158, "wisp"], [26, -166, "revenant"], [-20, -160, "revenant"]]:
 			spawn(p[2], p[0], p[1], foe_level(10))
 func shoot(p: Vector3, yw: float, dmg: float, arrow := false):
 	var m := MeshInstance3D.new()
@@ -649,7 +683,12 @@ func push_out(n: Node3D, r: float): # keep walkers out of walls
 func shake(v: float):
 	if cfg.shake and not cfg.calm:
 		shk = maxf(shk, v)
+var falls := [-1, 0] # the villain's step of the story, and how often he won there
 func respawn():
+	if mini or boss:
+		falls = [S.step, falls[1] + 1 if falls[0] == S.step else 1]
+		if falls[1] % 3 == 0:
+			ui.toast("He is too strong for now", "Do side quests to rise in level, let Bram improve your blade and armour, and carry potions.", 6)
 	P.dead = 0
 	P.hp = stat().hp
 	P.mana = stat().mana
@@ -712,10 +751,6 @@ func _physics_process(dt: float):
 	if state in ["load", "paused"]:
 		return
 	if state == "title":
-		var a := Time.get_ticks_msec() * .00005 + 2.2
-		cam.position = Vector3(sin(a) * 15, 4.5, 4 + cos(a) * 15)
-		cam.look_at(Vector3(0, 2.6, 4))
-		land.follow(cam.position)
 		return
 	auto_t -= dt
 	if auto_t <= 0 and state == "play" and boss == null and fight.is_empty() and P.dead <= 0:
@@ -753,6 +788,8 @@ func _physics_process(dt: float):
 			steps(dt)
 			quests.tick(dt)
 			wilds.tick(dt)
+			spoils.tick(dt)
+			way(dt)
 		if P.mounted:
 			S.count.ride_ = S.count.get("ride_", 0.) + P.speed * dt
 			if S.count.ride_ > 50.:
@@ -774,6 +811,9 @@ func _physics_process(dt: float):
 	focus.position = P.position + Vector3(-c * .42, (2.1 if big else 1.62) + (.75 if P.mounted else 0.) + P.jy * .35 - (.45 if P.crouch else 0.), s * .42)
 	pc.spring_length = lerpf(pc.spring_length, .05 if cfg.fp else 6.4 if big or P.mounted else 5.4 if mini else 3.6 if P.crouch else 4.6, minf(1, dt * 4))
 func _process(dt: float):
+	if state == "title" and intro:
+		intro.tick(minf(dt, .1))
+		land.follow(cam.global_position)
 	if state in ["load", "title"] or P == null:
 		return
 	if state != "paused":
@@ -1057,7 +1097,7 @@ func meet_mini(k: String, p: Vector2, yw: float, lv: int):
 	for f in foes():
 		f.gone()
 	Foe.tokens = 0
-	mini = Mini.new().born(k, p.x, p.y, maxi(lv, S.level), yw)
+	mini = Mini.new().born(k, p.x, p.y, rival(lv), yw)
 	add_child(mini)
 	mini.reset_physics_interpolation()
 	var v := Vector2(P.position.x, P.position.z) - p # nobody starts a duel standing inside the other person
@@ -1105,6 +1145,11 @@ func mini_down(m: Mini):
 	fx.sing("")
 	ui.say("%s: “%s”" % [m.c.name, Tale.LINES[k].end], 5.5)
 	grant("mini:" + k, {"gold": m.c.gold, "diamonds": 1, "xp": m.c.xp})
+	var gift: String = {"garrick": "c:gate", "orsa": "c:bellwidow", "aldric": "c:rootknight"}[k]
+	if not gift.get_slice(":", 1) in S.charms:
+		spoils.put(gift, m.position)
+	for w in ["p:1", "o:1"]:
+		spoils.put(w, m.position)
 	fx.play("gem")
 	await get_tree().create_timer(3.6 if not testing else .3).timeout
 	if state == "load" or P.dead > 0:
@@ -1127,6 +1172,11 @@ func hunt():
 			var f := spawn(j[4], j[6] + sin(i * 2.1) * 3, j[7] + cos(i * 2.1) * 3, maxi(j[8], S.level - 1))
 			f.job = j[0]
 func killed(f: Foe):
+	quests.fell(f)
+	if f.c.get("prey"):
+		Deeds.add("deer")
+		Deeds.check()
+		return
 	Deeds.add("foes")
 	if f.type == "wolf":
 		Deeds.add("wolf")
@@ -1195,11 +1245,34 @@ func ring_open():
 	if S.step > at("prologue_4") and not props.any(func(p): return p.o.has("veil")):
 		prop(0, 6.4, "Step into the Veil", func(_p): ui.screen("veil"), {"fix": 1, "veil": 1, "mark": false})
 ## After the end: the story again, with everything you own, and a world that hits harder.
+## A line of sparks along the ground, toward the mark.
+func way(dt: float):
+	if not pin.is_empty() and Vector2(pin.p.x - P.position.x, pin.p.z - P.position.z).length() < 7:
+		pin = {}
+		way_t = 0.
+	if way_t <= 0:
+		return
+	way_t -= dt
+	var g := goals()
+	if g.is_empty():
+		return
+	way_k += dt * 14
+	if way_k > 20:
+		way_k = 1.5
+	var v := Vector2(g[0].x - P.position.x, g[0].z - P.position.z)
+	if way_k > v.length():
+		return
+	v = v.normalized()
+	for s in 2:
+		var x := P.position.x + v.x * (way_k + s * .15)
+		var z := P.position.z + v.y * (way_k + s * .15)
+		fx.burst(Vector3(x, H(x, z) + .25, z), 2, "#ffc45a", .25, .5, .11, 1.3, -.4)
 func again():
 	var s := FRESH.duplicate(true)
-	for k in ["level", "xp", "gold", "dia", "sp", "off", "role", "sur", "ore", "pots", "weapon", "armour", "charms", "worn", "trails", "trail", "coats", "coat", "relics", "found", "lit", "deeds", "fish", "count", "known", "day", "veil", "temper", "exile", "diff"]:
+	for k in ["level", "xp", "gold", "dia", "sp", "off", "role", "sur", "ore", "pots", "weapon", "armour", "charms", "worn", "trails", "trail", "coats", "coat", "relics", "found", "lit", "deeds", "fish", "count", "known", "day", "veil", "temper", "exile", "diff", "hides", "craft", "trophies", "legend", "spoil", "ground", "tips"]:
 		s[k] = S[k]
 	s.exile = int(S.exile) + 1
+	s.seeded = true
 	s.worn = s.worn.slice(0, 2)
 	for x in sockets:
 		x.material_override = Boss.glow("#1a1a1e", 1)
@@ -1318,12 +1391,16 @@ func nearest() -> Dictionary:
 				b = {"label": "Cleanse the grave", "go": boss.cleanse.bind(g)}
 	return b
 func goals() -> Array:
-	var a := q()
-	var c := []
 	if deep:
-		return c
+		return []
+	if not pin.is_empty() and fight.is_empty():
+		return gate_way([pin.p])
 	if S.track != "main" and quests.on(S.track) and fight.is_empty():
 		return gate_way([quests.target(S.track)])
+	return story_goals()
+func story_goals() -> Array:
+	var a := q()
+	var c := []
 	if a.kind == "talk":
 		for w in a.who:
 			if not w in S.prog:

@@ -51,6 +51,7 @@ var vy := 0.
 var land := 0.
 var vel := Vector3.ZERO
 var speed := 0.
+var sprint := 0.
 var knock := Vector3.ZERO
 var lunge := .6
 var stepd := 0.
@@ -299,7 +300,9 @@ func skill(i: int):
 	if dead > 0 or Game.I.state != "play" or air:
 		return
 	var s: Dictionary = Game.D.SKILLS[i]
-	if Game.S.weapon < 0:
+	if not Game.opened(i):
+		if Game.S.weapon >= 0:
+			Game.ui.say("%s opens at level %d." % [s.name, Game.OPENS[i]], 2)
 		return
 	if busy():
 		buf = {"n": "skill", "i": i, "t": .25}
@@ -371,6 +374,8 @@ func strike(f, co: float, st: int):
 		mul *= 1.08 if Game.S.weapon > 0 else 1.
 		empower = false
 	var n := 1 if seal else Game.damage(Game.stat().atk * randf_range(.94, 1.06), co, f.def, mul)
+	if f is Foe:
+		f.dealt[Game.ME] = f.dealt.get(Game.ME, 0) + mini(n, int(maxf(0, f.hp)))
 	f.hp -= n
 	if not seal:
 		Game.ui.num(f.global_position + Vector3.UP * minf(f.h, 3), str(n), "#ffcf5a" if crit else "#8a94a5" if mul < .5 else "#ffffff")
@@ -401,9 +406,12 @@ func hurt(n: float, from, big := false) -> bool:
 		Game.ui.num(position + Vector3.UP * 2.2, "Blocked", "#ffc47a")
 		Game.I.shake(.12)
 		return true
-	if mounted:
-		unride()
 	var m := 1.
+	if mounted: # his armour takes the blow, and he may stay on his feet
+		var bar := Loot.sum("barding")
+		m = 1. - bar / 100.
+		if randf() * 100 >= bar:
+			unride()
 	if buff > 0:
 		m *= .5
 	if guard > 0:
@@ -545,6 +553,8 @@ func tick(dt: float):
 	else:
 		var run := (11.5 if mounted else 2.2 if crouch else 3.2 if ward_t > 0 else 5.6) * (Game.boon("ride") if mounted else Game.boon("run")) * (1. - .55 * clampf(Game.wet(position.x, position.z) / .7, 0, 1))
 		var w := wish()
+		sprint = clampf(sprint + dt * (.9 if mag > .85 and not lock and not mounted and not crouch and ward_t <= 0 and Game.ui.calm < .9 else -3.), 0., 1.8)
+		run *= 1. + .32 * clampf(sprint - .8, 0., 1.) # a long run gets faster
 		if mag > 0:
 			v = Vector3(sin(w), 0, cos(w)) * run * mag
 		var k := 1 - exp(-(2.6 if mounted else 11. if mag > 0 else 15.) * (.35 if air else 1.) * dt)

@@ -162,6 +162,10 @@ func neighbours():
 				var t := randf_range(4.5, 7.5)
 				w[i].hail(w[j], t, h[0], .3)
 				w[j].hail(w[i], t, h[1], 2.1)
+## How brightly the windows are lit.
+func shine(glow: float):
+	lit.emission_energy_multiplier = lerpf(0., 2.6, glow)
+	lit.albedo_color = Color("#3a4046").lerp(lamp_c, glow)
 func ring(k := 4):
 	bells = k
 	bell_t = 0
@@ -185,9 +189,7 @@ func tick(dt: float):
 	n = move_toward(n, w, dt * .5)
 	if G.state == "film" or absf(n - w) > .5:
 		n = w
-	var glow := maxf(n, Game.forest(G.cam.global_position.z))
-	lit.emission_energy_multiplier = lerpf(0., 2.6, glow)
-	lit.albedo_color = Color("#3a4046").lerp(lamp_c, glow)
+	shine(maxf(n, Game.forest(G.cam.global_position.z)))
 	if bells > 0:
 		bell_t -= dt
 		if bell_t <= 0:

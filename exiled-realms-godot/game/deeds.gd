@@ -7,6 +7,7 @@ const LIST := [
 	["candles", "A light for each", "Light 12 grave candles", 12, "c:glass"], ["candles2", "Nobody in the dark", "Light all 24 grave candles", 24, "c:root"],
 	["quests", "Somebody who helps", "Finish 5 side quests", 5, "p:3"], ["quests2", "The one people ask for", "Finish 20 side quests", 20, "o:4"], ["quests3", "They tell the children about you", "Finish all 40 side quests", 40, "t:gold"],
 	["wolves", "Not today, wolf", "Beat 12 wolves", 12, "c:tooth"], ["foes", "Four hundred", "Beat 400 enemies", 400, "t:blood"], ["elite", "Names on a list", "Beat 6 named enemies", 6, "c:eye"],
+	["deer", "Quiet feet", "Hunt 10 deer", 10, "o:2"], ["legend1", "Bigger than the stories", "Beat a legendary animal", 1, "o:3"], ["legend7", "The last of the legends", "Beat all 7 legendary animals", 7, "h:ghost"],
 	["fish", "Patience", "Catch 10 fish", 10, "p:2"], ["fish2", "It looked back", "Catch every kind of fish", 10, "o:3"], ["combo", "Unbroken", "Land 25 hits without being hit", 25, "t:frost"], ["ride", "Hooves", "Ride 5 kilometres", 5000, "h:copper"], ["bounty", "Paid by the piece", "Finish 10 bounties", 10, "o:3"], ["bounty2", "They know your name", "Finish 100 bounties", 100, "h:snow"], ["veil", "Deeper", "Reach floor 25 of the Veil", 25, "t:ghost"], ["veil2", "The bottom", "Reach floor 100 of the Veil", 100, "c:eye"], ["photo", "Hold still", "Take a photo", 1, "p:1"]]
 static func count(id: String) -> int:
 	var S := Game.S
@@ -28,6 +29,8 @@ static func count(id: String) -> int:
 		"bounty", "bounty2": return int(c.get("bounty", 0))
 		"veil", "veil2": return int(S.veil)
 		"photo": return int(c.get("photo", 0))
+		"legend1", "legend7": return Hunts.LIST.keys().filter(func(k): return int(c.get("legend_" + k, 0)) > 0).size()
+		"deer": return int(c.get("deer", 0))
 	return 0
 static func add(k: String, n := 1):
 	Game.S.count[k] = Game.S.count.get(k, 0) + n
@@ -35,6 +38,6 @@ static func check():
 	for d in LIST:
 		if not d[0] in Game.S.deeds and count(d[0]) >= d[3]:
 			Game.S.deeds.append(d[0])
-			var g := Loot.give(d[4])
-			Game.ui.say("Deed done: %s.  You get %s." % [d[1], g], 6)
+			var who := Game.I.spoils.owe(d[4])
+			Game.ui.say("Deed done: %s.%s" % [d[1], "  %s carries your reward: %s." % [who, Spoils.title(d[4])] if who else ""], 6)
 			Game.fx.play("level")
