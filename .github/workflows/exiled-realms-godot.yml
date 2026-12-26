@@ -37,6 +37,7 @@ jobs:
         run: |
           cd exiled-realms-godot
           timeout 900 godot --headless --import . 2>&1 | grep -E "ERROR|WARN" | sort | uniq -c | head -20 || true
+          timeout 120 godot --headless --audio-driver Dummy --path . -s tools/tests.gd | tee t.log | grep -E 'FAIL|checks'; grep -q ' 0 failed' t.log
           timeout 900 godot --headless --export-release Android $PWD/ExiledRealms-Godot.apk 2>&1 | tail -30
           T=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); $T/apksigner verify ExiledRealms-Godot.apk && echo SIGNED; $T/aapt2 dump badging ExiledRealms-Godot.apk | grep -E "^package|Sdk|uses-permission|native-code"
           ls -la *.apk; unzip -l ExiledRealms-Godot.apk | sort -rn | head -25

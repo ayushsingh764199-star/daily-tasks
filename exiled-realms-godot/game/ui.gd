@@ -96,7 +96,7 @@ func _init():
 func label(t: String, size := 30, c := INK, title := false) -> Label:
 	var l := Label.new()
 	l.text = t
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", int(size * (1.18 if Game.I.cfg.big and size < 40 else 1.)))
 	l.add_theme_color_override("font_color", c)
 	if title:
 		l.add_theme_font_override("font", big)
@@ -628,7 +628,7 @@ func tick(dt: float):
 	bars.hp.value = P.hp / st.hp
 	bars.mana.value = P.mana / st.mana
 	bars.stam.value = P.stam / 100
-	hurt = maxf(.35 + .12 * sin(Time.get_ticks_msec() * .005) if P.hp / st.hp < .3 and P.dead <= 0 else 0., hurt - dt * 2)
+	hurt = maxf(.35 + (0. if Game.I.cfg.calm else .12) * sin(Time.get_ticks_msec() * .005) if P.hp / st.hp < .3 and P.dead <= 0 else 0., hurt - dt * 2)
 	toast_n -= dt
 	toast_t.modulate.a = clampf(toast_n * 2.5, 0, 1)
 	toast_s.modulate.a = toast_t.modulate.a
@@ -930,14 +930,14 @@ func screen(n: String):
 				sl.custom_minimum_size = Vector2(420, 60)
 				sl.value_changed.connect(func(x): cf[q[1]] = x; Game.I.set_vol(); Game.I.save_cfg())
 				row.call(q[0], "", sl)
-			for q in [["View from Kael’s eyes", "fp"], ["Camera shake", "shake"], ["Vibration", "buzz"], ["Left-handed buttons", "left"], ["Show pictures per second", "showfps"]]:
+			for q in [["View from Kael’s eyes", "fp"], ["Camera shake", "shake"], ["Calm effects (less flashing)", "calm"], ["Bigger text (after reopening)", "big"], ["Vibration", "buzz"], ["Left-handed buttons", "left"], ["Show pictures per second", "showfps"]]:
 				if not cf.has(q[1]):
 					cf[q[1]] = false
 				row.call(q[0], "", cyc.call(q[1], [true, false], {true: "On", false: "Off"}))
 		"credits":
 			head.call("Credits")
 			text.call("Story, characters and world: The Exiled Realms development kit.")
-			for c in [["Godot Engine", "MIT licence"], ["Cat’s Godot 4 Souls-Like Template, by Cat Prisbrey", "Fighting and movement motions, sword trail and many sounds. Public domain."], ["KayKit Adventurers, by Kay Lousberg", "Spell and everyday motions. CC0."], ["Phantom Camera, by Marcus Skov and contributors", "Camera. MIT licence."], ["LimboAI, by Serhii Snitsaruk and contributors", "Enemy behaviour. MIT licence."], ["Terrain3D, by Cory Petkovsek, Roope Palmroos and contributors", "Land. MIT licence."], ["ambientCG", "Ground and rock textures. CC0."], ["Alegreya Sans and Cinzel", "Fonts. SIL Open Font License."]]:
+			for c in [["Godot Engine", "MIT licence"], ["Cat’s Godot 4 Souls-Like Template, by Cat Prisbrey", "Fighting and movement motions, sword trail and many sounds. Public domain."], ["KayKit Adventurers, by Kay Lousberg", "Spell and everyday motions. CC0."], ["Phantom Camera, by Marcus Skov and contributors", "Camera. MIT licence."], ["LimboAI, by Serhii Snitsaruk and contributors", "Enemy behaviour. MIT licence."], ["Terrain3D, by Cory Petkovsek, Roope Palmroos and contributors", "Used to build the land. MIT licence."], ["ambientCG", "Ground and rock textures. CC0."], ["Alegreya Sans and Cinzel", "Fonts. SIL Open Font License."]]:
 				row.call(c[0], c[1], null)
 		"roster":
 			head.call("Choose your hero", false)

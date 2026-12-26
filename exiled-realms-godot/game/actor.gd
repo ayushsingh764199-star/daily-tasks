@@ -55,7 +55,7 @@ func play(n: String, blend := .18, speed := 1.0, from := 0.0, again := false):
 func shadow(on: bool):
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 func flash(v: float):
-	mat.set_shader_parameter("flash", v)
+	mat.set_shader_parameter("flash", v * (.3 if Game.I.cfg.calm else 1.))
 func at(bone: String, off := Vector3.ZERO) -> Vector3:
 	return sk.global_transform * (sk.get_bone_global_pose(bones[bone]) * off)
 func hold(bone: String, n: Node3D) -> BoneAttachment3D:

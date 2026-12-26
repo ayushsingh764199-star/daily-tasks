@@ -2,7 +2,7 @@
 
 A 3D action game for Android phones. Made with Godot 4.6.3.
 
-**What you can play now (0.3.0):** Hearthcross village, the Haunted Forest, 10 story quests, the blacksmith and shop, and the fight with Morthael, the Grave God. You play as Kael.
+**What you can play now (0.3.1):** Hearthcross village, the Haunted Forest, 10 story quests, the blacksmith and shop, and the fight with Morthael, the Grave God. You play as Kael.
 
 ## Built with
 
@@ -12,7 +12,7 @@ A 3D action game for Android phones. Made with Godot 4.6.3.
 | [KayKit Adventurers](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0) | Spell and everyday motions | CC0 |
 | [Phantom Camera](https://github.com/ramokz/phantom-camera) | Camera | MIT |
 | [LimboAI](https://github.com/limbonaut/limboai) | Enemy behaviour | MIT |
-| [Terrain3D](https://github.com/TokisanGames/Terrain3D) | Land and grass | MIT |
+| [Terrain3D](https://github.com/TokisanGames/Terrain3D) | Building the land and grass (not in the app) | MIT |
 | [ambientCG](https://ambientcg.com) | Ground and rock textures | CC0 |
 
 Full licence texts are in `licences/`. The story, heroes and villains belong to The Exiled Realms.

@@ -83,7 +83,7 @@ func _ready():
 	a = Actor.new("morthael")
 	a.scale = Vector3.ONE * 1.45
 	add_child(a)
-	top = roundf((2500 + 230 * Game.D.BOSS.level) * .85)
+	top = float(2500 + 230 * int(Game.D.BOSS.level))
 	hp = top
 	core = MeshInstance3D.new()
 	var sm := SphereMesh.new()

@@ -6,10 +6,11 @@ static var fx: Fx
 static var ui: Ui
 static var S := {}
 static var D := {}
-static var land: Terrain3D
+static var land: Node3D
+static var hh: PackedFloat32Array
 const AR := Vector2(0, -205)
 const FRESH := {"v": 2, "level": 1, "xp": 0, "gold": 60, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "weapon": 0, "ore": 0, "pots": {"health_small": 3, "mana_small": 1}, "stock": {"health_small": 12, "mana_small": 10, "rare_ore": 4}, "step": 0, "prog": [], "side": {}, "met": [], "ledger": [], "gems": [], "pos": [0, 15], "diff": "Normal"}
-var cfg := {"gfx": "Auto", "sens": 1., "shake": true, "sfx": .9, "mus": .8, "left": false, "fp": false, "fps": 60, "buzz": true, "lay": {}}
+var cfg := {"gfx": "Auto", "sens": 1., "shake": true, "sfx": .9, "mus": .8, "left": false, "fp": false, "fps": 60, "buzz": true, "calm": false, "big": false, "lay": {}}
 var state := "load"
 var world: Node3D
 var env: Environment
@@ -39,11 +40,16 @@ var shots := []
 var sockets := []
 var veil: MeshInstance3D
 var scale_t := 0.
+var auto_t := 60.
 var slow := 0.
 var testing := false
 static func H(x: float, z: float) -> float:
-	var h: float = land.data.get_height(Vector3(x, 0, z))
-	return h if not is_nan(h) else 0.
+	var a := clampf(x + 256, 0, 510.99)
+	var b := clampf(z + 384, 0, 510.99)
+	var i := int(a)
+	var k := int(b) * 512 + i
+	var u := a - i
+	return lerpf(lerpf(hh[k], hh[k + 1], u), lerpf(hh[k + 512], hh[k + 513], u), b - int(b))
 static func forest(z: float) -> float:
 	return smoothstep(52., 92., -z)
 static func road(z: float) -> float:
@@ -66,17 +72,36 @@ func save():
 		return
 	if boss == null and P.hp > 0:
 		S.pos = [snappedf(P.position.x, .1), snappedf(P.position.z, .1)]
-	if FileAccess.file_exists("user://save.json"):
-		DirAccess.copy_absolute("user://save.json", "user://save-backup.json")
-	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(S))
+	write_save(S)
+# Written to a new file first, then swapped in, so a flat battery can never leave half a save.
+static func write_save(d: Dictionary, dir := "user://") -> bool:
+	var t := JSON.stringify(d)
+	var f := FileAccess.open(dir + "save.new", FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify({"sum": t.sha256_text(), "data": t}))
+	f.close()
+	if read_save(dir + "save.new").is_empty():
+		return false
+	if not read_save(dir + "save.json").is_empty():
+		DirAccess.rename_absolute(dir + "save.json", dir + "save-backup.json")
+	return DirAccess.rename_absolute(dir + "save.new", dir + "save.json") == OK
+static func read_save(p: String) -> Dictionary:
+	if not FileAccess.file_exists(p):
+		return {}
+	var j := JSON.new()
+	if j.parse(FileAccess.get_file_as_string(p)) != OK or not j.data is Dictionary:
+		return {}
+	var o: Dictionary = j.data
+	if o.has("sum"):
+		if str(o.get("data")).sha256_text() != o.sum or j.parse(o.data) != OK or not j.data is Dictionary:
+			return {}
+		o = j.data
+	return o if o.get("v") == 2 else {}
 func load_save() -> Dictionary:
 	for p in ["user://save.json", "user://save-backup.json"]:
-		if not FileAccess.file_exists(p):
-			continue
-		var s = JSON.parse_string(FileAccess.get_file_as_string(p))
-		if s is Dictionary and s.get("v") == 2 and s.get("step", 99) < D.QUEST.size():
+		var s := read_save(p)
+		if not s.is_empty() and s.get("step", 99) < D.QUEST.size():
 			var o := FRESH.duplicate(true)
 			o.merge(s, true)
 			for k in ["level", "xp", "gold", "dia", "sp", "off", "role", "sur", "weapon", "ore", "step"]:
@@ -161,13 +186,8 @@ func _ready():
 	camera()
 	ui.loading(.2, "Growing the forest")
 	await step_frame()
-	land = Terrain3D.new()
-	land.name = "Land"
-	land.set_camera(cam)
-	land.material = load("res://world/land_material.tres")
-	land.assets = load("res://world/land_assets.tres")
-	land.collision_mode = 1
-	land.data_directory = "res://world/land"
+	hh = (load("res://world/heights.res") as Image).get_data().to_float32_array()
+	land = load("res://world/land.scn").instantiate()
 	add_child(land)
 	land.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	ui.loading(.45, "Building Hearthcross")
@@ -216,10 +236,11 @@ func apply_gfx():
 	sun.directional_shadow_max_distance = {"Low": 28., "Medium": 45., "Auto": 60., "High": 80.}[g]
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if g == "Low" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	RenderingServer.directional_shadow_atlas_set_size(1024 if g == "Low" else 2048 if g != "High" else 4096, true)
-	var m: Terrain3DMeshAsset = land.assets.get_mesh_asset(0)
-	m.lod0_range = {"Low": 6., "Medium": 9., "Auto": 13., "High": 18.}[g]
-	m.lod1_range = m.lod0_range * 2
-	m.lod2_range = m.lod0_range * 3.8
+	var r: float = {"Low": 7., "Medium": 10., "Auto": 13., "High": 18.}[g]
+	for c in land.get_node("Grass").get_children():
+		var l: int = c.get_meta("l")
+		c.visibility_range_begin = [0., r, r * 2][l]
+		c.visibility_range_end = [r, r * 2, r * 3.8][l]
 func light():
 	var we := WorldEnvironment.new()
 	env = Environment.new()
@@ -512,7 +533,7 @@ func push_out(n: Node3D, r: float): # keep walkers out of walls
 		if v.length() > .001:
 			n.position += v.normalized() * maxf(0, r - v.length())
 func shake(v: float):
-	if cfg.shake:
+	if cfg.shake and not cfg.calm:
 		shk = maxf(shk, v)
 func respawn():
 	P.dead = 0
@@ -557,6 +578,10 @@ func _physics_process(dt: float):
 		cam.position = Vector3(sin(a) * 15, 4.5, 4 + cos(a) * 15)
 		cam.look_at(Vector3(0, 2.6, 4))
 		return
+	auto_t -= dt
+	if auto_t <= 0 and state == "play" and boss == null and fight.is_empty() and P.dead <= 0:
+		auto_t = 60
+		save()
 	if stop > 0:
 		stop -= dt
 		P.a.ap.speed_scale = .05
@@ -966,6 +991,4 @@ func finish_boss():
 
 func keep():
 	if P and not S.is_empty():
-		var f := FileAccess.open("user://save.json", FileAccess.WRITE)
-		if f:
-			f.store_string(JSON.stringify(S))
+		write_save(S)

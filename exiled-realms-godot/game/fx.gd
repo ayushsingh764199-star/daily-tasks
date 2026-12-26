@@ -86,6 +86,8 @@ func burst(p: Vector3, n: int, c, speed := 3.0, up := 1.0, size := .1, life := .
 	m.scale_max = size * 2.2
 	e.restart()
 func flash(p: Vector3, e: float, c := "#ff8a4a"):
+	if Game.I.cfg.calm:
+		e *= .3
 	light.global_position = p
 	light.light_energy = e
 	light.light_color = Color(c)
