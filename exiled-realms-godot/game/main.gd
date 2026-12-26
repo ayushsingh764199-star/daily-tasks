@@ -189,6 +189,7 @@ func _ready():
 	if FileAccess.file_exists("user://loading"):
 		DirAccess.remove_absolute("user://loading")
 	state = "title"
+	print("ready ", Time.get_ticks_msec(), " ", RenderingServer.get_current_rendering_method())
 	fx.sing("title")
 	ui.title()
 	get_tree().set_auto_accept_quit(false)

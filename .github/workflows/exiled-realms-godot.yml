@@ -40,9 +40,11 @@ jobs:
           timeout 900 godot --headless --export-release Android $PWD/ExiledRealms-Godot.apk 2>&1 | tail -30
           T=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); $T/apksigner verify ExiledRealms-Godot.apk && echo SIGNED; $T/aapt2 dump badging ExiledRealms-Godot.apk | grep -E "^package|Sdk|uses-permission|native-code"
           ls -la *.apk; unzip -l ExiledRealms-Godot.apk | sort -rn | head -25
+          sed -i 's/^command_line\/extra_args=.*/command_line\/extra_args="--rendering-method gl_compatibility"/' export_presets.cfg
+          timeout 900 godot --headless --export-release Android $PWD/Test-gl.apk 2>&1 | tail -2; cp ExiledRealms-Godot.apk Test-vk.apk
           gh release upload exiled-realms ExiledRealms-Godot.apk --clobber
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: exiled-realms-godot/ExiledRealms-Godot.apk }
+        with: { name: apk, path: 'exiled-realms-godot/Test-*.apk' }
   phone-test:
     needs: apk
     runs-on: ubuntu-latest
@@ -50,7 +52,7 @@ jobs:
     continue-on-error: true
     strategy:
       fail-fast: false
-      matrix: { api: [30, 31, 34] }
+      matrix: { gfx: [vk, gl] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -58,14 +60,14 @@ jobs:
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.api }}
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_6
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: bash exiled-realms-godot/tools/phone_test.sh
+          script: bash exiled-realms-godot/tools/phone_test.sh ${{ matrix.gfx }}
       - name: Keep the pictures
         if: always()
         run: |
-          git checkout --orphan t; git rm -rfq --cached . ; git add -f out; git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Phone test pictures"; git push -f origin HEAD:refs/heads/phone-test-${{ matrix.api }}
+          git checkout --orphan t; git rm -rfq --cached . ; git add -f out; git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Phone test pictures"; git push -f origin HEAD:refs/heads/phone-test-${{ matrix.gfx }}
