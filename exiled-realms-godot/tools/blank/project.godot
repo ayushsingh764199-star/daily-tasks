@@ -1,0 +1,10 @@
+config_version=5
+[application]
+config/name="Blank"
+run/main_scene="res://m.tscn"
+config/icon="res://icon.png"
+[display]
+window/handheld/orientation=4
+[rendering]
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true

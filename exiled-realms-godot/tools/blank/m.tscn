@@ -1,0 +1,10 @@
+[gd_scene format=3]
+[node name="C" type="ColorRect"]
+offset_right = 3000.0
+offset_bottom = 2000.0
+color = Color(0.1, 0.5, 0.2, 1)
+[node name="L" type="Label" parent="."]
+offset_left = 200.0
+offset_top = 200.0
+theme_override_font_sizes/font_size = 90
+text = "Test screen"

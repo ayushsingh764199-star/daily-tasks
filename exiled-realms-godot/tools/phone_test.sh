@@ -3,6 +3,7 @@
 mkdir -p out; P=realms.exiled.godot
 adb shell settings put secure immersive_mode_confirmations confirmed; adb shell wm size 540x1200; adb shell wm density 200
 adb shell settings put global hide_error_dialogs 1; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 45
+adb install -r Test-blank.apk >/dev/null 2>&1; adb shell am start -W -n realms.blank/com.godot.game.GodotAppLauncher >/dev/null 2>&1; sleep 25; adb exec-out screencap -p > out/0_blank.png; adb shell am force-stop realms.blank
 adb install -r Test-$1.apk 2>&1 | tail -1 > out/info.txt
 adb logcat -G 16M; adb logcat -c
 adb shell am start -W -n $P/com.godot.game.GodotAppLauncher >> out/info.txt 2>&1
