@@ -17,6 +17,7 @@ var back_: Control
 var panel: Control
 var draw: Control
 var bars := {}
+var goal_c: Label
 var goal_l: Label
 var dist_l: Label
 var lv: Label
@@ -264,7 +265,7 @@ func _ready():
 	quest_card = q1[0]
 	goal_l = q1[2]
 	dist_l = q1[3]
-	q1[1].visible = false
+	goal_c = q1[1]
 	var q2 := panel_(Color("#8ad0ff"), "journal")
 	side_card = q2[0]
 	side_n = q2[1]
@@ -828,12 +829,55 @@ func toast(a: String, b := "", n := 3.2):
 	toast_t.text = a
 	toast_s.text = b
 	toast_n = n
+## The banner with the tick, at the top of the screen. They wait for each other.
+var ticks := []
+var ticking := false
+var tick_p: Control
+func ticked(a: String, b: String):
+	ticks.append([a, b])
+func next_tick():
+	if ticks.is_empty() or ticking or toast_n > 0 or Game.I.state != "play" or not hud.visible: # never over a title, a menu or a film
+		return
+	ticking = true
+	var p := PanelContainer.new()
+	p.theme = th
+	p.name = "Ticked"
+	tick_p = p
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", frame("card", 26, 26, 12))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 16)
+	p.add_child(h)
+	var i := pic("tick", 60)
+	h.add_child(i)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", -2)
+	h.add_child(v)
+	v.add_child(label(ticks[0][0], 25, Chapters.GREEN))
+	v.add_child(label(ticks[0][1], 31))
+	for c in p.find_children("*", "Control", true, false):
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(p)
+	p.reset_size()
+	p.position = Vector2(root.get_viewport_rect().size.x / 2 - p.size.x / 2, 86 + safe.y)
+	p.modulate.a = 0
+	i.pivot_offset = Vector2(30, 30)
+	i.scale = Vector2.ZERO
+	var t := p.create_tween()
+	t.tween_property(p, "modulate:a", 1., .25)
+	t.tween_property(i, "scale", Vector2.ONE, .45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_interval(2.6)
+	t.tween_property(p, "modulate:a", 0., .4)
+	t.tween_callback(func(): p.queue_free(); ticks.pop_front(); ticking = false)
 func num(p: Vector3, s: String, c: String):
 	nums.append({"p": p + Vector3(randf_range(-.4, .4), 0, 0), "s": s, "c": Color(c), "t": .8, "on": false, "at": Vector2.ZERO})
 func _process(_dt):
 	if title_film and is_instance_valid(title_film):
 		title_film.queue_redraw()
 func tick(dt: float):
+	next_tick()
+	if ticking and is_instance_valid(tick_p):
+		tick_p.visible = Game.I.state in ["play", "talk"]
 	for i in shine_t.keys():
 		shine_t[i] -= dt
 		if shine_t[i] <= 0:
@@ -933,6 +977,7 @@ func tick(dt: float):
 	var far := func(l: Array) -> String:
 		return "%d m away" % int(l[0].distance_to(P.position if Game.I.home and l[0].x > 900 else Game.here())) if l.size() else ""
 	if Game.I.deep:
+		goal_c.visible = false
 		goal_l.text = "The Veil, floor %d" % Game.I.deep.floor_
 		c = "%d left" % Game.I.deep.foes.filter(func(f): return is_instance_valid(f) and f.hp > 0).size()
 	else:
@@ -958,6 +1003,9 @@ func tick(dt: float):
 			m = far.call(goals)
 			side_d.text = sw[1] + (", " if sw[1] and m else "") + m
 			tip("side")
+		var ch := Chapters.of(int(Game.S.step))
+		goal_c.text = "%s: %d of %d done" % [ch.name, Chapters.done(ch), ch.to - ch.from] if not ch.is_empty() else ""
+		goal_c.visible = goal_c.text != ""
 		quest_card.modulate.a = .72 if side_card.visible else 1.
 	dist_l.text = c
 	dist_l.visible = c != ""
@@ -1462,11 +1510,16 @@ func screen(n: String):
 			var fb := button("Enter", func(): shut(); Game.I.start_boss(), true)
 			fb.name = "Enter"
 			h.add_child(fb)
+		"chapter":
+			var L := Chapters.all().filter(Chapters.finished)
+			head.call("%s is done" % L[-1].name if L.size() else "The story", false)
+			ticks = ticks.slice(0, 1) if ticking else [] # the page says it all
+			Chapters.ended(self, v)
 		"victory":
 			head.call("Morthael rests", false)
 			text.call("You carry the Emerald of Remembrance. When you hold it to your helm, it says names. One of them is Aurevon.", 36)
 			text.call("%d experience, %d gold, 2 blue diamonds and 3 forge ore." % [int(D.BOSS.reward.xp), int(D.BOSS.reward.gold)], 30, GOLD)
-			text.call("That’s the end of this part. Next in the story is Cherry Blossom Valley and Vespera, the Mourning Bride. You can keep exploring, finish side quests or forge a better blade.")
+			text.call("One objective is left in Chapter 1: go home and tell Rowan.")
 			v.add_child(button("Keep playing", func(): close(); Game.I.setup(); Game.I.roam(), true))
 			text.call("The hero page now has one more button: Walk the exile again. You keep your level, blade, armour and charms. The story starts over, and everything hits harder and pays better.", 28, DIM)
 func tale(v: VBoxContainer, a: String, b: String, t: String, pic_: String):
@@ -1696,7 +1749,7 @@ func talk(id: String):
 		after.append(func(): toast("Bramble", "He will be yours in the third realm.", 5))
 	if id == "rowan" and q.id == "ch01_6":
 		L = ["You came back. I’d laid you a place. I didn’t dare look at it.", "Quiet? All of them? …She hummed, sir. All the way up the road, going away. She always hummed when she was packing.", "I put my hand up, the night we voted. I’ve never said it to anybody who’d been outside. I put mine up first.", "Sit. Eat. And then there’s this. It came on the wind this morning, with petals all round it. A piece of wedding ribbon, torn. It’s got a name on it.", "Vespera. And under that, in very small letters: ‘please don’t let them open the doors’."]
-		after.append(func(): toast("The Lantern Rite is over", "The road to the Mourning Bride opens in a later version.", 7))
+		after.append(func(): if Chapters.finished(Chapters.all()[1]): screen("chapter"))
 	if id == "traveler" and q.kind == "escort":
 		after.append(func(): Game.I.escort = Game.I.folk.traveler; Game.I.escort.follow = true; Game.I.escort.ambush = false; say("Lead the traveller to the gate.", 3))
 	var sd = null

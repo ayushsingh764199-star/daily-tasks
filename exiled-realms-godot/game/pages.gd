@@ -243,8 +243,8 @@ static func journal(u: Ui, v: VBoxContainer):
 		b.custom_minimum_size.x = 170
 		return b
 	var q := Game.I.q()
-	l.add_child(u.heading(q.ch, "quest"))
-	l.add_child(u.card(q.text, "The story", follow.call("main"), Ui.GOLD, "quest"))
+	l.add_child(u.card(q.text, "What to do now", follow.call("main"), Ui.GOLD, "quest"))
+	Chapters.list(u, l)
 	var g0 := Game.I.at("ch01_2")
 	if S.step > g0 and S.step <= Game.I.at("ch01_3") or (S.step == g0 and not S.prog.is_empty()):
 		for i in 3:

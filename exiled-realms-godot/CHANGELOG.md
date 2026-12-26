@@ -1,5 +1,9 @@
 # Changes
 
+## 0.7.1
+- **Objectives.** The Journal lists every objective of the prologue and Chapter 1. Finished ones get a tick and the word Done, the current one is marked, and its parts are ticked one by one.
+- A banner with a tick appears when an objective is finished, and a page with all ticks when Chapter 1 ends. The gold panel shows how many are done.
+
 ## 0.7.0
 - **Movement from real people.** Walking, running, stopping, resting and punching now come from recorded human motion, and every motion flows into the next. Villains and villagers use it too.
 - **Bare hands are bare hands.** Real punches and kicks, and no sword trail.

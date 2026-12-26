@@ -967,6 +967,7 @@ func advance():
 	grant("step:" + a.id, {"xp": a.xp, "gold": 20 + 8 * S.step if a.xp else 0})
 	S.step += 1
 	S.prog = []
+	Chapters.tell(a, S.step - 1)
 	var n := q()
 	if n.has("floor") and S.level < n.floor and not ("floor:" + n.id) in S.ledger:
 		S.ledger.append("floor:" + n.id)
@@ -1828,6 +1829,7 @@ func finish_boss():
 	grant("boss:morthael", r)
 	S.step = at("ch01_6")
 	S.prog = []
+	Chapters.tell(D.QUEST[at("ch01_5")], at("ch01_5"))
 	if party.guest() and int(party.mine.get("step", -1)) == at("ch01_5"):
 		party.mine.step = S.step
 		party.mine.prog = []

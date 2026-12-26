@@ -36,6 +36,7 @@ func run():
 	if not quick: await dead(g)
 	await houses(g)
 	voices(g)
+	await objectives(g)
 	print("%d checks, %d failed" % [n, bad]); quit(1 if bad else 0)
 
 # Real touches on the glass, the same events a phone sends.
@@ -222,3 +223,18 @@ func voices(g):
 	var a := Actor.new("garrick"); g.add_child(a); Voice.speak(a, "Garrick Vane", Tale.LINES.garrick.in); ok(a.mouth != null and a.mouth.stream != null and a.mouth.get_parent().bone_name == "head", "the voice is in his mouth")
 	a.mouth.loud = "999999"; a.mouth.t = 0; for i in 8: a.mouth._process(.02)
 	var v: Vector4 = a.mats[-1].get_shader_parameter("talk"); ok(v.w > .004 and v.y < -.5, "his lips open"); a.queue_free(); Voice.hush()
+
+# Every objective of the story is listed, and gets its tick when it is done.
+func objectives(g):
+	if g.home: g.leave_home()
+	g.begin(g.FRESH.duplicate(true)); g.ui.close_all(); g.state = "play"; var L: Array = Chapters.all(); var has := func(t: String) -> int: return g.ui.find_children("*", "Label", true, false).filter(func(b): return b.is_visible_in_tree() and not b.is_queued_for_deletion() and b.text == t).size()
+	ok(L.size() == 2 and L[0].name == "Prologue" and L[1].name == "Chapter 1" and L[1].title == "The Lantern Rite" and L[1].to - L[1].from == 9, "chapter 1 has nine objectives")
+	for i in range(L[1].from, L[1].to + 1):
+		g.S.step = i; g.S.prog = []; var k: int = i - L[1].from; g.ui.screen("journal"); await process_frame; await process_frame
+		ok(has.call("Done") == k + (0 if k < 9 else 0), "%d objectives have a tick (%d)" % [k, has.call("Done")]); ok(has.call("Now") == (1 if k < 9 else 0), "one objective is the current one")
+		ok(has.call("Done. All 9 objectives finished.") == (1 if k == 9 else 0) and has.call("%d of 9 objectives done" % k) == (0 if k == 9 else 1), "the chapter says how far it is"); g.ui.close(); await process_frame
+	g.S.step = g.at("ch01_1"); g.state = "play"; g.ui.ticks.clear(); g.advance(); ok(g.ui.ticks.size() == 1 and g.ui.ticks[0] == ["Objective done", "Find Silas in Lantern Hollow"], "a finished objective is announced"); g.advance(); ok(g.ui.ticks.size() == 2, "a second one waits its turn")
+	g.S.step = g.at("ch01_6"); g.S.prog = []; g.S.met = ["rowan"]; g.state = "play"; g.setup(); await process_frame; await process_frame; g.ui.talk("rowan"); await process_frame
+	for k in 6: g.ui.press_first("Next"); await process_frame
+	g.ui.press_first("Close"); await process_frame; await process_frame; ok(g.ui.open == "chapter" and has.call("Done") == 9, "the chapter page opens with nine ticks"); g.ui.press_first("Keep playing"); await process_frame; ok(g.state == "play", "and closes again")
+	for i in g.D.QUEST.size() - 1: ok(Chapters.name_(g.D.QUEST[i]) != "", "objective %d has a name" % i)
