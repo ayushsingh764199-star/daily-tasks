@@ -12,13 +12,16 @@ const ME := "kael" # who this phone plays; other phones will have their own name
 const AR := Vector2(0, -205)
 const EDGE := {"x": 332., "s": 206., "n": 462.}
 static func wet(x: float, z: float) -> float: # how deep the water is here
-	return maxf(0., -.55 - Land.h(x, z))
+	return maxf(0., -.55 - H(x, z))
+## Where the hero is on the map. In a house, that is its front door.
+static func here() -> Vector3:
+	return I.home.door if I.home else P.position
 static func in_town(p: Vector3) -> bool:
 	return absf(p.x) < 52 and p.z > -39 and p.z < 47
-const FRESH := {"v": 3, "level": 1, "xp": 0, "gold": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "weapon": -2, "armour": 0, "horse": false, "time": 6.5, "job": null, "jobs": [], "known": {}, "ore": 0, "pots": {"health_small": 2, "mana_small": 0}, "stock": {"health_small": 12, "mana_small": 10, "rare_ore": 4}, "step": 0, "prog": [], "side": {}, "met": [], "ledger": [], "gems": [], "pos": [0, 15], "diff": "Normal",
+const FRESH := {"v": 4, "level": 1, "xp": 0, "gold": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "weapon": -2, "armour": 0, "horse": false, "time": 6.5, "job": null, "jobs": [], "known": {}, "picks": {}, "seen": {}, "ore": 0, "pots": {"health_small": 2, "mana_small": 0}, "stock": {"health_small": 12, "mana_small": 10, "rare_ore": 4}, "step": 0, "prog": [], "side": {}, "met": [], "ledger": [], "gems": [], "pos": [0, 15], "diff": "Normal",
 	"sq": {}, "sqd": [], "track": "main", "charms": [], "worn": [], "trails": ["ember"], "trail": "ember", "coats": ["bay"], "coat": "bay", "relics": [], "found": [], "lit": [], "chests": [], "candles": [], "deeds": [], "fish": {}, "count": {}, "day": 1, "bdone": [], "veil": 0, "temper": 0, "exile": 0,
 	"realm": 1, "hides": {"wolf": 0, "boar": 0, "deer": 0, "bone": 0, "moon": 0}, "craft": {}, "trophies": [], "legend": {}, "spoil": [], "ground": [], "tips": []}
-var cfg := {"gfx": "Auto", "sens": 1., "shake": true, "sfx": .9, "mus": .8, "left": false, "fp": false, "fps": 60, "buzz": true, "calm": false, "big": false, "lay": {}}
+var cfg := {"gfx": "Auto", "sens": 1., "shake": true, "sfx": .9, "mus": .8, "voc": 1., "left": false, "fp": false, "fps": 60, "buzz": true, "calm": false, "big": false, "lay": {}}
 var state := "load"
 var world: Node3D
 var env: Environment
@@ -41,11 +44,13 @@ var mate: Folk # who the hero is talking to
 var shot := []
 var mini: Mini
 var horse: Mount
+var party: Party
 var quests: Quests
 var wilds: Wilds
 var spoils: Spoils
 var legend: Hunts # the legendary animal nearby, if any
 var deep: Veil
+var home: Home # the house the hero is in
 var intro: Intro
 var raid_t := 0.
 var pin := {} # a place the player asked to be led to
@@ -59,6 +64,7 @@ var escort: Folk
 var dark := 0.
 var dark_to := 0.
 var ros := 0.
+var hushed := 0.
 var zone := -1
 var lamps := []
 var shots := []
@@ -70,7 +76,7 @@ var slow := 0.
 var testing := false
 var plain := 1.
 static func H(x: float, z: float) -> float:
-	return Land.h(x, z)
+	return 0. if x > 900. else Land.h(x, z) # everything out there is indoors
 static func forest(z: float) -> float:
 	return smoothstep(52., 92., -z)
 static func road(z: float) -> float:
@@ -113,8 +119,9 @@ func save():
 	if P == null or state in ["load", "title"]:
 		return
 	if boss == null and P.hp > 0:
-		S.pos = [snappedf(P.position.x, .1), snappedf(P.position.z, .1)]
-	write_save(S)
+		var here: Vector3 = home.door if home else P.position
+		S.pos = [snappedf(here.x, .1), snappedf(here.z, .1)]
+	write_save(party.own() if party.guest() else S)
 # Written to a new file first, then swapped in, so a flat battery can never leave half a save.
 static func write_save(d: Dictionary, dir := "user://") -> bool:
 	var t := JSON.stringify(d)
@@ -139,7 +146,7 @@ static func read_save(p: String) -> Dictionary:
 		if str(o.get("data")).sha256_text() != o.sum or j.parse(o.data) != OK or not j.data is Dictionary:
 			return {}
 		o = j.data
-	return o if o.get("v") in [2., 3.] else {}
+	return o if o.get("v") in [2., 3., 4.] else {}
 func load_save() -> Dictionary:
 	for p in ["user://save.json", "user://save-backup.json"]:
 		var s := read_save(p)
@@ -151,6 +158,9 @@ func load_save() -> Dictionary:
 				o.step = [0, 1, 2, 4, 8, 9, 10, 12, 13, 15, 16][clampi(int(s.step), 0, 10)]
 				o.weapon = int(s.weapon) if s.step > 2 else -1
 				o.armour = 1 if s.step > 3 else 0
+			if s.v <= 3: # saves from before 0.7: three new parts were added to the story
+				o.v = 4
+				o.step = [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 19][clampi(int(o.step), 0, 16)]
 			for k in ["level", "xp", "gold", "dia", "sp", "off", "role", "sur", "weapon", "armour", "ore", "step"]:
 				o[k] = int(o[k])
 			for k in o.pots:
@@ -239,6 +249,9 @@ func _ready():
 		if c is Dictionary:
 			cfg.merge(c, true)
 			cfg.fps = int(cfg.fps)
+	party = Party.new()
+	add_child(party)
+	party.me = Party.clean(cfg.get("name", "Kael"))
 	ui = Ui.new()
 	add_child(ui)
 	if crash_check():
@@ -335,6 +348,7 @@ func _notification(w):
 func set_vol():
 	AudioServer.set_bus_volume_db(1, linear_to_db(maxf(.0001, cfg.mus)))
 	AudioServer.set_bus_volume_db(2, linear_to_db(maxf(.0001, cfg.sfx)))
+	AudioServer.set_bus_volume_db(3, linear_to_db(maxf(.0001, cfg.voc)))
 func apply_gfx():
 	var g: String = cfg.gfx
 	Engine.max_fps = int(cfg.fps)
@@ -519,6 +533,7 @@ func people():
 		add_child(o)
 		folk[f[0]] = o
 func begin(s: Dictionary):
+	leave_home()
 	if intro:
 		intro.stop()
 	S = s
@@ -561,6 +576,7 @@ func begin(s: Dictionary):
 		ui.say("Left thumb: move. Right thumb: look around. Tap the small map to open the big one.", 9)
 ## Put the hero somewhere else at once.
 func go_to(p: Vector3, yw := 0.):
+	leave_home()
 	P.unride()
 	for f in foes():
 		if f.summoned:
@@ -590,6 +606,8 @@ func spawn(k: String, x: float, z: float, lv: int, on := false) -> Foe:
 	f.reset_physics_interpolation()
 	return f
 func roam():
+	if party.guest(): # the host’s phone keeps the enemies
+		return
 	if S.step >= at("prologue_3b"):
 		for p in [[-26, -46], [30, -34]]:
 			for i in 2:
@@ -599,6 +617,8 @@ func roam():
 		for p in [[-30, -80, "revenant"], [46, -104, "wisp"], [44, -98, "revenant"], [-48, -126, "revenant"], [-34, -146, "wisp"], [22, -148, "revenant"], [-12, -152, "revenant"], [30, -158, "wisp"], [26, -166, "revenant"], [-20, -160, "revenant"]]:
 			spawn(p[2], p[0], p[1], foe_level(10))
 func shoot(p: Vector3, yw: float, dmg: float, arrow := false):
+	if party.host and party.allies.size():
+		party.shoot_.rpc(p, yw, dmg, arrow)
 	var m := MeshInstance3D.new()
 	var s := SphereMesh.new()
 	s.radius = .17
@@ -631,12 +651,37 @@ func tick_shots(dt: float):
 			fx.burst(m.position, 4 if s.a else 12, "#8a7a5a" if s.a else "#8af0ff", 2.5, 1, .1, .5)
 			m.queue_free()
 			shots.erase(s)
+## Every blow from an enemy ends here. Each phone checks its own hero, so what you see is what hits you.
+func blow(ty: int, x: float, z: float, size: float, yw: float, w: float, dmg: float, from: Vector3, big := false):
+	if party.on and party.host:
+		party.send_blow(ty, x, z, size, yw, w, dmg, from, big)
+	if Fx.inside(ty, x, z, size, yw, w, P.position):
+		P.hurt(dmg * party.sharp(), from, big)
+## Everybody who plays: this phone's hero first, then friends.
+func heroes() -> Array:
+	return [P] + party.allies.values()
+## The hero an enemy should go for. It does not change its mind for a few steps' difference.
+func closest(p: Vector3, now: Node3D = null) -> Node3D:
+	if party.allies.is_empty():
+		return P
+	var b: Node3D = P
+	var bd := 1e9
+	for h in heroes():
+		var d: float = h.position.distance_to(p) + (1000. if h.dead > 0 else 0.) - (2.5 if h == now else 0.) + randf() * 2.
+		if d < bd:
+			bd = d
+			b = h
+	return b
 func can_go(o: Vector3, x: float, z: float) -> bool:
 	var h := H(x, z)
 	var h0 := H(o.x, o.z)
 	var l := Vector2(x - o.x, z - o.z).length()
 	return l < .0001 or ((h - h0) / l < 1.15 or h < .8) and (h > -1.65 or h >= h0)
 func bound(b: Node3D):
+	if home:
+		home.bound(b)
+		b.set_meta("ok", b.position)
+		return
 	b.position.x = clampf(b.position.x, -EDGE.x, EDGE.x)
 	b.position.z = clampf(b.position.z, -EDGE.n, EDGE.s)
 	# too steep to climb, or water too deep to stand in
@@ -685,7 +730,9 @@ func shake(v: float):
 		shk = maxf(shk, v)
 var falls := [-1, 0] # the villain's step of the story, and how often he won there
 func respawn():
+	leave_home()
 	if mini or boss:
+		voice(null, Words.full("morthael" if boss else mini.type), Words.BARK["morthael" if boss else mini.type].win[0], false)
 		falls = [S.step, falls[1] + 1 if falls[0] == S.step else 1]
 		if falls[1] % 3 == 0:
 			ui.toast("He is too strong for now", "Do side quests to rise in level, let Bram improve your blade and armour, and carry potions.", 6)
@@ -714,6 +761,7 @@ func respawn():
 			to = Vector2(q[0] + sin(q[2]) * 2.2, q[1] + cos(q[2]) * 2.2)
 	if boss:
 		end_boss()
+		Foe.tokens = 0
 		setup()
 		to = Vector2(1.5, -176)
 	elif not fight.is_empty() or mini:
@@ -748,7 +796,7 @@ func music():
 	fx.sing("boss%d" % maxi(1, boss.phase) if boss else "boss1" if mini else "fight" if not fight.is_empty() or deep or quests.live.values().any(func(L): return L.w >= 0 and L.foes.size() > 2) else "forest" if forest(P.position.z) > .5 else "meadow")
 # --- every step ---
 func _physics_process(dt: float):
-	if state in ["load", "paused"]:
+	if state == "load" or (state == "paused" and not party.on): # with friends, the world never stops
 		return
 	if state == "title":
 		return
@@ -766,10 +814,17 @@ func _physics_process(dt: float):
 		film.tick(dt)
 		if state == "load":
 			return
+	if party.on:
+		party.tick(dt)
+		if state == "load":
+			return
 	if state == "play":
 		P.tick(dt)
+	if state == "play" or (party.on and state in ["paused", "talk"]):
 		for f in foes():
 			f.tick(dt)
+	if mini and is_instance_valid(mini) and mini.cool < 50 and state != "film":
+		Words.chatter(mini, mini.type, dt)
 	if boss:
 		boss.tick(dt)
 	if state == "talk" and mate:
@@ -778,15 +833,20 @@ func _physics_process(dt: float):
 		for f in folk.values() + crowd:
 			f.tick(dt)
 		life.tick(dt)
+		if home:
+			home.tick(dt)
 		if state != "film" or horse.ridden:
 			horse.tick(dt)
-	if state == "play":
+	if state == "play" or (party.on and state in ["paused", "talk"]):
 		tick_shots(dt)
 		if deep:
 			deep.tick(dt)
-		else:
-			steps(dt)
-			quests.tick(dt)
+		elif home == null:
+			if party.guest():
+				guest_steps(dt)
+			else:
+				steps(dt)
+				quests.tick(dt)
 			wilds.tick(dt)
 			spoils.tick(dt)
 			way(dt)
@@ -797,19 +857,23 @@ func _physics_process(dt: float):
 				Deeds.add("ride", 50)
 				Deeds.check()
 	fx.tick(dt)
+	hushed = move_toward(hushed, 1. if Voice.talking() else 0., dt * 2.5) # the music makes room for a voice
+	AudioServer.set_bus_volume_db(1, linear_to_db(maxf(.0001, cfg.mus * (1. - .55 * hushed))))
 	dark = move_toward(dark, dark_to, dt * .8)
 	var vm: ShaderMaterial = veil.material_override
 	vm.set_shader_parameter("a", lerpf(vm.get_shader_parameter("a") if vm.get_shader_parameter("a") != null else 0., .55 if S.step > at("prologue_4") else 0., dt))
 	RenderingServer.global_shader_parameter_set("hero", P.position)
 	if film:
 		look(film.look[0], film.look[1], film.look[2], film.look[3])
-	else:
+	elif home == null:
 		look(forest(P.position.z), 1. - smoothstep(24., 46., Vector2(P.position.x, P.position.z).distance_to(AR)), .25 if deep else dark, life.n)
 	var big := boss != null and not boss.over
 	var c := cos(cam_yaw)
 	var s := sin(cam_yaw)
 	focus.position = P.position + Vector3(-c * .42, (2.1 if big else 1.62) + (.75 if P.mounted else 0.) + P.jy * .35 - (.45 if P.crouch else 0.), s * .42)
-	pc.spring_length = lerpf(pc.spring_length, .05 if cfg.fp else 6.4 if big or P.mounted else 5.4 if mini else 3.6 if P.crouch else 4.6, minf(1, dt * 4))
+	if home:
+		focus.position = home.keep_in(focus.position)
+	pc.spring_length = lerpf(pc.spring_length, .05 if cfg.fp else 2.5 if home else 6.4 if big or P.mounted else 5.4 if mini else 3.6 if P.crouch else 4.6, minf(1, dt * 4))
 func _process(dt: float):
 	if state == "title" and intro:
 		intro.tick(minf(dt, .1))
@@ -826,6 +890,9 @@ func _process(dt: float):
 			cam_yaw += angle_difference(cam_yaw, atan2(v.x, v.z)) * minf(1, dt * 4.5)
 			cam_pitch = lerpf(cam_pitch, .02 if P.lock is Boss else .20, minf(1, dt * 2))
 		pc.set_third_person_rotation(Vector3(-cam_pitch, cam_yaw + PI, 0))
+		if home and not cfg.fp:
+			var cp := cos(cam_pitch)
+			pc.spring_length = home.room_for(focus.position, Vector3(-sin(cam_yaw) * cp, sin(cam_pitch), -cos(cam_yaw) * cp))
 		shk *= exp(-9 * dt)
 		cam.h_offset = randf_range(-shk, shk) * .2
 		cam.v_offset = randf_range(-shk, shk) * .2
@@ -838,7 +905,7 @@ func _process(dt: float):
 		var r := lerpf(8.5, 12., smoothstep(2., 6., t))
 		cine.position = Vector3(AR.x + sin(a) * r, H(AR.x, AR.y) + lerpf(1.1, 1.9, smoothstep(0., 6., t)), boss.position.z + cos(a) * r)
 		cine.look_at(Vector3(boss.position.x, lerpf(1., 4.9, smoothstep(.8, 4., t)), boss.position.z))
-	land.follow(cam.global_position)
+	land.follow(home.door if home else cam.global_position)
 	ui.tick(dt)
 	steady(dt)
 func steady(dt: float): # on Auto, draw slightly fewer pixels if the phone can't keep up
@@ -894,6 +961,8 @@ func sign_(n: String, p: Vector3, s: float) -> Sprite3D:
 	e.position = p
 	return e
 func advance():
+	if party.guest():
+		return
 	var a := q()
 	grant("step:" + a.id, {"xp": a.xp, "gold": 20 + 8 * S.step if a.xp else 0})
 	S.step += 1
@@ -969,6 +1038,12 @@ func setup():
 	if a.kind == "inn":
 		prop(life.inns[0][0].x + sin(life.inns[0][1]) * 1.2, life.inns[0][0].z + cos(life.inns[0][1]) * 1.2, null, Callable(), {"q": 1})
 		props[-1].goal = true
+	if a.kind == "visit":
+		var v: Array = Words.VISIT[a.home].at
+		for h in life.homes:
+			if Vector2(h[0].x - v[0], h[0].z - v[1]).length() < 1.2:
+				prop(h[0].x + sin(h[1]) * .7, h[0].z + cos(h[1]) * .7, null, Callable(), {"q": 1})
+				props[-1].goal = true
 	if a.kind == "mini":
 		prop(a.at[0], a.at[1], null, Callable(), {"q": 1})
 		props[-1].goal = true
@@ -1090,8 +1165,15 @@ func raid_done():
 	roam()
 	music()
 	save()
+## Words said out loud in the world: from the villain's own mouth, with the text below. Friends hear it too.
+func voice(v: Node3D, who: String, t: String, share := true):
+	ui.say("%s: “%s”" % [who, t], 4.5)
+	Voice.speak(v.a if v else P.a if who == "Kael" else null, who, t, {"far": 16. if v else 7.})
+	if share and party.host and party.allies.size():
+		party.line_.rpc(who, t)
 ## --- the three villains before Morthael ---
 func meet_mini(k: String, p: Vector2, yw: float, lv: int):
+	leave_home()
 	P.unride()
 	P.lock = null
 	for f in foes():
@@ -1100,9 +1182,20 @@ func meet_mini(k: String, p: Vector2, yw: float, lv: int):
 	mini = Mini.new().born(k, p.x, p.y, rival(lv), yw)
 	add_child(mini)
 	mini.reset_physics_interpolation()
+	mini.cool = 99.
+	Words.quiet_()
+	if party.guest():
+		mini.remote = true
+		mini.npos = mini.position
+		mini.nyaw = yw
+	elif party.on:
+		party.meet.rpc(k, p, yw)
+		party.foe_list()
 	var v := Vector2(P.position.x, P.position.z) - p # nobody starts a duel standing inside the other person
 	if v.length() < 5.5 or v.length() > 9:
 		v = Vector2(sin(yw), cos(yw)) * 6.5
+	if party.guest():
+		v = v.rotated(.5 * (1 + multiplayer.get_unique_id() % 3))
 	P.position = Vector3(p.x + v.x, H(p.x + v.x, p.y + v.y), p.y + v.y)
 	P.reset_physics_interpolation()
 	P.yaw = atan2(-v.x, -v.y)
@@ -1118,15 +1211,18 @@ func meet_mini(k: String, p: Vector2, yw: float, lv: int):
 	var go := func():
 		music()
 		if is_instance_valid(mini) and mini:
+			mini.cool = 1.2
 			P.lock = mini
 			mini.a.play(mini.c.idle, .2)
 			ui.say("Red shapes on the ground show where a blow will land. Strike right after it.", 5)
 	if k in S.met or testing:
-		go.call()
+		party.gather(go)
 	else:
 		S.met.append(k)
-		Film.run(Tale.meet(k, Vector3(p.x, 0, p.y), yw), go, mini.a)
+		Film.run(Tale.meet(k, Vector3(p.x, 0, p.y), yw), party.gather.bind(go), mini.a)
 func helpers(k: String):
+	if party.guest():
+		return
 	if k == "garrick":
 		for i in 2:
 			var f := spawn("raider", -8.95 + i * 2, -50, foe_level(3), true)
@@ -1142,8 +1238,10 @@ func mini_down(m: Mini):
 	for f in foes():
 		f.die()
 	var k := m.type
+	if party.host and party.allies.size():
+		party.mini_end.rpc(k, m.position)
 	fx.sing("")
-	ui.say("%s: “%s”" % [m.c.name, Tale.LINES[k].end], 5.5)
+	voice(m, m.c.name, Tale.LINES[k].end, false)
 	grant("mini:" + k, {"gold": m.c.gold, "diamonds": 1, "xp": m.c.xp})
 	var gift: String = {"garrick": "c:gate", "orsa": "c:bellwidow", "aldric": "c:rootknight"}[k]
 	if not gift.get_slice(":", 1) in S.charms:
@@ -1162,10 +1260,28 @@ func mini_down(m: Mini):
 		advance()
 	roam()
 	music()
+## The same victory, on a guest's phone.
+func mini_won(k: String, at_: Vector3):
+	var c: Dictionary = Mini.WHO[k]
+	mini = null
+	P.lock = null
+	P.inv = 3
+	fx.sing("")
+	voice(null, c.name, Tale.LINES[k].end, false)
+	grant("mini:" + k, {"gold": c.gold, "diamonds": 1, "xp": c.xp})
+	var gift: String = {"garrick": "c:gate", "orsa": "c:bellwidow", "aldric": "c:rootknight"}[k]
+	if not gift.get_slice(":", 1) in S.charms:
+		spoils.put(gift, at_)
+	for w in ["p:1", "o:1"]:
+		spoils.put(w, at_)
+	ui.toast(c.name + " rests", "%d gold, 1 blue diamond and %d experience" % [c.gold, c.xp], 4)
+	music()
 ## --- work from the inn board ---
 func job(id: String) -> Array:
 	return Tale.JOBS.filter(func(j): return j[0] == id)[0]
 func hunt():
+	if party.guest():
+		return
 	if S.get("job"):
 		var j := job(S.job.id)
 		for i in j[5] - int(S.job.got):
@@ -1210,6 +1326,12 @@ func take_job(id: String):
 	hunt()
 	save()
 func sleep(night: bool):
+	leave_home()
+	if party.guest():
+		P.hp = stat().hp
+		P.mana = stat().mana
+		ui.toast("You rest", "Only the friend who opened the game can move the night along.", 4)
+		return
 	P.hp = stat().hp
 	P.mana = stat().mana
 	S.stock = FRESH.stock.duplicate()
@@ -1224,7 +1346,10 @@ func sleep(night: bool):
 		P.position.y = H(P.position.x, P.position.z)
 		P.reset_physics_interpolation()
 		life.n = 1
-		advance()
+		if testing:
+			advance()
+		else:
+			Film.run(Tale.dream(), func(): advance(); raid_t = -.5; ui.toast("A bell", "Something is wrong outside", 3); fx.play("bell"))
 		raid_t = 0
 	else:
 		if not night:
@@ -1237,9 +1362,122 @@ func places():
 	for p in props.duplicate():
 		if p.o.has("fix"):
 			unprop(p)
-	for i in life.inns.size():
-		var n: Array = life.inns[i]
-		prop(n[0].x + sin(n[1]) * .7, n[0].z + cos(n[1]) * .7, "Enter the inn", func(_p): ui.inn = i; ui.screen("inn"), {"fix": 1, "mark": false})
+	for i in life.homes.size():
+		var n: Array = life.homes[i]
+		var k := Home.which(n[0])
+		var inn_: bool = life.inns.any(func(x): return x and x[0] == n[0])
+		prop(n[0].x + sin(n[1]) * .7, n[0].z + cos(n[1]) * .7, "Enter the inn" if inn_ else "Go into " + Words.VISIT[k].name.replace("The ", "the ") if k else "Go inside", func(_p): enter(i), {"fix": 1, "mark": false, "door": 1})
+## Through a door. The room is built when somebody walks in, and taken down when he leaves.
+func enter(i: int):
+	if home or boss or mini or not fight.is_empty():
+		return
+	P.unride()
+	fx.play("door")
+	ui.fade_in(func():
+		if home == null and state == "play":
+			go_in(i))
+func go_in(i: int):
+	var n: Array = life.homes[i]
+	var h := Home.new()
+	h.door = Vector3(n[0].x + sin(n[1]) * 1.5, 0, n[0].z + cos(n[1]) * 1.5)
+	h.out = n[1]
+	var inn_ := -1
+	for q in 2:
+		if life.inns[q] and life.inns[q][0] == n[0]:
+			inn_ = q
+	var k := "inn" if inn_ >= 0 else Home.which(n[0])
+	var trade := ""
+	for f in life.folk:
+		if trade == "" and f.soul.size() and not f.kid and Vector2(f.door.x - n[0].x, f.door.z - n[0].z).length() < 1.:
+			trade = f.soul[2]
+	add_child(h)
+	home = h
+	h.build(i, k, trade, n[0].z < -60)
+	h.reset_physics_interpolation()
+	var c := h.position
+	if party.on:
+		c.x += randf_range(-.5, .5)
+	P.position = Vector3(c.x, 0, c.z + h.D - 1.)
+	P.vel = Vector3.ZERO
+	P.speed = 0
+	P.lock = null
+	P.set_meta("ok", P.position)
+	P.yaw = PI
+	P.a.rotation.y = PI
+	P.reset_physics_interpolation()
+	cam_yaw = PI
+	cam_pitch = .16
+	focus.position = P.position + Vector3.UP * 1.6
+	pc.teleport_position()
+	prop(c.x, c.z + h.D - .45, "Go outside", func(_p): go_out(), {"in": 1, "mark": false})
+	if k == "inn":
+		prop(c.x + 2.6, c.z - 1.4, "Beds and work", func(_p): ui.inn = inn_; ui.screen("inn"), {"in": 1, "y": 1.7, "goal_in": 1} if q().kind == "inn" else {"in": 1, "mark": false})
+	elif not Words.VISIT.has(k):
+		prop(c.x - h.W * .28, c.z - h.D + .9, "Look around", func(_p): fx.play("talk"); ui.say(Words.thing(trade, i), 8), {"in": 1, "mark": false})
+	if k != "vane":
+		prop(c.x - h.W + 1.5, c.z - h.D * .15, "Warm your hands", func(p): unprop(p); warm(), {"in": 1, "mark": false})
+	home_step()
+## The part of the story that is waiting in this house.
+func home_step():
+	if home == null:
+		return
+	for p in props.duplicate():
+		if p.o.has("scene"):
+			unprop(p)
+	var a := q()
+	if a.kind == "visit" and a.home == home.kind and home.folk.size():
+		var v: Dictionary = Words.VISIT[a.home]
+		var f: Folk = home.folk[0]
+		prop(f.position.x + .5, f.position.z + .8, v.act if not party.guest() else null, func(p): unprop(p); ui.scene(f, v.who[1], v.lines, v.pick, func(k): S.picks[a.home] = k; advance()), {"in": 1, "scene": 1, "goal_in": 1, "y": 1.2})
+func warm():
+	P.hp = stat().hp
+	P.mana = stat().mana
+	fx.play("ember")
+	ui.say("The cold goes out of your hands. For a moment the armour weighs nothing.", 5)
+func go_out():
+	fx.play("door")
+	ui.fade_in(func(): leave_home())
+func leave_home():
+	if home == null:
+		return
+	for p in props.duplicate():
+		if p.o.has("in"):
+			unprop(p)
+	var h := home
+	home = null
+	sun.visible = true
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_sky_contribution = .3 if plain > 1 else .45
+	P.position = Vector3(h.door.x, H(h.door.x, h.door.z), h.door.z)
+	P.vel = Vector3.ZERO
+	P.lock = null
+	P.set_meta("ok", P.position)
+	P.yaw = h.out
+	P.a.rotation.y = P.yaw
+	P.reset_physics_interpolation()
+	cam_yaw = h.out
+	cam_pitch = .16
+	focus.position = P.position + Vector3.UP * 1.6
+	pc.teleport_position()
+	h.queue_free()
+func near_home() -> Dictionary:
+	var b := {}
+	var bd := 2.1
+	for p in props:
+		if p.label != null and p.o.has("in"):
+			var d := Vector2(p.pos.x - P.position.x, p.pos.z - P.position.z).length() - (.6 if p.o.has("scene") else 0.)
+			if d < minf(bd, 1.7):
+				bd = d
+				b = {"label": p.label, "go": p.use.bind(p)}
+	for f in home.folk:
+		var d: float = f.position.distance_to(P.position)
+		if d < bd and not f.has_meta("scene"):
+			bd = d
+			if f.has_meta("host"):
+				b = {"label": "Talk to " + D.TALK[f.id].name, "go": ui.talk.bind(f.id)}
+			else:
+				b = {"label": "Talk to " + f.soul[1].get_slice(" ", 0) if f.soul[1] in S.known else "Greet", "go": ui.meet.bind(f)}
+	return b
 ## The ring in the square opens once it has been mended.
 func ring_open():
 	if S.step > at("prologue_4") and not props.any(func(p): return p.o.has("veil")):
@@ -1286,10 +1524,19 @@ func film_opening():
 func call_horse():
 	if P.mounted:
 		P.unride()
-	elif not S.horse or boss or mini or deep or Vector2(P.position.x, P.position.z).distance_to(AR) < 34:
+	elif not S.horse or boss or mini or deep or home or Vector2(P.position.x, P.position.z).distance_to(AR) < 34:
 		ui.say("Bramble won’t come here.", 2)
 	elif not horse.coming:
 		horse.call_in()
+func guest_steps(_dt: float):
+	var z := 1 if forest(P.position.z) > .5 else 0
+	if z != zone and boss == null and mini == null:
+		zone = z
+		music()
+	if mini and (not is_instance_valid(mini) or mini.hp <= 0):
+		mini = null
+	if legend and (not is_instance_valid(legend) or legend.hp <= 0):
+		legend = null
 func steps(dt: float):
 	var a := q()
 	if a.kind == "roster":
@@ -1358,7 +1605,11 @@ func nearest() -> Dictionary:
 	var b := {}
 	if deep:
 		return b
+	if home:
+		return near_home()
 	var bd := 2.7
+	var way_in := {}
+	var near_door := false
 	for f in folk.values():
 		if not f.hide and not f.follow:
 			var d: float = f.position.distance_to(P.position)
@@ -1370,17 +1621,26 @@ func nearest() -> Dictionary:
 	for p in props:
 		if p.label != null:
 			var d := Vector2(p.pos.x - P.position.x, p.pos.z - P.position.z).length()
+			if p.o.has("door"): # a door never gets in the way of somebody who is standing in front of it
+				if d < 1.7 and b.is_empty() and (way_in.is_empty() or d < 1.2):
+					near_door = d < 1.2 or not story_goals().is_empty() and story_goals()[0].distance_to(p.pos) < 1.
+					way_in = {"label": p.label, "go": p.use.bind(p)}
+				continue
 			if d < bd:
 				bd = d
-				b = {"label": p.label, "go": p.use.bind(p)}
+				b = {"label": p.label, "go": p.use.bind(p) if not (party.guest() and p.o.has("q")) else (func(): ui.say("Your friend opens the gate when everyone is ready.", 3) if q().kind == "boss" else party.ask.rpc_id(1, p.pos))}
 	if b.is_empty() and S.horse and not horse.coming and horse.visible and horse.position.distance_to(P.position) < 2.6 and boss == null and mini == null:
 		b = {"label": "Ride Bramble", "go": func(): P.ride(horse)}
+	if b.is_empty() and near_door:
+		b = way_in
 	if b.is_empty():
 		for f in life.folk:
 			var d: float = f.position.distance_to(P.position)
 			if f.soul.size() and f.a.visible and not f.inside and d < bd - .3 and not life.alarm:
 				bd = d + .3
 				b = {"label": "Talk to " + f.soul[1].get_slice(" ", 0) if f.soul[1] in S.known else "Greet", "go": ui.meet.bind(f)}
+	if b.is_empty():
+		b = way_in
 	if b.is_empty() and boss == null and mini == null and wet(P.position.x, P.position.z) < .35:
 		var q := P.position + Vector3(sin(P.yaw), 0, cos(P.yaw)) * 2.6
 		if wet(q.x, q.z) > .35 and P.speed < 2.:
@@ -1388,10 +1648,15 @@ func nearest() -> Dictionary:
 	if boss and boss.phase == 3 and not boss.over:
 		for g in boss.graves:
 			if g.visible and Vector2(g.position.x - P.position.x, g.position.z - P.position.z).length() < 2.9:
-				b = {"label": "Cleanse the grave", "go": boss.cleanse.bind(g)}
+				b = {"label": "Cleanse the grave", "go": boss.cleanse.bind(g) if not party.guest() else func(): party.cleanse.rpc_id(1, boss.graves.find(g))}
 	return b
 func goals() -> Array:
 	if deep:
+		return []
+	if home:
+		for p in props:
+			if p.o.has("goal_in"):
+				return [p.pos]
 		return []
 	if not pin.is_empty() and fight.is_empty():
 		return gate_way([pin.p])
@@ -1489,11 +1754,21 @@ func end_talk():
 		cine.priority = 0
 	state = "play"
 func start_boss(filmed := false):
+	leave_home()
 	if not filmed and not testing and not "morthael" in S.met:
 		S.met.append("morthael")
+		if party.host:
+			party.boss_.rpc()
 		P.position = Vector3(AR.x, H(AR.x, AR.y + 13), AR.y + 13)
-		Film.run(Tale.grave(), start_boss.bind(true))
+		Film.run(Tale.grave(), party.gather.bind(start_boss.bind(true)))
 		return
+	if not filmed and party.on and not testing:
+		if party.host:
+			party.boss_.rpc()
+		party.gather(start_boss.bind(true))
+		return
+	if party.on and not filmed and testing and party.host:
+		party.boss_.rpc()
 	P.unride()
 	for f in foes():
 		f.gone()
@@ -1523,7 +1798,9 @@ func start_boss(filmed := false):
 	fx.sing("")
 	cine.tween_resource.duration = .01
 	state = "cine"
+	Words.quiet_()
 	boss = Boss.new()
+	boss.remote = party.guest()
 	add_child(boss)
 	cine.priority = 30
 	dark_to = .3
@@ -1549,8 +1826,11 @@ func finish_boss():
 	if not "emerald" in S.gems:
 		S.gems.append("emerald")
 	grant("boss:morthael", r)
-	S.step = at("end")
+	S.step = at("ch01_6")
 	S.prog = []
+	if party.guest() and int(party.mine.get("step", -1)) == at("ch01_5"):
+		party.mine.step = S.step
+		party.mine.prog = []
 	P.inv = 1
 	P.hp = stat().hp
 	fx.play("gem")
@@ -1568,4 +1848,4 @@ func gear():
 	save()
 func keep():
 	if P and not S.is_empty():
-		write_save(S)
+		write_save(party.own() if party.guest() else S)

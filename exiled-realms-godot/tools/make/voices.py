@@ -1,0 +1,59 @@
+# Speaks every line in /tmp/lines.json with Kokoro (Apache 2.0) and shapes each voice: helmets, a hollow skull, small rooms.
+import json,sys,os,numpy as np,subprocess,hashlib,time
+import onnxruntime as ort
+from kokoro_onnx import Kokoro
+import soundfile as sf
+from scipy.signal import resample_poly,butter,sosfilt,fftconvolve
+SH,N=int(sys.argv[1]),int(sys.argv[2]); LV=[int(x) for x in sys.argv[3].split(',')]; only=sys.argv[4:] 
+O='/tmp/vo/'; R=24000
+so=ort.SessionOptions(); so.intra_op_num_threads=1
+K=Kokoro.from_session(ort.InferenceSession('/tmp/tts/kokoro-v1.0.int8.onnx',so,providers=['CPUExecutionProvider']),'/tmp/tts/voices-v1.0.bin')
+# voice, pace, pitch, effect
+CAST={'Story':('bm_george',.88,.97,'room'),'Kael':('bm_lewis',.92,.90,'helm'),'Garrick Vane':('am_onyx',.90,.93,'open'),'Orsa':('af_nicole',.92,.96,'fog'),'Ser Aldric':('am_fenrir',.84,.82,'iron'),'Morthael':('bm_george',.86,.79,'grave'),
+'Rowan':('bm_fable',.95,.94,''),'Bram':('am_michael',.95,.86,''),'Iona':('bf_alice',.96,.98,''),'Mara':('bf_isabella',.90,.96,''),'Silas':('bm_daniel',.86,.88,''),'Lost traveller':('am_liam',1.05,1.04,''),'Sergeant Holt Brannick':('am_eric',.94,.93,'')}
+MEN=['am_adam','am_echo','am_eric','am_liam','am_michael','am_puck','am_onyx','bm_daniel','bm_fable','bm_george','bm_lewis','am_fenrir']; WOM=['af_alloy','af_aoede','af_bella','af_heart','af_jessica','af_kore','af_nova','af_river','af_sarah','bf_alice','bf_emma','bf_isabella','bf_lily']
+def cast(l):
+    w=l['who']
+    if w in CAST: return CAST[w]
+    h=int(hashlib.md5(w.encode()).hexdigest(),16)
+    if l['sort']=='kid': return (['af_sky','bf_lily','af_jessica'][h%3],1.0,[1.16,1.22,1.13][h//7%3],'')
+    old=any(x in w for x in ['Old','Maud','Brother','Sister','Nan ','Master'])
+    v=(MEN if l['sex']=='m' else WOM)[h%(12 if l['sex']=='m' else 13)]; p=[.94,.97,1.,1.03][h//13%4]
+    return (v,(.86 if old else [.93,.97,1.0][h//31%3]),p*(.95 if old else 1.),'')
+rg=np.random.default_rng(4)
+def ir(sec,lo,hi,pre=.012):
+    n=int(R*sec); x=rg.standard_normal(n)*np.exp(-np.arange(n)/R*6.9/sec); x=sosfilt(butter(2,[lo,hi],'band',fs=R,output='sos'),x); x=np.r_[np.zeros(int(R*pre)),x]; return x/np.sqrt((x**2).sum())
+IR={'room':ir(.9,200,5000),'open':ir(.7,250,4500),'fog':ir(1.8,350,5500,.03),'iron':ir(.9,250,3500),'grave':ir(2.6,90,3800,.03),'helm':ir(.22,300,3500,.002)}
+bp=lambda x,lo,hi:sosfilt(butter(2,[lo,hi],'band',fs=R,output='sos'),x)
+def pitch(x,p):
+    if abs(p-1)<.004: return x
+    a=int(round(1000/p)); return resample_poly(x,a,1000)
+def wet(x,k,m):
+    y=fftconvolve(np.r_[x,np.zeros(len(IR[k]))],IR[k])[:len(x)+len(IR[k])]; d=np.r_[x,np.zeros(len(y)-len(x))]; y*=np.abs(x).max()/(np.abs(y).max()+1e-9); return d+y*m
+def fx(x,e):
+    if e=='': return x
+    if e=='helm': return wet(x*.75+bp(x,350,2600)*.7+np.r_[np.zeros(26),x[:-26]]*.25,'helm',.35)
+    if e=='iron': y=x*.6+bp(x,280,2200)*.9+np.r_[np.zeros(41),x[:-41]]*.35+np.r_[np.zeros(97),x[:-97]]*.22; return wet(y,'iron',.45)
+    if e=='grave':
+        n=len(x); lo=pitch(x,.5); lo=resample_poly(lo,1,2)[:n]; lo=np.r_[lo,np.zeros(n-len(lo))] if len(lo)<n else lo
+        t=np.arange(n)/R; low=x*np.cos(2*np.pi*46*t); air=bp(rg.standard_normal(n),900,5200); env=np.sqrt(np.maximum(0,sosfilt(butter(1,14,fs=R,output='sos'),x*x))); y=x+bp(low,45,420)*.42+air*env*.16+bp(x,1500,4500)*.5; return wet(y,'grave',.24)
+    if e=='fog': return wet(x+bp(x,1500,5000)*.4,'fog',.22)
+    return wet(x,e,.22)
+def words(t):
+    t=t.replace('’',"'").replace('‘','').replace('…','... ' if not t.startswith('…') else '').replace('“','').replace('”','')
+    return ' '.join(w.lower() if len([c for c in w if c.isalpha()])>1 and w.upper()==w else w for w in t.split()).strip()
+L=sorted([l for l in json.load(open('/tmp/lines.json')) if l['first'] in LV and (not only or l['who'] in only)],key=lambda l:l['first'])[SH::N]; t0=time.time(); sec=0
+for n,l in enumerate(L):
+    f=O+l['k']
+    if os.path.exists(f+'.txt'): continue
+    v,sp,p,e=cast(l); tx=words(l['t'])
+    if not any(c.isalpha() for c in tx): continue
+    try: a,_=K.create(tx,voice=v,speed=float(np.clip(sp/p,.55,1.6)),lang='en-gb' if v[0]=='b' or l['who'] in ('Garrick Vane','Orsa','Ser Aldric') else 'en-us')
+    except Exception as x: print('ERR',l['who'],tx,x,flush=True); continue
+    a=pitch(a.astype('f8'),p); a=fx(a,e); q=np.where(np.abs(a)>.004*np.abs(a).max())[0]; a=a[max(0,q[0]-600):q[-1]+1800]
+    r=np.sqrt((a**2)[np.abs(a)>.05*np.abs(a).max()].mean()); a=np.tanh(a*(.17/r)*1.1)/1.1*1.0; a[:200]*=np.linspace(0,1,200); a[-900:]*=np.linspace(1,0,900); sec+=len(a)/R
+    w=int(R/25); m=len(a)//w; env=np.sqrt((bp(a,150,3500)[:m*w].reshape(m,w)**2).mean(1)); env=np.clip((env/np.percentile(env,92)-.10)/.9,0,1)**.8
+    sf.write(f+'.wav',a.astype('f4'),R); subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f+'.wav','-c:a','libvorbis','-q:a','1' if l['first']==0 else '0','-ac','1',f+'.ogg'],check=True); os.remove(f+'.wav')
+    open(f+'.txt','w').write(''.join(str(int(round(x*9))) for x in env))
+    if n%25==0: print(SH,n,len(L),round(time.time()-t0),round(sec),flush=True)
+print('DONE',SH,len(L),round(time.time()-t0),round(sec))

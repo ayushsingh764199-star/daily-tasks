@@ -241,7 +241,7 @@ func tick(dt: float):
 			Deeds.check()
 			G.save()
 			break
-	if G.boss or G.mini or not G.fight.is_empty() or Game.S.step < G.at("prologue_2"):
+	if G.party.guest() or G.boss or G.mini or not G.fight.is_empty() or Game.S.step < G.at("prologue_2"):
 		return
 	# camps wake up when you come near and are left alone when you go
 	for i in CAMPS.size():

@@ -1,0 +1,52 @@
+extends SceneTree
+## Every line that is said out loud, for the voice maker: who, voice, words.
+func _initialize(): change_scene_to_file("res://main.tscn"); go()
+var out := []; var seen := {}
+func add(who: String, t: String, sex: String, first: int, sort := ""):
+	t = Voice.clean(t); var k := Voice.key(who, t)
+	if t == "" or seen.has(k): return
+	seen[k] = 1; out.append({"k": k, "who": who, "t": t, "sex": sex, "first": first, "sort": sort})
+func film(sh: Array): for s in sh: if s.text != "": add(s.get("by", "Story"), s.get("say", s.text), "", 0)
+func person(s: Array, f: int, kid := false):
+	for i in [3, 4, 5, 7, 9, 10]: add(s[1], s[i], s[0], f, "kid" if kid else "")
+	add("Kael", s[6], "", f); add("Kael", s[8], "", f)
+func go():
+	await process_frame; await process_frame
+	while current_scene == null or current_scene.state == "load": await process_frame
+	var g = current_scene; var s = g.FRESH.duplicate(true); s.armour = 1; g.testing = true; g.begin(s)
+	film(Tale.opening()); film(Tale.dream()); film(Tale.grave())
+	for k in ["garrick", "orsa", "aldric"]: film(Tale.meet(k, Vector3.ZERO, 0.)); for q in ["in", "half", "end"]: add(Mini.WHO[k].name, Tale.LINES[k][q], "", 0)
+	for k in Words.BARK: for w in Words.BARK[k]: for t in Words.BARK[k][w]: add(Words.full(k), t, "", 0)
+	for t in ["…I remember. Aurevon. He told me they would stay.", g.D.BOSS.line, "Stay. STAY. You will all stay with me."]: add("Morthael", t, "", 0)
+	for k in Words.REPLY: add("Kael", Words.REPLY[k], "", 0)
+	for k in Words.VISIT: var v = Words.VISIT[k]; for l in v.lines: add("Kael" if l[0] == "" else l[0], l[1], "", 1); for p in v.pick: add(v.who[1], p[1], "", 1)
+	for k in g.D.TALK:
+		var T = g.D.TALK[k]
+		for t in T.first + T.again: add(T.name, t, "", 1)
+		for st in Words.KEEP.get(k, []):
+			for t in st: add(T.name, t, "", 1)
+	for t in FileAccess.get_file_as_string("res://game/ui.gd").split("\n"):
+		if t.strip_edges().begins_with("L = [\""):
+			var L = JSON.parse_string(t.strip_edges().substr(4).get_slice(" if id", 0) + ("" if t.strip_edges().ends_with("]") else "]"))
+			if L is Array: for x in L: add("Iona" if "Garrick’s youngest" in t else "Rowan", x, "", 1)
+	for q in g.D.SIDE: add(g.D.TALK[q.giver].name, q.ask, "", 1)
+	var folk := []; for f in g.life.folk: if f.soul.size() > 10: folk.append(f)
+	for f in folk: person(f.soul, 2, f.kid)
+	for f in folk:
+		var n: String = f.soul[1]; var x: String = f.soul[0]
+		if not f.kid:
+			for st in range(1 if f.home.z < -60 else 0, 5): var L: Array = Words.TOPIC[st]; var q: Array = L[absi(hash(n + "about")) % L.size()]; add(n, q[0], x, 3); add(n, q[2], x, 3); add("Kael", q[1], "", 3)
+			for st in range(1, 5): add(n, Souls.AGAIN[st][absi(hash(n)) % Souls.AGAIN[st].size()], x, 3)
+	for h in Side.HERMITS: person(h[5], 4)
+	var sex := {}; for f in folk: sex[f.soul[1]] = f.soul[0]
+	for h in Side.HERMITS: sex[h[5][1]] = h[5][0]
+	var kids := []; for k in Souls.KIDS: kids.append(k[1])
+	for q in Side.GRASS + Side.WOOD:
+		for t in [q.ask, q.yes, q.thx]: add(q.by, t, sex.get(q.by, "m"), 4, "kid" if q.by in kids else "")
+		for st in q.steps:
+			for l in st.get("lines", []): add("Kael" if l[0] == "" else l[0], l[1], sex.get(l[0], "f" if st.get("who", [""])[0] in ["f01", "f03", "f05", "f07", "f09", "f11", "f13", "f15", "f17", "f19", "mara", "iona"] else "m"), 4, "kid" if l[0] in kids or st.get("who", [""])[0] in ["f16", "f17", "f18"] else "")
+			for p in st.get("pick", []):
+				var w: String = "" ; for l in st.get("lines", []): if l[0] != "": w = l[0]
+				add(w, p[1], sex.get(w, "m"), 4)
+	FileAccess.open("/tmp/lines.json", FileAccess.WRITE).store_string(JSON.stringify(out)); var n := [0, 0, 0, 0, 0]; for o in out: n[o.first] += o.t.length()
+	print("LINES ", out.size(), " letters ", n); quit()

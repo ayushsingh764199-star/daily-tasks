@@ -1,0 +1,62 @@
+class_name Voice
+## Spoken words. Each voice sits in the speaker's mouth: it comes from that place in the world, and the lips move with it.
+const LIPS := {"bram": [1.5669, .161], "f00": [1.568, .161], "f01": [1.6194, .143], "f02": [1.5678, .157], "f03": [1.6226, .147], "f04": [1.5879, .164], "f05": [1.6165, .17], "f06": [1.5711, .165], "f07": [1.6274, .149], "f08": [1.5703, .156], "f09": [1.6189, .141], "f10": [1.5673, .158], "f11": [1.606, .158], "f12": [1.57, .159], "f13": [1.6241, .14], "f14": [1.5842, .161], "f15": [1.6214, .152], "f16": [1.5923, .185], "f17": [1.6215, .126], "f18": [1.5853, .187], "f19": [1.6141, .132], "garrick": [1.569, .155], "iona": [1.6241, .14], "mara": [1.6205, .155], "orsa": [1.6197, .158], "raider": [1.5678, .157], "raider2": [1.5678, .157], "raider3": [1.5678, .157], "rowan": [1.5699, .152], "silas": [1.5706, .15], "traveler": [1.5657, .161], "z1": [1.5709, .154], "z2": [1.5692, .157], "z3": [1.5697, .156], "z4": [1.5733, .151]}
+const RATE := 25. # loudness steps in a second
+static var book := {} # line -> how loud it is, moment by moment
+static var read_ := false
+static var now: Mouth # the one who has the word
+static var teller: AudioStreamPlayer
+static func clean(t: String) -> String:
+	return t.replace("“", "").replace("”", "").replace("\n", " ").strip_edges()
+static func key(who: String, t: String) -> String:
+	return (who + "|" + clean(t)).md5_text().substr(0, 12)
+static func has(k: String) -> bool:
+	if not read_:
+		read_ = true
+		if FileAccess.file_exists("res://audio/voice/index.json"):
+			book = JSON.parse_string(FileAccess.get_file_as_string("res://audio/voice/index.json"))
+	return book.has(k)
+static func length(who: String, t: String) -> float:
+	var k := key(who, t)
+	return book[k].length() / RATE if has(k) else 0.
+static func bus() -> StringName:
+	return &"Voice" if AudioServer.get_bus_index("Voice") >= 0 else &"Sfx"
+## Let somebody speak. Without a recording the lips still move while the words appear.
+static func speak(a: Actor, who: String, t: String, o := {}) -> float:
+	var k := key(who, t)
+	var there := has(k)
+	if o.get("soft", false) and (not there or (is_instance_valid(now) and now and now.busy())):
+		return 0. # a passing remark never talks over somebody
+	hush()
+	if a == null or not is_instance_valid(a):
+		return tell(who, t)
+	if a.mouth == null or not is_instance_valid(a.mouth):
+		a.mouth = Mouth.new()
+		a.mouth.fit(a)
+	now = a.mouth
+	now.unit_size = o.get("far", 9.)
+	if there:
+		now.start(load("res://audio/voice/%s.ogg" % k), book[k])
+		return book[k].length() / RATE
+	now.start(null, "", clampf(t.length() * .055, .6, 6.) if o.get("mime", true) else 0.)
+	return 0.
+## The story teller, who is nowhere to be seen.
+static func tell(who: String, t: String) -> float:
+	var k := key(who, t)
+	if not has(k):
+		return 0.
+	if teller == null or not is_instance_valid(teller):
+		teller = AudioStreamPlayer.new()
+		teller.bus = bus()
+		Game.I.add_child(teller)
+	teller.stream = load("res://audio/voice/%s.ogg" % k)
+	teller.play()
+	return book[k].length() / RATE
+static func hush():
+	if now and is_instance_valid(now):
+		now.quiet()
+	now = null
+	if teller and is_instance_valid(teller):
+		teller.stop()
+static func talking() -> bool:
+	return (now != null and is_instance_valid(now) and now.playing) or (teller != null and is_instance_valid(teller) and teller.playing)

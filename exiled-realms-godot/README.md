@@ -2,7 +2,7 @@
 
 A 3D action game for Android phones. Made with Godot 4.6.3.
 
-**What you can play now (0.6.0):** an open land you can walk anywhere in, with 25 places to find. Hearthcross with more than 50 people to talk to, day and night, raids, inns, zombies at night and seven legendary animals. The main story up to Morthael, the Grave God, 40 side quests, endless bounties, and the Veil, a challenge of 100 floors. You play as Kael, who starts with nothing and earns his blade and armour.
+**What you can play now (0.7.0):** an open land you can walk anywhere in, with 25 places to find. Hearthcross with more than 50 people to talk to, day and night, raids, inns, zombies at night and seven legendary animals. The main story up to Morthael, the Grave God, 40 side quests, endless bounties, and the Veil, a challenge of 100 floors. Houses can be entered, villains speak, and up to 8 friends on the same Wi-Fi can play the story together. You play as Kael, who starts with nothing and earns his blade and armour.
 
 ## Built with
 
@@ -10,10 +10,14 @@ A 3D action game for Android phones. Made with Godot 4.6.3.
 |---|---|---|
 | [Cat's Godot 4 Souls-Like Template](https://github.com/catprisbrey/Cats-Godot4-Modular-Souls-like-Template) | Fighting and movement motions, sword trail, sounds | Public domain |
 | [KayKit Adventurers](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0) | Spell and everyday motions | CC0 |
+| [CMU Motion Capture Database](http://mocap.cs.cmu.edu) | Walking, running, punching and resting motions | Free to use, see credits |
+| [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) | The spoken voices, made by a computer | Apache 2.0 |
 | [Phantom Camera](https://github.com/ramokz/phantom-camera) | Camera | MIT |
 | [LimboAI](https://github.com/limbonaut/limboai) | Enemy behaviour | MIT |
 | [Terrain3D](https://github.com/TokisanGames/Terrain3D) | Building the land and grass (not in the app) | MIT |
 | [ambientCG](https://ambientcg.com) and [cgbookcase](https://www.cgbookcase.com) | Ground, plant, wall and rock textures | CC0 |
+
+The motion data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
 Full licence texts are in `licences/`. The story, heroes and villains belong to The Exiled Realms.
 

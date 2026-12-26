@@ -30,6 +30,24 @@ func run():
 	if "veil" in a: var v = Veil.new(); g.add_child(v); v.enter(1)
 	var duel := ""
 	for x in a: if x.begins_with("duel="): duel = x.substr(5)
+	if duel in ["garrick", "orsa", "aldric", "morthael"]: # a story villain, again and again
+		await physics_frame; var won := 0; var N := 8
+		for n in N:
+			g.S.step = g.at({"garrick": "prologue_4c", "orsa": "ch01_2b", "aldric": "ch01_4b", "morthael": "ch01_5"}[duel]); g.setup(); g.S.level = int(a[2]); g.S.met = [duel]; g.S.pots.health_small = 5; g.P.dead = 0; g.P.hp = g.stat().hp; g.P.mana = 80; g.S.ledger = []; g.fight = {}
+			if duel == "morthael": g.start_boss()
+			else: g.meet_mini(duel, {"garrick": Vector2(-8.95, -33.5), "orsa": Vector2(-6, -134), "aldric": Vector2(0, -175)}[duel], 0., int({"garrick": 5, "orsa": 8, "aldric": 11}[duel]))
+			var t1 := 0.; var left := 1.
+			while t1 < 400 and g.P.dead <= 0 and (g.mini or g.boss):
+				await physics_frame; t1 += 1 / 60.; t += 1 / 60.; think(); var v = g.mini if g.mini else g.boss
+				if v and is_instance_valid(v) and g.P.dead <= 0: left = v.hp / v.top
+			var w: bool = g.P.dead <= 0; won += 1 if w else 0
+			print("DUEL %s level %d: %s after %ds, he has %d%%, hero %d%%" % [duel, g.S.level, "won" if w else "lost", t1, 100 * left if not w else 0, 100 * g.P.hp / g.stat().hp])
+			g.state = "play"; g.ui.close_all()
+			for z in 30: await physics_frame
+			if g.mini or g.boss: g.respawn()
+			for z in 330 if w else 20: await physics_frame
+			g.ui.close_all(); g.state = "play"
+		print("WON %d of %d" % [won, N]); quit(); return
 	if duel != "": # one legendary animal or herd, again and again
 		await physics_frame; g.S.step = g.at("ch01_1"); g.setup(); g.S.time = 1.; g.S.legend = {}; var n := 0; var won := 0
 		while n < 6:
@@ -50,7 +68,7 @@ func run():
 			await physics_frame
 		print("hides ", g.S.hides, " trophies ", g.S.trophies); quit(); return
 	var end := float(a[3])
-	while t < end and g.S.step < g.at("end"):
+	while t < end and g.S.step < g.at("ch01_6"):
 		await physics_frame
 		t += 1 / 60.
 		think()
@@ -71,7 +89,7 @@ func think():
 	if g.state == "talk":
 		if g.q().kind == "arm" and g.S.gold >= 80 and press("Forge"): return
 		if not press("Next") and not press("Goodbye"):
-			press("Close")
+			if not press("Close") and g.q().kind == "visit": press(Words.VISIT[g.q().home].pick[0][0])
 		return
 	if g.state == "film":
 		g.film.skip(); return
@@ -84,6 +102,13 @@ func think():
 	if g.state != "play":
 		return
 	var P = g.P
+	if g.home:
+		for p in g.props:
+			if p.o.has("scene") or p.o.has("goal_in"): p.use.call(p); return
+		g.leave_home(); return
+	if g.q().kind == "visit" and g.goals().size() and P.position.distance_to(g.goals()[-1]) < 5:
+		for i in g.life.homes.size():
+			if Home.which(g.life.homes[i][0]) == g.q().home: g.go_in(i); return
 	if g.S.step >= g.at("ch01_1") and g.S.armour == 0 and g.S.gold >= 220 and g.S.dia >= 1: g.S.gold -= 220; g.S.dia -= 1; g.S.armour = 1; g.gear(); print("  bought mail")
 	if P.dead > 0:
 		if not dd and g.deep: print("  fell on floor ", g.deep.floor_)
@@ -102,6 +127,7 @@ func think():
 	var B = g.boss
 	for f in g.targets():
 		var d: float = f.global_position.distance_to(P.position) - (6. if f.is_in_group("seal") else 0.)
+		if B and B.sealed() and not f.is_in_group("seal"): continue
 		if f.awake and d < bd and (d < 12 or B):
 			bd = d
 			T = f
@@ -129,7 +155,7 @@ func think():
 	var y := atan2(v.x, v.y)
 	g.cam_yaw = y + side
 	if dodge and P.dodge <= 0:
-		P.inp = Vector2(1, -.3)
+		P.inp = Vector2(1. if randf() < .5 else -1., .45 if d > 5. else -.1)
 		P.roll()
 		return
 	var n: Dictionary = g.nearest()

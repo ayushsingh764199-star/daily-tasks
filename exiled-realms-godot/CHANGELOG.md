@@ -1,5 +1,16 @@
 # Changes
 
+## 0.7.0
+- **Movement from real people.** Walking, running, stopping, resting and punching now come from recorded human motion, and every motion flows into the next. Villains and villagers use it too.
+- **Bare hands are bare hands.** Real punches and kicks, and no sword trail.
+- **Spoken voices.** Villains talk from their own mouths, with moving lips, in the films and in the middle of a fight. Kael, the story people and most villagers' lines are spoken too.
+- **Backstory films** for Garrick, Orsa, Ser Aldric, Morthael and Kael on the way to each fight. All can be skipped.
+- **Go into houses.** Every house and both inns have a furnished room with people at home.
+- **Story.** Three new parts: the empty Vane house, Orsa's house, and going home to Rowan at the end. Villagers talk about what has just happened, and it changes with the story.
+- **Harder villains that are hard to read.** They mix up their blows, fake, hold back, circle, and punish potions and early rolls.
+- **Play the story with friends** on the same Wi-Fi or hotspot, up to 8, no internet needed. Villains have twice the health for two players and more for each extra one. Fallen friends can be helped up. Everyone keeps their own hero and gets their own prizes.
+- 13 new people in Lantern Hollow; before, some people there appeared twice.
+
 ## 0.6.0
 - **Moving start screen.** The menu now sits over live scenes from the game: the village at dawn, the lake, the night road and Morthael.
 - **Cleaner screen.** Separate small panels for the story (gold) and your side quest (blue). Tap a panel to open its page.

@@ -51,20 +51,76 @@ static func opening() -> Array:
 		{"t": 3.6, "alone": true, "a": [g + v(.6, .5, -1.6), g + v(0, 9, 6)], "b": [g + v(.6, .5, -1.6), g + v(0, 14, 6)], "text": "Then the sun went black.", "look": [1., 1., 1., 1.], "sound": "bell", "white": true},
 		{"t": 7.5, "a": [v(1.1, .5, 18.6), v(.1, .2, 16.2)], "b": [v(2.0, 1.3, 20.2), v(-.3, .9, 11)], "text": "He woke under another sky.\nNo army. No armour. No sword. Only his helm, and a broken oath.", "look": [0., 0., 0., 0.], "song": "meadow", "do": func(f): f.clear(); f.put("kael0", .2, 16.4, 2.4, "Die1", 1.075, "", 99.)},
 		{"t": 6., "a": [v(26, 17, 46), v(-2, 2, 4)], "b": [v(20, 13, 38), v(-3, 3, 2)], "text": "", "title": ["The Exiled Realms", "Hearthcross, at dawn"], "look": [0., 0., 0., 0.]}]
+const STAGE := {"garrick": [0., 0., 0., 1.], "orsa": [1., 0., .1, 0.], "aldric": [1., .35, 0., 0.]}
+## The villain's own story, told by the villain, on the way to the fight.
 static func meet(k: String, p: Vector3, yaw: float) -> Array:
 	var at := func(f: float, s: float, h: float) -> Vector3: return Vector3(p.x + sin(yaw) * f + cos(yaw) * s, h, p.z + cos(yaw) * f - sin(yaw) * s)
 	var big := 1.25 if k == "aldric" else 1.08
-	var w: Array = {"garrick": ["His name is Garrick Vane.\nFor nineteen winters he held this gate.", "One night the raiders took his two daughters, and asked for the key.\nThe village voted. They kept the gate shut.", "He listened to them call for him until morning."],
-		"orsa": ["Orsa rang the bell of Lantern Hollow,\nso travellers could find their way home through the fog.", "Her husband and her little boy went out for firewood.\nShe rang for three days and three nights.", "On the fourth night, something answered in her son’s voice."],
-		"aldric": ["Twelve knights swore to guard this gate\nuntil the last of them was asleep.", "Aldric buried the other eleven himself.\nThere was nobody left to bury him.", "Nobody ever told him that he could stop."]}[k]
-	var L: Array = {"garrick": [0., 0., 0., 1.], "orsa": [1., 0., .1, 0.], "aldric": [1., .35, 0., 0.]}[k]
+	var L: Array = STAGE[k]
 	var nm: Array = FOE.filter(func(f): return f[0] == k)[0]
-	return [
-		{"t": 5.5, "a": [at.call(7.5, 3.4, .7), at.call(0, 0, 1.3)], "b": [at.call(5.4, 2.4, .9), at.call(0, 0, 1.4)], "text": w[0], "look": L, "song": "boss1", "sound": "bell"},
-		{"t": 6., "a": [at.call(2.2, -1.5, 1.2 * big), at.call(0, .1, 1.45 * big)], "b": [at.call(1.5, -.9, 1.5 * big), at.call(0, .1, 1.62 * big)], "text": w[1], "look": L},
-		{"t": 4.5, "a": [at.call(-2.6, 1.9, 2.3), at.call(4, 0, 1.2)], "b": [at.call(-3.2, 2.5, 2.5), at.call(6, 0, 1.2)], "text": w[2], "look": L},
-		{"t": 4.2, "a": [at.call(4.4, .5, .45), at.call(0, 0, 1.5 * big)], "b": [at.call(3.5, .3, .55), at.call(0, 0, 1.6 * big)], "text": "“" + LINES[k].in + "”", "title": [nm[1], nm[2]], "look": L, "sound": "x_roar" if false else "heavy", "act": {"garrick": "HeavyCharge", "orsa": "k_Spellcast_Raise", "aldric": "HeavyCharge"}[k]}]
+	var me := "kael%d" % clampi(int(Game.S.armour), 0, 2)
+	var arm: String = "" if Game.S.weapon == -2 else "stick" if Game.S.weapon == -1 else "w%d" % int(Game.S.weapon)
+	var first := {"t": 4.5, "empty": k != "orsa", "a": [at.call(7.5, 3.4, .7), at.call(0, 0, 1.3)], "b": [at.call(4.6, 1.9, 1.1), at.call(0, 0, 1.45 * big)], "look": L, "song": "boss1", "sound": "bell", "by": nm[1], "on": "him"}
+	var kael := {"t": 3.6, "empty": true, "a": [at.call(4.2, .75, 1.6), at.call(6.4, 0, 1.66)], "b": [at.call(4.9, .5, 1.68), at.call(6.4, 0, 1.72)], "look": L, "by": "Kael", "on": "k", "do": func(f): f.clear(); f.tag.k = f.put(me, p.x + sin(yaw) * 6.4, p.z + cos(yaw) * 6.4, yaw + PI, "h_stand", 1.075, arm)}
+	var last := {"t": 4.2, "empty": true, "a": [at.call(3.6, .5, .75), at.call(0, 0, 1.5 * big)], "b": [at.call(1.75, .32, 1.52 * big), at.call(0, 0, 1.63 * big)], "text": "“" + LINES[k].in + "”", "title": [nm[1], nm[2]], "look": L, "sound": "heavy", "by": nm[1], "on": "him", "act": {"garrick": "HeavyIdle", "orsa": "w_mourn", "aldric": "HeavyIdle"}[k]}
+	match k:
+		"garrick":
+			var g := Vector3(-8.95, 0, -39.5) # the gate
+			var day := [0., 0., 0., 0.]
+			var ngt := [0., 0., 0., 1.]
+			first.text = "Do you know who kept this gate, before you?"
+			kael.text = "Captain Vane. I have seen the two beds."
+			return [first,
+				{"t": 5., "alone": true, "a": [g + v(2.2, 1.0, 8.4), g + v(-.1, 1.05, 4.8)], "b": [g + v(1.3, 1.2, 7.4), g + v(-.1, 1.2, 4.8)], "text": "I did. Nineteen winters. And every night my girls came down\nto help me shut it. Elin, and little Wynn.", "look": day, "song": "meadow", "by": "Garrick Vane", "on": "g", "do": func(f): f.tag.g = f.put("garrick", g.x - .2, g.z + 4.6, .35, "w_stand", 1.08); f.put("f19", g.x + .75, g.z + 5.3, -2.0, "k_Cheer", .80); f.put("f17", g.x - 1.1, g.z + 5.6, 2.3, "w_stand", .68); f.put("dog", g.x - 2.0, g.z + 5.0, 1.2, "", .5)},
+				{"t": 4.6, "alone": true, "a": [g + v(4.4, 1.1, -7), g + v(-.5, 1.0, -11)], "b": [g + v(3.4, 1.4, -8), g + v(-.5, 1.0, -13)], "text": "One night raiders took them off the road.\nThey wanted the key.", "look": ngt, "song": "fight", "by": "Garrick Vane", "do": func(f): f.clear(); f.fire(g.x + 5, g.z - 15); f.fire(g.x - 6, g.z - 14); f.drag(["raider3", "f19", "raider", "f17", "raider2"], [1., .80, 1., .68, 1.], g.x - .5, g.z - 10., g.z - 17.)},
+				{"t": 5., "alone": true, "a": [v(-6.4, 1.5, 14.8), v(.2, 1.3, 9.6)], "b": [v(-4.6, 1.8, 13.6), v(.8, 1.4, 9.6)], "text": "The village held a vote. I watched the hands go up.\nMy friends’ hands. All of them.", "look": ngt, "song": "forest", "by": "Garrick Vane", "do": func(f): f.clear(); f.crowd_up(["f02", "f05", "f10", "f07", "f04", "f13", "f08", "rowan", "f11", "f06"], 0., 9.2); f.glow(1.4, 9.6, 2.2, "#ffb060", 3., 9.); f.glow(-2.4, 11., 2., "#ff9a50", 1.6, 7.)},
+				{"t": 6., "alone": true, "a": [g + v(1.3, 1.25, -1.2), g + v(0, 1.45, 1.5)], "b": [g + v(.75, 1.45, -.25), g + v(0, 1.6, 1.5)], "text": "I stood on this side, with the key in my hand,\nand I listened to them call for me until morning.", "look": ngt, "by": "Garrick Vane", "on": "g", "do": func(f): f.clear(); f.tag.g = f.put("garrick", g.x, g.z + 1.5, PI - .3, "w_mourn", 1.08); f.glow(g.x + 1.2, g.z - .4, 2.2, "#ffb27a", 2., 6)},
+				{"t": 4.6, "alone": true, "a": [g + v(-2.6, .6, -8.6), g + v(0, 1.3, -12)], "b": [g + v(-1.9, .7, -9.4), g + v(0, 1.5, -12)], "text": "So in the spring I walked out.\nAnd I became the thing that they were so afraid of.", "look": ngt, "sound": "bell", "by": "Garrick Vane", "on": "g", "do": func(f): f.clear(); f.fire(g.x + 3, g.z - 15); f.fire(g.x - 3.4, g.z - 16); f.tag.g = f.put("garrick", g.x, g.z - 12., .4, "HeavyIdle", 1.12); f.put("raider", g.x + 1.9, g.z - 13.6, .3, "w_stand"); f.put("raider3", g.x - 1.9, g.z - 13.8, .1, "w_stand"); f.put("raider2", g.x + 3.2, g.z - 14.6, 0., "w_stand")},
+				kael, last]
+		"orsa":
+			var q := v(0, 0, -112.5) # the middle of Lantern Hollow
+			var m := [1., 0., 0., 0.]
+			first.text = "Can you hear it? That is my bell."
+			kael.text = "I have been in your house, Orsa. Let me take you home."
+			return [first,
+				{"t": 5., "alone": true, "a": [q + v(2.8, 1.2, 4.4), q + v(0, 1.4, 0)], "b": [q + v(1.6, 1.4, 3.2), q + v(0, 1.55, 0)], "text": "I rang it whenever the fog came down.\nNine miles, you could hear it. Everybody found their way home.", "look": m, "song": "forest", "by": "Orsa", "on": "o", "do": func(f): f.tag.o = f.put("orsa", 0, q.z, .5, "k_Spellcast_Raise", 1.05); f.glow(1.4, q.z + 1.4, 2.2, "#ffb765", 2.4, 8.)},
+				{"t": 5.4, "alone": true, "a": [q + v(-.9, 1.5, 3.4), q + v(.1, 1.0, -4)], "b": [q + v(-.6, 1.6, 2.2), q + v(.1, 1.0, -9)], "text": "My husband took our boy out for firewood.\n“Back before dark,” he said.", "look": m, "by": "Orsa", "do": func(f): f.clear(); f.drag(["f10", "f18"], [1., .62], .2, q.z - 1., q.z - 16., true); f.glow(1.4, q.z + 1.4, 2.2, "#ffb765", 2., 8.)},
+				{"t": 5.4, "alone": true, "a": [q + v(.9, 1.0, 2.0), q + v(0, 1.5, 0)], "b": [q + v(.5, 1.4, 1.35), q + v(0, 1.62, 0)], "text": "I rang for three days, and three nights.\nThe fog ate every note.", "look": m, "sound": "bell", "by": "Orsa", "on": "o", "do": func(f): f.clear(); f.tag.o = f.put("orsa", 0, q.z, .3, "w_mourn", 1.05); f.glow(.9, q.z + 1.6, 1.8, "#9fb8ff", 1.6, 6.)},
+				{"t": 5., "alone": true, "a": [q + v(1.8, 2.0, 4.), q + v(-1.5, 1.4, -8)], "b": [q + v(1.2, 1.8, 1.), q + v(-1.5, 1.4, -12)], "text": "On the fourth night, something answered.\nIt had his voice. My little boy’s voice.", "look": [1., 0., .3, 0.], "sound": "whisper", "by": "Orsa", "do": func(f): f.clear(); for w in [[-1.5, -5.], [-3.4, -4.], [1.2, -6.5], [-.2, -8.5], [2.6, -5.]]: f.ghost(f.put("wisp" if w[0] != -1.5 else "f18", w[0], q.z + w[1], .1, "w_stand", 1. if w[0] != -1.5 else .62)); f.glow(w[0], q.z + w[1] + .5, 1.3, "#8fc4ff", 2.6, 5.)},
+				{"t": 4.8, "a": [at.call(2.2, -1.5, 1.2), at.call(0, .1, 1.5)], "b": [at.call(1.4, -.7, 1.55), at.call(0, .05, 1.66)], "text": "I know it is not him. I do know.\nI go anyway.", "look": L, "by": "Orsa", "on": "him", "do": func(f): f.clear()},
+				kael, last]
+		_:
+			var o := v(0, 0, -171.) # below the ossuary gate
+			first.text = "Twelve of us swore to keep this gate, until the last of us was asleep."
+			kael.text = "Stand aside, brother. Please."
+			var tint := Color(.80, .82, .88)
+			return [first,
+				{"t": 5., "alone": true, "a": [o + v(-6.5, 1.0, 6), o + v(0, 1.5, 0)], "b": [o + v(-3.5, 1.4, 6.5), o + v(1, 1.5, 0)], "text": "I was the youngest. They used to make me polish the lamps.", "look": [1., .2, 0., 0.], "song": "forest", "by": "Ser Aldric", "do": func(f): for j in 12: f.put("kael2", -5.5 + j, o.z - absf(j - 5.5) * .25, .02 * j, "HeavyIdle" if j % 3 else "w_stand", 1.0 if j < 11 else .94, "w1").mat.set_shader_parameter("tint", tint)},
+				{"t": 5.4, "alone": true, "a": [o + v(3.6, 1.5, 5), o + v(-1, .6, 0)], "b": [o + v(2.2, 1.7, 4.), o + v(-2, .6, 0)], "text": "I buried the others, one after another.\nI carved every name myself.", "look": [1., .35, 0., 0.], "by": "Ser Aldric", "do": func(f): f.clear(); f.graves(11, o); f.put("kael2", 1.0, o.z + .9, -1.9, "w_dig", .98).mat.set_shader_parameter("tint", tint)},
+				{"t": 5., "alone": true, "a": [o + v(0, .7, 8), o + v(0, 1.8, 0)], "b": [o + v(0, 1.1, 10.5), o + v(0, 1.6, 0)], "text": "Then there was only me.\nAnd nobody left to bury me.", "look": [1., .6, .2, 0.], "sound": "bell", "by": "Ser Aldric", "do": func(f): f.clear(); f.graves(11, o); f.put("aldric", 0, o.z - 1., 0., "HeavyIdle", 1.2)},
+				{"t": 4.8, "a": [at.call(2.4, -1.4, 1.5), at.call(0, .1, 1.8)], "b": [at.call(1.7, -.7, 1.8), at.call(0, .05, 2.0)], "text": "Nobody ever told me that I could stop.", "look": L, "by": "Ser Aldric", "on": "him", "do": func(f): f.clear()},
+				kael, last]
+## Morthael's story, and what Kael sees when he walks in to him.
 static func grave() -> Array:
+	var c := v(0, 0, -205)
+	var me := "kael%d" % clampi(int(Game.S.armour), 0, 2)
+	var arm: String = "" if Game.S.weapon == -2 else "stick" if Game.S.weapon == -1 else "w%d" % int(Game.S.weapon)
+	var D := [1., 1., .1, 0.]
 	return [
-		{"t": 6., "a": [v(2, 1.2, -186), v(0, 2, -205)], "b": [v(1, 1.6, -191), v(0, 2.4, -205)], "text": "Morthael was never a monster.\nHe sat with the dying, so that nobody had to go alone.", "look": [1., 1., 0., 0.], "song": "", "sound": "whisper"},
-		{"t": 5.5, "a": [v(-7, .5, -200), v(2, 1.2, -207)], "b": [v(-5, .6, -201), v(3, 1.6, -207)], "text": "When a whole world came to him in one night, he begged them to stay.\nSomeone was listening.", "look": [1., 1., .25, 0.], "sound": "bell"}]
+		{"t": 5., "a": [v(1.6, 1.2, -183), v(0, 1.5, -190)], "b": [v(1.0, 1.7, -186), v(0, 1.7, -196)], "text": "You took a long time, gatekeeper.", "look": D, "song": "", "sound": "whisper", "by": "Morthael", "do": func(f): f.candles(0, -196); f.walkers([me], 0, -188, -196, true)},
+		{"t": 6., "a": [c + v(3.4, .8, 7.5), c + v(0, 3.2, -4)], "b": [c + v(2.2, 1.2, 5.8), c + v(0, 4.0, -4)], "text": "I was never a monster. I sat with the dying.\nI held their names, so that nobody had to go alone.", "look": D, "song": "forest", "by": "Morthael", "on": "m", "do": func(f): f.clear(); f.tag.m = f.put("morthael", 0, c.z - 4, 0., "", 1.45); f.candles(0, c.z + 1); f.put("f08", -1.1, c.z + 1., 1.2, "Die1", 1., "", 99.); f.put("f13", 1.4, c.z + 1.6, -.9, "Die1", 1., "", 99.); f.put("f11", 2.3, c.z + .4, -1.6, "k_Sit_Floor_Idle")},
+		{"t": 6., "a": [c + v(-5, 1.0, 8), c + v(2, 1.2, 1)], "b": [c + v(-3, 1.5, 9), c + v(3, 1.3, 1)], "text": "Then a whole world came to me, in one night.\nSo many. All asking if somebody would remember them.", "look": [1., 1., .3, 0.], "sound": "bell", "by": "Morthael", "do": func(f): f.clear(); f.host(26, c)},
+		{"t": 5.4, "a": [c + v(1.2, 2.6, 2.6), c + v(.1, 5.2, -4)], "b": [c + v(.7, 3.8, .9), c + v(.1, 5.75, -4)], "text": "I could not hold them. I begged them to stay.\nAnd somebody heard me, and was kind.", "look": [1., 1., .35, 0.], "by": "Morthael", "on": "m", "do": func(f): f.clear(); f.tag.m = f.put("morthael", 0, c.z - 4, 0., "", 1.45); f.glow(1.5, c.z - 1.5, 5., "#9fd0ff", 2.2, 7.)},
+		{"t": 6., "a": [c + v(-3.4, 1.3, 6), c + v(0, 1.5, 0)], "b": [c + v(-1.6, 1.5, 5), c + v(.6, 1.6, 0)], "text": "Some of them are yours. They stood on a wall.\nThey died thinking that you had betrayed them.", "look": [1., 1., .2, 0.], "sound": "whisper", "by": "Morthael", "do": func(f): f.clear(); f.glow(0, c.z + 2, 2.4, "#9fc4ff", 2., 8.); for j in 7: f.ghost(f.put("kael1", -3. + j, c.z - absf(j - 3.) * .4, .05 * (3 - j), "w_stand", 1.0, "w0"))},
+		{"t": 5., "a": [v(1.0, 1.35, -194.2), v(0, 1.6, -192)], "b": [v(.62, 1.55, -193.3), v(0, 1.74, -192)], "text": "I opened that gate. I would open it again.\nNow let them go.", "look": D, "song": "boss1", "by": "Kael", "on": "k", "do": func(f): f.clear(); f.candles(0, -196); f.tag.k = f.put(me, 0, -192, PI, "h_stand", 1.075, arm)}]
+## The night at the inn: Kael dreams of the wall.
+static func dream() -> Array:
+	var g := Vector3(-8.95, 0, -39.5)
+	var N := [0., 0., 0., 1.]
+	return [
+		{"t": 5., "alone": true, "a": [g + v(3., 1.2, 6.5), g + v(0, 1.6, 2)], "b": [g + v(2., 1.5, 5.), g + v(0, 1.7, 2)], "text": "Before this place, I was captain of a wall.", "look": N, "song": "forest", "by": "Kael", "on": "k", "do": func(f): f.tag.k = f.put("kael2", g.x, g.z + 2, .5, "HeavyIdle", 1.075, "w1"); f.fire(g.x + 4.4, g.z + 1); f.fire(g.x - 5, g.z + .5)},
+		{"t": 5.4, "alone": true, "a": [g + v(-4.5, 1.4, 8.6), g + v(.4, 1.3, 4)], "b": [g + v(-3.2, 1.6, 8), g + v(.6, 1.4, 4)], "text": "My king said: shut the gates.\nThere were four hundred people still outside.", "look": N, "by": "Kael", "do": func(f): f.clear(); f.put("f14", g.x + 1.6, g.z + 4., -1.5, "w_talk", 1.06).mat.set_shader_parameter("tint", Color(1.25, .95, .55)); f.put("kael2", g.x - .4, g.z + 4.2, 1.5, "w_stand", 1.075, "w1"); f.fire(g.x - 4, g.z + 2); for j in 5: f.put("kael1", g.x + 2.6 + (j % 3) * .9, g.z + 2.4 + j * .75, -1.5, "HeavyIdle" if j % 2 else "w_stand", 1.0, "w0")},
+		{"t": 5., "alone": true, "a": [g + v(1.5, 1.2, 4.), g + v(0, 1.4, 1.2)], "b": [g + v(1.0, 1.5, 3.2), g + v(0, 1.6, 1.0)], "text": "Every soldier I loved stood with the king.\nI turned the wheel.", "look": N, "sound": "door", "by": "Kael", "do": func(f): f.clear(); f.put("kael2", g.x, g.z + 1.2, PI, "k_Interact", 1.075); f.glow(g.x + 1.4, g.z + 2.6, 2.2, "#ff9a5a", 2.2, 7)},
+		{"t": 5.4, "alone": true, "a": [g + v(3.6, 1.2, 9), g + v(-.4, 1.2, 0)], "b": [g + v(4.2, 1.6, 11), g + v(-.2, 1.2, 2)], "text": "Four hundred people lived.", "look": N, "song": "fight", "by": "Kael", "do": func(f): f.clear(); f.fire(g.x + 5, g.z - 8); f.fire(g.x - 5, g.z - 9); f.fire(g.x, g.z - 13); f.fire(g.x + 7, g.z - 4); f.rush(["f03", "f08", "f05", "f18", "f13", "f02", "f09", "f17", "f10", "f07", "f06", "f11"], g.x, g.z + 4., g.z + 16.)},
+		{"t": 6.4, "alone": true, "a": [g + v(-4.6, .7, 7.6), g + v(0, .3, 3.4)], "b": [g + v(-2.6, 1.1, 8.2), g + v(1.4, .4, 3.4)], "text": "In the morning my friends were lying along the wall.\nThey died believing I was a traitor.", "look": [0., 0., .2, .35], "song": "forest", "sound": "bell", "by": "Kael", "do": func(f): f.clear(); f.tag.k = f.put("kael2", g.x + .6, g.z + 5.2, PI, "w_mourn", 1.075); for j in 7: f.put("kael1", g.x - 3.4 + j * 1.25, g.z + 2.6 + (j * 7 % 3) * .7, j * 1.9, "Die1", 1.0, "w0", 99.)},
+		{"t": 6., "alone": true, "a": [g + v(1.7, 1.2, 3.4), g + v(.6, 1.6, 5.2)], "b": [g + v(1.15, 1.5, 4.0), g + v(.6, 1.74, 5.2)], "text": "I have not taken this helm off since.\nI could not bear for anyone to see my face, and forgive me.", "look": [0., 0., .2, .5], "by": "Kael", "on": "k", "do": func(f): f.glow(g.x + 1.6, g.z + 3.4, 2., "#ffc090", 1.4, 5)}]

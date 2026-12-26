@@ -13,6 +13,15 @@ var mats := []
 var acc := 0.
 var skip := 0
 var armed: Node3D
+var flow: Flow
+var mouth: Mouth
+var real := "" # the motion that is really playing
+var seed_ := randi()
+var count := 0 # how many motions were started
+const PEOPLE := ["morthael", "deer", "horse", "wolf", "wolf2", "dog", "sheep", "boar"] # these are not people
+## Old names on the left, recorded human motion on the right, with the speed (m/s) it was walked at.
+const WALKS := {"r_walk": 1.28, "r_walk2": 1.50, "r_jog": 3.21, "r_run2": 4.35, "r_back": .65, "r_sneak": .93, "r_dead": .43, "r_dead2": .53, "r_limp": .49, "h_walk": 1.28, "h_jog": 3.21, "h_run": 4.35}
+const REST := {"w_stand": ["r_wait4", "r_idle", "r_wait4", "r_wait2", "w_stand"], "w_talk": ["r_talk", "r_talk2", "r_talk", "w_talk"], "k_Unarmed_Idle": ["p_guard"]}
 func _init(k: String, tint := Color.WHITE, cloak := true):
 	kind = k
 	var m: Node3D = load("res://char/%s.scn" % k).instantiate()
@@ -29,9 +38,12 @@ func _init(k: String, tint := Color.WHITE, cloak := true):
 		mats.append(q)
 	for i in sk.get_bone_count():
 		bones[sk.get_bone_name(i)] = i
-	if k not in ["morthael", "deer", "horse", "wolf", "wolf2", "dog", "sheep", "boar"]:
+	if k not in PEOPLE:
 		if lib == null:
 			lib = load("res://anim/people.res")
+			var more: AnimationLibrary = load("res://anim/real.res")
+			for n in more.get_animation_list():
+				lib.add_animation(n, more.get_animation(n))
 			stand("w_stand", {"uaL": Vector3(.04, 0, .05), "uaR": Vector3(.04, 0, -.05), "faL": Vector3(-.10, 0, 0), "faR": Vector3(-.10, 0, 0)}, {"chest": Vector3(.022, .05, .012), "head": Vector3(.03, .30, .02), "hips": Vector3(0, .02, .014), "uaL": Vector3(.03, 0, .015), "uaR": Vector3(.03, 0, -.015), "thL": Vector3(0, 0, -.014), "thR": Vector3(0, 0, -.014)})
 			stand("w_fold", {"uaL": Vector3(-.42, 0, -.10), "uaR": Vector3(-.42, 0, .10), "faL": Vector3(-1.35, 0, -.75), "faR": Vector3(-1.45, 0, .75), "chest": Vector3(-.03, 0, 0)}, {"chest": Vector3(.02, .04, .01), "head": Vector3(.03, .34, .02), "hips": Vector3(0, .02, .012)})
 			stand("w_mourn", {"uaL": Vector3(-.30, 0, -.06), "faL": Vector3(-1.1, 0, -.55), "uaR": Vector3(-.10, 0, -.10), "faR": Vector3(-.25, 0, 0), "chest": Vector3(.10, 0, 0), "head": Vector3(.22, 0, .10)}, {"chest": Vector3(.03, .05, .02), "head": Vector3(.05, .14, .05), "hips": Vector3(0, .02, .014)})
@@ -39,6 +51,8 @@ func _init(k: String, tint := Color.WHITE, cloak := true):
 		m.add_child(ap)
 		ap.root_node = NodePath("..")
 		ap.add_animation_library("", lib)
+		flow = Flow.new()
+		sk.add_child(flow)
 		if not cloak:
 			return
 		springs = SpringBoneSimulator3D.new()
@@ -71,15 +85,41 @@ static func stand(n: String, base: Dictionary, sway: Dictionary):
 			m.rotation_track_insert_key(t, i * .5, Quaternion.from_euler(o + Vector3(w.x * sin(q * 2.), w.y * (sin(q) * .7 + .5 * sin(q * 3. + 1.) - .5 * sin(1.)), w.z * sin(q + .6))))
 	lib.add_animation(n, m)
 func play(n: String, blend := .18, speed := 1.0, from := 0.0, again := false):
-	if cur == n and not again:
+	var m := n
+	if REST.has(n):
+		var l: Array = REST[n]
+		m = l[seed_ % l.size()]
+	elif n == "LightWalking" or n == "HeavyWalking" or n == "k_Walking_C":
+		var v := absf(speed) * 1.45
+		m = "h_walk" if n[0] == "H" else {"z1": "r_dead", "z3": "r_limp", "z4": "r_dead2"}.get(kind, "r_walk" if seed_ % 3 else "r_walk2")
+		speed = signf(speed) * clampf(v / (WALKS[m] * scale.y), .5, 2.2)
+	elif n == "LightRunning" or n == "HeavyRunning":
+		var v := absf(speed) * (4.2 if n[0] == "L" else 5.6)
+		var fast := v > (3.7 if real in ["r_run2", "h_run"] else 4.1)
+		m = ("h_run" if fast else "h_jog") if n[0] == "H" else ("r_run2" if fast else "r_jog")
+		speed = signf(speed) * clampf(v / (WALKS[m] * scale.y), .6, 1.5)
+	cur = n
+	if flow:
+		flow.level = .72 if REST.has(n) else 0.
+	if real == m and not again:
 		ap.speed_scale = speed
 		return
-	cur = n
+	var step_ := -1.
+	if WALKS.has(real) and WALKS.has(m) and ap.is_playing(): # keep the feet in step
+		step_ = ap.current_animation_position / maxf(.01, ap.current_animation_length)
+	real = m
+	count += 1
 	ap.speed_scale = speed
-	if again and ap.current_animation == n:
+	if again and ap.current_animation == m:
 		ap.stop(true)
-	ap.play(n, blend)
-	if from > 0:
+	if flow and blend > 0:
+		flow.start(blend * 1.7)
+		ap.play(m, 0)
+	else:
+		ap.play(m, blend)
+	if step_ >= 0:
+		ap.seek(step_ * ap.current_animation_length)
+	elif from > 0:
 		ap.seek(from)
 func shadow(on: bool):
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -88,6 +128,9 @@ func flash(v: float):
 		q.set_shader_parameter("flash", v * (.3 if Game.I.cfg.calm else 1.))
 ## Far away people move their joints less often. Nobody can see it, and the phone stays cool.
 func crowd():
+	if flow:
+		flow.queue_free()
+		flow = null
 	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 func step(dt: float, every: int):
 	acc += dt

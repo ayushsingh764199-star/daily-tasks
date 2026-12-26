@@ -66,7 +66,7 @@ static func map(u: Ui, v: VBoxContainer):
 	var z2 := HBoxContainer.new()
 	z2.add_theme_constant_override("separation", 8)
 	side.add_child(z2)
-	for q in [["Whole map", func(): whole(m.size); m.queue_redraw()], ["Me", func(): pan = Vector2(Game.P.position.x, Game.P.position.z); zoom = 2.4; m.queue_redraw()]]:
+	for q in [["Whole map", func(): whole(m.size); m.queue_redraw()], ["Me", func(): pan = Vector2(Game.here().x, Game.here().z); zoom = 2.4; m.queue_redraw()]]:
 		var b := u.button(q[0], q[1])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		z2.add_child(b)
@@ -216,7 +216,7 @@ static func paint(u: Ui, m: Control, mark := Vector2.INF):
 	m.draw_rect(Rect2(e - Vector2(10, 26), Vector2(100 * zoom + 20, 42)), Color(Ui.SLATE, .7))
 	m.draw_line(e + Vector2(0, 6), e + Vector2(100 * zoom, 6), Ui.INK, 4)
 	m.draw_string(u.big, e + Vector2(0, -2), "100 m", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Ui.INK)
-	var c: Vector2 = at.call(Game.P.position.x, Game.P.position.z)
+	var c: Vector2 = at.call(Game.here().x, Game.here().z)
 	var a := PI - Game.P.yaw
 	for k in [[1.35, Ui.SLATE], [1., Color.WHITE]]:
 		m.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -20).rotated(a) * k[0], c + Vector2(14, 15).rotated(a) * k[0], c + Vector2(0, 7).rotated(a), c + Vector2(-14, 15).rotated(a) * k[0]]), k[1])

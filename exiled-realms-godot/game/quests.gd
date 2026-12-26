@@ -77,6 +77,9 @@ func spot(n: String) -> Vector3:
 	return f.position if f and not f.inside else f.door if f else Vector3.ZERO
 # --- taking and finishing ---
 func take(id: String):
+	if Game.I.party.guest():
+		Game.ui.say("While you visit, side quests belong to your friend. Take this one in your own story.", 4)
+		return
 	Game.S.sq[id] = {"i": 0, "got": []}
 	Game.S.track = id
 	var q: Dictionary = all[id]

@@ -3,6 +3,7 @@ extends SceneTree
 var bad := 0; var n := 0
 func ok(c: bool, what: String): n += 1; if not c: bad += 1; print("FAIL: ", what)
 func _initialize(): run()
+var quick := "quick" in OS.get_cmdline_user_args()
 func run():
 	await process_frame; var G = load("res://game/main.gd"); G.D = JSON.parse_string(FileAccess.get_file_as_string("res://game/data.json")).D
 	ok(G.xp_next(1) == 143, "xp to level 2"); var last := 0
@@ -11,7 +12,7 @@ func run():
 	G.S = G.FRESH.duplicate(true); ok(G.stat().hp == 878 and G.stat().mana == 80, "Kael level 1 health and mana")
 	var tiers := [1, 15, 30, 45, 65, 80]; for i in 6: ok(int(G.D.WEAPONS[i][3]) == tiers[i], "blade level %d" % i)
 	ok(G.D.HEROES.size() == 8 and G.D.HEROES[0][0] == "kael", "eight heroes"); ok(G.D.BOSS.reward == {"diamonds": 2., "gold": 825., "xp": 1950.}, "Morthael reward")
-	var ids: Array = G.D.QUEST.map(func(q): return q.id); ok(ids == ["prologue_1", "prologue_2", "prologue_3", "prologue_3b", "prologue_4", "prologue_4b", "prologue_4c", "prologue_4d", "prologue_5", "ch01_1", "ch01_2", "ch01_2b", "ch01_3", "ch01_4", "ch01_4b", "ch01_5", "end"], "story order")
+	var ids: Array = G.D.QUEST.map(func(q): return q.id); ok(ids == ["prologue_1", "prologue_2", "prologue_3", "prologue_3b", "prologue_3c", "prologue_4", "prologue_4b", "prologue_4c", "prologue_4d", "prologue_5", "ch01_1", "ch01_2", "ch01_2a", "ch01_2b", "ch01_3", "ch01_4", "ch01_4b", "ch01_5", "ch01_6", "end"], "story order")
 	var d := "user://test/"; DirAccess.make_dir_recursive_absolute(d); for f in DirAccess.get_files_at(d): DirAccess.remove_absolute(d + f)
 	var s = G.FRESH.duplicate(true); s.gold = 111; ok(G.write_save(s, d), "save"); s.gold = 222; ok(G.write_save(s, d), "save again")
 	ok(G.read_save(d + "save.json").gold == 222 and G.read_save(d + "save-backup.json").gold == 111, "save and backup")
@@ -24,15 +25,17 @@ func run():
 	var x: int = G.S.gold; ok(g.grant("t", {"gold": 10, "xp": 5}) and not g.grant("t", {"gold": 10, "xp": 5}) and G.S.gold == x + 10, "a reward is given only once")
 	for q in 200: await physics_frame
 	ok(is_finite(g.P.position.y) and absf(g.P.position.y - G.H(g.P.position.x, g.P.position.z)) < .3, "Kael stands on the ground")
-	await town(g)
-	await gear(g)
-	await wild(g)
-	await deep(g)
-	await films(g)
-	await fingers(g)
-	await rise(g)
-	await prize(g)
-	await dead(g)
+	if not quick: await town(g)
+	if not quick: await gear(g)
+	if not quick: await wild(g)
+	if not quick: await deep(g)
+	if not quick: await films(g)
+	if not quick: await fingers(g)
+	if not quick: await rise(g)
+	if not quick: await prize(g)
+	if not quick: await dead(g)
+	await houses(g)
+	voices(g)
 	print("%d checks, %d failed" % [n, bad]); quit(1 if bad else 0)
 
 # Real touches on the glass, the same events a phone sends.
@@ -72,7 +75,7 @@ func gear(g):
 	var gold: int = S.gold; g.take_job("h1"); ok(g.foes().filter(func(f): return f.job == "h1").size() == 3, "inn work puts its enemies in the world"); for f in g.foes(): if f.job == "h1": f.die()
 	await process_frame; ok(S.job == null and S.gold >= gold + 90, "inn work pays"); S.horse = true; g.horse.position = g.P.position + Vector3(1, 0, 1); g.P.ride(g.horse); ok(g.P.mounted == g.horse, "Kael gets on the horse"); g.P.inp = Vector2(0, 1); for q in 100: await physics_frame
 	ok(g.P.speed > 9, "the horse is much faster (%.1f)" % g.P.speed); g.P.inp = Vector2.ZERO; g.P.attack(); ok(g.P.mounted == null, "attacking gets him off the horse"); g.P.position = Vector3(0, g.H(0, 15), 15); await physics_frame
-	var old := {"v": 2, "step": 5, "level": 7, "weapon": 1, "gold": 5, "xp": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "ore": 0, "pots": {}, "stock": {}, "prog": []}; var f := FileAccess.open("user://save.json", FileAccess.WRITE); f.store_string(JSON.stringify(old)); f.close(); var o: Dictionary = g.load_save(); ok(o.step == g.at("ch01_1") and o.weapon == 1 and o.armour == 1 and o.v == 3, "a 0.3 save opens at the same place in the story"); DirAccess.remove_absolute("user://save.json")
+	var old := {"v": 2, "step": 5, "level": 7, "weapon": 1, "gold": 5, "xp": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "ore": 0, "pots": {}, "stock": {}, "prog": []}; var f := FileAccess.open("user://save.json", FileAccess.WRITE); f.store_string(JSON.stringify(old)); f.close(); var o: Dictionary = g.load_save(); ok(o.step == g.at("ch01_1") and o.weapon == 1 and o.armour == 1 and o.v == 4, "a 0.3 save opens at the same place in the story"); DirAccess.remove_absolute("user://save.json")
 func wild(g):
 	var S = g.S; var Q = g.quests; var W = g.wilds; var P = g.P
 	ok(Side.GRASS.size() >= 20 and Side.WOOD.size() >= 20, "twenty side quests or more in each half of the land (%d, %d)" % [Side.GRASS.size(), Side.WOOD.size()]); ok(W.sites.size() == 25, "25 places to find")
@@ -110,7 +113,7 @@ func deep(g):
 	P.hp = 0; P.dead = 9.; g.respawn(); ok(g.deep == null and P.dead == 0 and P.position.z > -60, "falling in the Veil brings you home"); S.level = ld
 	var t0: int = g.stat().atk; S.temper = 10; ok(g.stat().atk > t0, "a tempered blade hits harder"); S.temper = 0
 	S.gems = ["emerald"]; var had: Array = S.charms.duplicate(); g.again(); S = g.S; ok(S.exile == 1 and S.step == 0 and S.charms == had and S.gems.is_empty(), "the second exile keeps your things and starts the story"); if g.film: g.film.finish()
-	var f1 = g.spawn("raider", 3, 20, 5); ok(f1.top > 340, "enemies are tougher in the second exile"); f1.gone(); S.weapon = 0; S.step = g.at("prologue_3b"); g.setup(); await process_frame; await process_frame; ok(S.step == g.at("prologue_4"), "a whole blade skips the mending"); S.exile = 0; S.gems = []
+	var f1 = g.spawn("raider", 3, 20, 5); ok(f1.top > 340, "enemies are tougher in the second exile"); f1.gone(); S.weapon = 0; S.step = g.at("prologue_3b"); g.setup(); await process_frame; await process_frame; ok(S.step == g.at("prologue_3c"), "a whole blade skips the mending"); S.exile = 0; S.gems = []
 func films(g):
 	var T = load("res://game/tale.gd"); var F = load("res://game/film.gd")
 	for n in ["opening", "grave"]:
@@ -175,3 +178,47 @@ func dead(g):
 	for n in ["guide", "map", "journal", "forge", "bag"]: Pages.filter = 5; g.ui.screen(n); for q in 3: await process_frame
 	Pages.filter = 0; ok(absf(Pages.zoom - Pages.fit_) < .01, "the big map opens with all of it showing"); g.ui.close(); for k in Guide.TIPS: ok(ResourceLoader.exists("res://ui/kit/%s.png" % Guide.TIPS[k][2]), "hint %s has a picture" % k)
 	for id in g.quests.all: for s in g.quests.all[id].steps: ok(Guide.HOW.has(s.k), "quest %s step has instructions" % id)
+
+# Every house can be entered, has people or a story in it, and lets you out where you came in.
+func houses(g):
+	g.party.stop() if g.party.on else null; g.begin(g.FRESH.duplicate(true)); g.S.step = g.at("ch01_1"); g.S.level = 6; g.setup(); var P = g.P; var full := 0
+	for i in g.life.homes.size():
+		g.go_in(i); await physics_frame; await physics_frame
+		ok(g.home != null and P.position.x > 900 and absf(P.position.y) < .2, "house %d opens" % i); if g.home.folk.size(): full += 1
+		P.position.x += 90; g.home.bound(P); ok(P.position.x < g.home.position.x + g.home.W, "house %d keeps you inside" % i)
+		var d: Vector3 = g.home.door; g.save(); ok(absf(g.S.pos[0] - d.x) < .1 and absf(g.S.pos[1] - d.z) < .1, "saving indoors remembers the door")
+		g.leave_home(); await physics_frame; ok(g.home == null and P.position.distance_to(Vector3(d.x, P.position.y, d.z)) < 1.6 and g.sun.visible, "house %d lets you out" % i)
+	ok(full >= g.life.homes.size() - 6, "people are at home (%d of %d)" % [full, g.life.homes.size()]); var names := {}
+	for f in g.life.folk: if f.soul.size(): names[f.soul[1]] = names.get(f.soul[1], 0) + 1
+	var twice := names.keys().filter(func(k): return names[k] > 1); ok(twice.is_empty(), "nobody exists twice %s" % [twice])
+	# the two story houses
+	for q in [["prologue_3c", "vane"], ["ch01_2a", "orsa"]]:
+		g.S.step = g.at(q[0]); g.setup(); ok(g.goals().size() > 0 and g.goals()[-1].distance_to(Vector3(Words.VISIT[q[1]].at[0], 0, Words.VISIT[q[1]].at[1])) < 8, "%s is marked" % q[1]); var idx := -1
+		for i in g.life.homes.size(): if Home.which(g.life.homes[i][0]) == q[1]: idx = i
+		g.go_in(idx); await physics_frame; var pr = g.props.filter(func(p): return p.o.has("scene")); ok(pr.size() == 1, "somebody waits in the %s house" % q[1]); pr[0].use.call(pr[0]); ok(g.state == "talk", "and talks")
+		for k in 12: g.ui.press_first("Next"); await process_frame
+		ok(g.ui.press_first(Words.VISIT[q[1]].pick[0][0]), "Kael can answer"); await process_frame; await process_frame; g.ui.press_first("Goodbye"); await process_frame; ok(g.S.step == g.at(q[0]) + 1 and g.state == "play", "the story goes on"); g.leave_home()
+	# talking about the story, in every part of it
+	g.S.met = ["rowan", "iona", "bram", "mara", "silas"]
+	for st in ["prologue_1", "ch01_1", "ch01_3", "ch01_5", "end"]:
+		g.S.step = g.at(st); var f = g.life.folk[20]; f.inside = false; g.ui.meet(f); await process_frame; ok(g.ui.press_first("About " + Words.NAME[Words.stage()]), "they talk about %s" % Words.NAME[Words.stage()]); await process_frame; g.ui.talk_done()
+		for id in ["rowan", "bram", "iona", "mara", "silas"]: g.ui.talk(id); ok(g.ui.talkbox != null, "%s has something to say" % id); g.ui.talk_done()
+	g.S.step = g.at("ch01_6"); g.S.prog = []; g.setup(); await process_frame; await process_frame; g.ui.talk("rowan")
+	for k in 8: g.ui.press_first("Next"); await process_frame
+	g.ui.press_first("Close"); g.ui.press_first("Goodbye"); await process_frame; ok(g.S.step == g.at("end"), "Rowan ends the chapter (%d %s %s %s)" % [g.S.step, g.S.prog, g.state, g.ui.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree()).map(func(b): return b.text)])
+	for m in [[4, 5], [11, 13], [15, 17], [16, 19]]:
+		var o = g.FRESH.duplicate(true); o.v = 3; o.step = m[0]; g.write_save(o); ok(g.load_save().step == m[1], "an old save at step %d goes on at %d" % m)
+	g.fx.play("door")
+func voices(g):
+	var need := []
+	for k in ["garrick", "orsa", "aldric"]:
+		for q in ["in", "half", "end"]: need.append([Mini.WHO[k].name, Tale.LINES[k][q]])
+		for s in Tale.meet(k, Vector3.ZERO, 0.): need.append([s.by, s.text])
+	for k in Words.BARK:
+		for w in Words.BARK[k]:
+			for t in Words.BARK[k][w]: need.append([Words.full(k), t])
+	for s in Tale.opening() + Tale.grave() + Tale.dream(): if s.text != "": need.append([s.get("by", "Story"), s.text])
+	for q in need: ok(Voice.length(q[0], q[1]) > .4, "%s says “%s”" % q)
+	var a := Actor.new("garrick"); g.add_child(a); Voice.speak(a, "Garrick Vane", Tale.LINES.garrick.in); ok(a.mouth != null and a.mouth.stream != null and a.mouth.get_parent().bone_name == "head", "the voice is in his mouth")
+	a.mouth.loud = "999999"; a.mouth.t = 0; for i in 8: a.mouth._process(.02)
+	var v: Vector4 = a.mats[-1].get_shader_parameter("talk"); ok(v.w > .004 and v.y < -.5, "his lips open"); a.queue_free(); Voice.hush()

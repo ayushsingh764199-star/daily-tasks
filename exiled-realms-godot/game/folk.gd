@@ -120,6 +120,8 @@ func tick(dt: float):
 				i = (i + 1) % path.size()
 				wait = randf_range(.6, 2.4)
 		a.play(("w_carry" if job == "w_carry" else "LightWalking") if sp > .25 else ("w_sell" if job == "w_carry" else "w_stand"), .25, maxf(.4, sp / 1.3) if sp > .25 else 1.)
+	elif job.begins_with("k_Sit"):
+		a.play(job, .3)
 	else:
 		var near := d < (4.5 if story and job != "w_hammer" else 2.4)
 		if near:

@@ -9,12 +9,16 @@ uniform float rim_power = .9;
 uniform float flash = 0.0;
 uniform float glow = 3.0;
 global uniform float fill;
+uniform vec4 talk = vec4(0.0, -1.0, 0.0, 0.0); // the Grave God's jaw: down, and how far
+uniform vec4 lips = vec4(0.0); // height, depth, height of the chin, half width
 varying vec4 pr; varying vec3 bp; varying vec3 bn; varying flat float layer;
 const float SIZE[8] = {3.6, 3.0, 2.2, 1.6, 5.5, 2.6, 1.5, 1.2};
 const float DEEP[8] = {.42, .36, .55, .60, .95, .95, .80, .95};
 vec3 lin(vec3 c) { return mix(pow((c + .055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(.04045))); }
 vec3 bump(vec3 n, vec3 v, vec2 uv, vec2 t) { vec3 a = dFdx(v), b = dFdy(v); vec2 c = dFdx(uv), d = dFdy(uv); vec3 q = cross(b, n), r = cross(n, a); vec3 T = q * c.x + r * d.x, B = q * c.y + r * d.y; float m = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-12)); return normalize(n + (T * t.x + B * t.y) * m); }
-void vertex() { pr = CUSTOM0; bp = CUSTOM1.xyz; bn = NORMAL; layer = CUSTOM1.w; }
+void vertex() { pr = CUSTOM0; bp = CUSTOM1.xyz; bn = NORMAL; layer = CUSTOM1.w;
+	if (talk.w > .001 && lips.w > 0.0) VERTEX += talk.xyz * talk.w * (1.0 - smoothstep(lips.x - .02, lips.x + .01, bp.y)) * smoothstep(lips.z - .08, lips.z, bp.y) * smoothstep(lips.y - .25, lips.y - .12, bp.z) * (1.0 - smoothstep(lips.w * .8, lips.w * 1.2, abs(bp.x)));
+}
 void fragment() {
 	vec3 a = abs(normalize(bn)); vec2 uv = a.x > a.y && a.x > a.z ? bp.zy : a.y > a.z ? bp.xz : bp.xy; int L = int(layer + .5);
 	vec4 d = texture(cloth, vec3(uv * SIZE[L], float(L))); vec4 e = texture(cloth, vec3(uv * SIZE[L] * .31 + .37, float(L)));

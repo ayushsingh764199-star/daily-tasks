@@ -253,22 +253,29 @@ func seed_():
 		if not q[0] in Game.S.charms:
 			Game.S.spoil.append(["c:" + q[0], q[1]])
 ## What an ordinary enemy leaves behind.
+static func roll(f: Foe) -> Array:
+	var S := Game.S
+	var l := []
+	var big: bool = not f.elite.is_empty()
+	if f.c.get("beast"):
+		if FUR.has(f.type):
+			l.append("f:%s:%d" % [f.type, 3 if big else 2 if f.type == "boar" and randf() < .4 else 1])
+	elif f.c.get("dead"):
+		if randf() < {"z1": .3, "z2": .35, "z3": .8}.get(f.type, 0.):
+			l.append("f:bone:1")
+		l.append("g:%d" % maxi(1, roundi((3 + randi() % 6) * Game.boon("gold"))))
+	else:
+		l.append("g:%d" % maxi(1, roundi((4 + randi() % 7) * (6. if big else 1.) * Game.boon("gold"))))
+		if randf() < (.9 if big else .09):
+			l.append("p:1")
+		if randf() < (.7 if big else .05) and S.ore < 99:
+			l.append("o:1")
+	return l
 func from(f: Foe):
 	var S := Game.S
 	var p := f.position
-	if f.c.get("beast"):
-		if FUR.has(f.type):
-			put("f:%s:%d" % [f.type, 3 if not f.elite.is_empty() else 2 if f.type == "boar" and randf() < .4 else 1], p)
-	elif f.c.get("dead"):
-		if randf() < {"z1": .3, "z2": .35, "z3": .8}.get(f.type, 0.):
-			put("f:bone:1", p)
-		put("g:%d" % maxi(1, roundi((3 + randi() % 6) * Game.boon("gold"))), p)
-	else:
-		put("g:%d" % maxi(1, roundi((4 + randi() % 7) * (6. if not f.elite.is_empty() else 1.) * Game.boon("gold"))), p)
-		if randf() < (.9 if not f.elite.is_empty() else .09):
-			put("p:1", p)
-		if randf() < (.7 if not f.elite.is_empty() else .05) and S.ore < 99:
-			put("o:1", p)
+	for w in roll(f):
+		put(w, p)
 	if f.has_meta("camp"):
 		var i: int = f.get_meta("camp")
 		for q in S.spoil.duplicate():

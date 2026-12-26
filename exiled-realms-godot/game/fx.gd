@@ -153,9 +153,13 @@ func warn(ty: int, x: float, z: float, size: float, yaw: float, time: float, w :
 	m.set_instance_shader_parameter("c", Color(c))
 	var d := {"m": m, "t": 0., "T": maxf(time, .01), "fn": fn, "ty": ty, "x": x, "z": z, "r": size, "yaw": yaw, "w": w}
 	decals.append(d)
+	if time > .05 and Game.I.party.host and Game.I.party.allies.size():
+		Game.I.party.warned(d, ty, x, z, size, yaw, time, w, c)
 	return d
 func drop(d):
 	if d and decals.has(d):
+		if d.has("nid") and Game.I.party.host:
+			Game.I.party.unwarn_.rpc(d.nid)
 		d.fn = Callable()
 		d.t = maxf(d.t, d.T)
 func tick(dt: float):

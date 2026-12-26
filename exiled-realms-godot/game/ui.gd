@@ -537,7 +537,7 @@ func paint_mini():
 	mini.draw_circle(c, 84, Color(.05, .065, .085, .72), true, -1, true)
 	var an := Game.I.cam_yaw - PI
 	var pt := func(x: float, z: float) -> Vector2:
-		return Vector2((x - Game.P.position.x) * k, (z - Game.P.position.z) * k).rotated(an)
+		return Vector2((x - Game.here().x) * k, (z - Game.here().z) * k).rotated(an)
 	# the painted map itself, cut to a circle
 	var pts := PackedVector2Array()
 	var uvs := PackedVector2Array()
@@ -545,7 +545,7 @@ func paint_mini():
 		var v := Vector2(sin(i * TAU / 40), cos(i * TAU / 40)) * 82
 		pts.append(c + v)
 		var w := v.rotated(-an) / k
-		uvs.append(Vector2((Game.P.position.x + w.x - Pages.X0) / Pages.W, (Game.P.position.z + w.y - Pages.Z0) / Pages.H))
+		uvs.append(Vector2((Game.here().x + w.x - Pages.X0) / Pages.W, (Game.here().z + w.y - Pages.Z0) / Pages.H))
 	mini.draw_colored_polygon(pts, Color(.80, .80, .80), uvs, land_tex)
 	var dot := func(p3: Vector3, col: Color, r: float, edge: bool):
 		var p: Vector2 = pt.call(p3.x, p3.z)
@@ -931,7 +931,7 @@ func tick(dt: float):
 	goal_l.text = q.text
 	var c := ""
 	var far := func(l: Array) -> String:
-		return "%d m away" % int(l[0].distance_to(P.position)) if l.size() else ""
+		return "%d m away" % int(l[0].distance_to(P.position if Game.I.home and l[0].x > 900 else Game.here())) if l.size() else ""
 	if Game.I.deep:
 		goal_l.text = "The Veil, floor %d" % Game.I.deep.floor_
 		c = "%d left" % Game.I.deep.foes.filter(func(f): return is_instance_valid(f) and f.hp > 0).size()
@@ -1092,6 +1092,7 @@ func title():
 	var nb := title_button(l, "New game", "", s.is_empty())
 	var sure := [s.is_empty()]
 	nb.pressed.connect(new_game.bind(nb, sure))
+	title_button(l, "Play with friends", "", false).pressed.connect(func(): from_title = true; screen("friends"))
 	title_button(l, "Settings", "", false).pressed.connect(screen.bind("settings"))
 	title_button(l, "Credits", "", false).pressed.connect(screen.bind("credits"))
 	var ver := label("Version " + str(ProjectSettings.get_setting("application/config/version")), 20, Color(DIM, .7))
@@ -1186,6 +1187,8 @@ func back():
 	elif Game.I.state == "title":
 		Game.I.get_tree().quit()
 func close():
+	if Game.I.party.looking:
+		Game.I.party.search(false)
 	shut()
 	if Game.S.is_empty() or Game.I.zone < 0:
 		title()
@@ -1393,9 +1396,12 @@ func screen(n: String):
 			for f in Tale.FOE:
 				var known: bool = f[0] in S.met or (f[0] == "morthael" and S.gems.size() > 0)
 				tale(v, f[1] if known else "Not met yet", f[2] if known else "", f[3] if known else "Their story opens when you meet them.", "")
+		"friends":
+			friends(v, head, text, row)
 		"settings":
 			var cf: Dictionary = Game.I.cfg
 			head.call("Settings")
+			row.call("Play with friends", "Same Wi-Fi or hotspot. No internet needed." if not Game.I.party.on else "%d playing now." % (Game.I.party.allies.size() + 1), button("Open", func(): from_title = Game.S.is_empty() or Game.I.zone < 0; screen("friends"), true), GOLD, "people")
 			row.call("Buttons", "Move them anywhere and choose their size", button("Change buttons", edit_open, true))
 			var cyc := func(k: String, opts: Array, names := {}) -> Button:
 				return button(str(names.get(cf[k], cf[k])), cycle.bind(k, opts, sc))
@@ -1403,7 +1409,7 @@ func screen(n: String):
 			row.call("Pictures per second", "60 stays cool. 120 is smoother but uses more battery.", cyc.call("fps", [60, 120], {}))
 			row.call("Safe graphics", "Turn on if the picture looks broken. Works after you close and reopen the game.", button("On" if Game.I.safe_gfx() else "Off", func(): Game.I.set_safe_gfx(not Game.I.safe_gfx()); screen("settings")))
 			row.call("Difficulty", "Changes damage and how early you’re warned", button(S.diff if not S.is_empty() else pick, next_diff.bind(sc)))
-			for q in [["Camera speed", "sens", .4, 2.], ["Music", "mus", 0., 1.], ["Sounds", "sfx", 0., 1.]]:
+			for q in [["Camera speed", "sens", .4, 2.], ["Music", "mus", 0., 1.], ["Sounds", "sfx", 0., 1.], ["Voices", "voc", 0., 1.]]:
 				var sl := HSlider.new()
 				sl.min_value = q[2]
 				sl.max_value = q[3]
@@ -1419,7 +1425,7 @@ func screen(n: String):
 		"credits":
 			head.call("Credits")
 			text.call("Story, characters and world: The Exiled Realms development kit.")
-			for c in [["Godot Engine", "MIT licence"], ["Cat’s Godot 4 Souls-Like Template, by Cat Prisbrey", "Fighting and movement motions, sword trail and many sounds. Public domain."], ["KayKit Adventurers, by Kay Lousberg", "Spell and everyday motions. CC0."], ["Phantom Camera, by Marcus Skov and contributors", "Camera. MIT licence."], ["LimboAI, by Serhii Snitsaruk and contributors", "Enemy behaviour. MIT licence."], ["Terrain3D, by Cory Petkovsek, Roope Palmroos and contributors", "Used to build the land. MIT licence."], ["MakeHuman community, packed by Ara 3D", "Human bodies, skins, eyes and hair. CC0."], ["Poly Haven, ambientCG and cgbookcase", "Wall, roof, wood, cloth, ground, plant and rock pictures. CC0."], ["Alegreya Sans and Cinzel", "Fonts. SIL Open Font License."]]:
+			for c in [["Godot Engine", "MIT licence"], ["Cat’s Godot 4 Souls-Like Template, by Cat Prisbrey", "Fighting and movement motions, sword trail and many sounds. Public domain."], ["Carnegie Mellon University Motion Capture Database", "Walking, running, punches and resting motions of real people. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."], ["Kokoro speech model, by hexgrad", "The spoken voices are made by a computer with this model. Apache 2.0 licence."], ["KayKit Adventurers, by Kay Lousberg", "Spell and everyday motions. CC0."], ["Phantom Camera, by Marcus Skov and contributors", "Camera. MIT licence."], ["LimboAI, by Serhii Snitsaruk and contributors", "Enemy behaviour. MIT licence."], ["Terrain3D, by Cory Petkovsek, Roope Palmroos and contributors", "Used to build the land. MIT licence."], ["MakeHuman community, packed by Ara 3D", "Human bodies, skins, eyes and hair. CC0."], ["Poly Haven, ambientCG and cgbookcase", "Wall, roof, wood, cloth, ground, plant and rock pictures. CC0."], ["Alegreya Sans and Cinzel", "Fonts. SIL Open Font License."]]:
 				row.call(c[0], c[1], null)
 		"roster":
 			head.call("Choose your hero", false)
@@ -1677,7 +1683,7 @@ func talk(id: String):
 	var T: Dictionary = Game.D.TALK[id]
 	var q := Game.I.q()
 	var first: bool = not id in S.met
-	var L: Array = (T.first if first else T.again).duplicate()
+	var L: Array = (T.first if first else Words.KEEP[id][Words.stage()] if Words.KEEP.has(id) else T.again).duplicate()
 	var after := []
 	if first:
 		S.met.append(id)
@@ -1688,11 +1694,15 @@ func talk(id: String):
 	if id == "iona" and q.id == "prologue_4d":
 		L = ["I watched you last night. You stood in that gate the way he used to.", "This is Bramble. He belonged to Garrick’s youngest. He’s the only horse in this village that still looks north.", "He won’t carry anybody yet. He has to see you come back from the forest first. When you reach the third realm, he’ll be waiting."]
 		after.append(func(): toast("Bramble", "He will be yours in the third realm.", 5))
+	if id == "rowan" and q.id == "ch01_6":
+		L = ["You came back. I’d laid you a place. I didn’t dare look at it.", "Quiet? All of them? …She hummed, sir. All the way up the road, going away. She always hummed when she was packing.", "I put my hand up, the night we voted. I’ve never said it to anybody who’d been outside. I put mine up first.", "Sit. Eat. And then there’s this. It came on the wind this morning, with petals all round it. A piece of wedding ribbon, torn. It’s got a name on it.", "Vespera. And under that, in very small letters: ‘please don’t let them open the doors’."]
+		after.append(func(): toast("The Lantern Rite is over", "The road to the Mourning Bride opens in a later version.", 7))
 	if id == "traveler" and q.kind == "escort":
 		after.append(func(): Game.I.escort = Game.I.folk.traveler; Game.I.escort.follow = true; Game.I.escort.ambush = false; say("Lead the traveller to the gate.", 3))
 	var sd = null
+	var big: bool = q.id == "ch01_6" and id == "rowan" # the end of a chapter comes before errands
 	for s in Game.D.SIDE:
-		if s.giver == id:
+		if s.giver == id and not big:
 			sd = s
 	var ask := [false]
 	if sd != null:
@@ -1706,7 +1716,12 @@ func talk(id: String):
 			else:
 				L = ["You have %d of 3 so far." % x.got.size()]
 	drop_fingers()
-	Game.I.converse(Game.I.folk[id])
+	var who_: Folk = Game.I.folk[id]
+	if Game.I.home:
+		for f in Game.I.home.folk:
+			if f.id == id:
+				who_ = f
+	Game.I.converse(who_)
 	hud.visible = false
 	lines(id, T, L, 0, after, ask, sd, first)
 ## The panel both kinds of conversation use: a name, their trade, their words, and the answers you can give.
@@ -1741,8 +1756,16 @@ func talk_panel(who: String, trade: String, words: String, me := false) -> HBoxC
 	v.add_child(b)
 	if Game.I.mate:
 		Game.I.mate.speaks = not me
+		Voice.speak(Game.P.a if me else mate_of(who), who, words)
 	place_talk()
 	return b
+## Whose mouth moves: the one you are talking to, or somebody else in the room.
+func mate_of(who: String) -> Actor:
+	if Game.I.home:
+		for f in Game.I.home.folk:
+			if f.soul.size() and f.soul[1] == who:
+				return f.a
+	return Game.I.mate.a
 func place_talk():
 	await get_tree().process_frame
 	if is_instance_valid(talkbox) and talkbox:
@@ -1757,6 +1780,7 @@ func press_first(t: String) -> bool:
 			return true
 	return false
 func talk_done():
+	Voice.hush()
 	if talkbox:
 		talkbox.queue_free()
 		talkbox = null
@@ -1771,6 +1795,11 @@ func meet(f: Folk):
 	var times := int(Game.S.known.get(n, 0))
 	Game.fx.play("talk")
 	var hello: String = f.soul[10] if times else (Tale.GREET2 if f.home.z < -60 else Tale.GREET)[absi(hash(n)) % (Tale.GREET2.size() if f.home.z < -60 else Tale.GREET.size())]
+	var stage := Words.stage()
+	if times and stage > int(Game.S.seen.get(n, 0)) and not f.kid: # something has happened since last time
+		var L: Array = Souls.AGAIN[stage]
+		hello = L[absi(hash(n)) % L.size()]
+	Game.S.seen[n] = stage
 	if f.kid and times == 0:
 		hello = "Whoa. You’re big."
 	Game.S.known[n] = times + 1
@@ -1797,9 +1826,25 @@ func topics(f: Folk, words: String, used: Array):
 		b.add_child(button("Who are you?", func(): Game.fx.play("talk"); topics(f, s[3], used + ["who"])))
 	if not "mind" in used:
 		b.add_child(button("What’s on your mind?", func(): Game.fx.play("talk"); worry(f, used + ["mind"])))
-	if not "news" in used:
+	var st := Words.stage()
+	if f.home.z < -60 and st == 0:
+		st = 1
+	if not f.kid and not "about" in used:
+		b.add_child(button("About " + Words.NAME[st], about.bind(f, st, used + ["about"])))
+	if not "news" in used and ("who" in used or "mind" in used or "about" in used): # never more answers than a hand has fingers
 		b.add_child(button("Any news?", func(): Game.fx.play("talk"); topics(f, Souls.news().pick_random(), used + ["news"])))
 	b.add_child(button("Goodbye", talk_done, a.is_empty()))
+## What they know about the one who stands in the way: they say it, Kael asks, they answer.
+func about(f: Folk, st: int, used: Array):
+	var s: Array = f.soul
+	var L: Array = Words.TOPIC[st]
+	var q: Array = L[absi(hash(s[1] + "about")) % L.size()]
+	var b := talk_panel(s[1], s[2], q[0])
+	Game.fx.play("talk")
+	b.add_child(button("“" + q[1] + "”", func():
+		var c := talk_panel("Kael", "", "“" + q[1] + "”", true)
+		c.add_child(button("Next", func(): topics(f, q[2], used), true)), true))
+	b.add_child(button("Say nothing", func(): topics(f, "…", used)))
 func helped(f: Folk, a: Array, used: Array):
 	var Q := Game.I.quests
 	var q: Dictionary = Q.all[a[1]]
@@ -2138,7 +2183,63 @@ func again(sc: ScrollContainer):
 	var y := sc.scroll_vertical
 	screen("settings")
 	keep_scroll(y)
+var from_title := false
+func close_all():
+	from_title = false
+	shut()
+func friends_changed():
+	if open == "friends":
+		screen("friends")
+## Host or join. Everything a player needs to know is on this page.
+func friends(v: VBoxContainer, head: Callable, text: Callable, row: Callable):
+	var N := Game.I.party
+	head.call("Play with friends")
+	if N.on:
+		var t := "%s’s game" % ("Your" if N.host else N.allies[1].who if N.allies.has(1) else "Your friend")
+		text.call("Your game is open." if N.host else t, 34, GOLD)
+		if N.host:
+			if N.code != "":
+				row.call("Code: " + N.code, "Your friend taps “Play with friends”. Your game shows up in their list, or they type this code.", null, GOLD, "guide")
+			else:
+				text.call(N.note, 27, BLOOD)
+		row.call(N.me, "You. Level %d." % int(Game.S.level), null, INK, "people")
+		for p in N.allies.values():
+			row.call(p.who, "Level %d.%s" % [p.level, " Down. Stand next to them to help." if p.dead > 0 else ""], null, INK, "people")
+		text.call("Villains and bosses have twice the health and hit harder, and more for every extra friend. Prizes from legendary animals are shared by damage. If someone falls, stand next to them to help them up. Stay near the friend who opened the game: that’s where the enemies are.", 26, DIM)
+		row.call("Close the game" if N.host else "Go back to my own story", "Everything you won stays with you.", button("Leave", func(): if N.host: N.stop(); friends_changed(); say("Your game is closed.", 3) else: N.goodbye("You went home.")), INK, "horse")
+		return
+	var e := LineEdit.new()
+	e.text = N.me
+	e.max_length = 16
+	e.custom_minimum_size = Vector2(320, 66)
+	e.text_changed.connect(func(x): N.me = Party.clean(x); Game.I.cfg.name = N.me; Game.I.save_cfg())
+	row.call("Your name", "Your friends see this over your hero.", e, INK, "people")
+	if from_title:
+		row.call("Open a game", "Start or continue your story first. Then open the menu, Settings, Play with friends.", null, INK, "ask")
+	else:
+		row.call("Open a game", "Up to 8 friends can join your story. Turn on Wi-Fi or your phone’s hotspot. You don’t need internet.", button("Open", func(): N.open_game(); screen("friends"), true), GOLD, "ask")
+	N.search(true)
+	v.add_child(heading("Games near you", "map"))
+	if N.games.is_empty():
+		text.call("Looking… Both phones must be on the same Wi-Fi, or one phone uses the other’s hotspot.", 27, DIM)
+	for ip in N.games:
+		var g: Dictionary = N.games[ip]
+		var ok: bool = g.v == Party.ver()
+		row.call("%s’s game" % g.n, "%s. %d playing.%s" % [g.w, g.c, "" if ok else " They have version %s, you have %s." % [g.v, Party.ver()]], button("Join", func(): N.join(ip); friends_changed(), true) if ok else null, INK, "people")
+	var c := LineEdit.new()
+	c.placeholder_text = "43-1"
+	c.max_length = 8
+	c.custom_minimum_size = Vector2(200, 66)
+	var h := HBoxContainer.new()
+	h.add_child(c)
+	h.add_child(button("Join", func(): N.by_code(c.text); friends_changed(), true))
+	row.call("Or type a code", "Your friend sees it on the same page.", h, INK, "guide")
+	if N.note != "":
+		text.call(N.note, 28, GOLD)
 func met(id: String, n: int):
+	if Game.I.party.guest():
+		Game.I.party.met.rpc_id(1, id)
+		return
 	Game.S.prog.append(id)
 	if Game.S.prog.size() >= n:
 		Game.I.advance()

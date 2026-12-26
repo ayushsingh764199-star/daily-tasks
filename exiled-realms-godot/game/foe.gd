@@ -53,6 +53,13 @@ var shootr := false
 var fl_t := 0.
 var dealt := {} # how much damage each hero did, for sharing the prizes
 var pack := {} # the herd it walks with: {"p": place}
+var who: Node3D = Game.P # the hero it is after
+var who_t := 0.
+var nid := 0 # its number on the other phones
+var remote := false # another phone thinks for it
+var npos := Vector3.ZERO
+var nyaw := 0.
+var nup := 0.
 var scared := 0. # animals that run away
 static var tokens := 0
 ## People play their motions; animals only remember which one, and Beast works out the legs.
@@ -63,6 +70,8 @@ func act(n: String, blend := .18, speed := 1.0, from := 0.0, again := false):
 			bst.k = 0.
 	else:
 		a.play(n, blend, speed, from, again)
+	if nid and Game.I.party.on:
+		Game.I.party.acted(self, n, blend, speed, from, again)
 func grow(e: Array) -> Foe:
 	elite = e
 	c = c.duplicate()
@@ -133,7 +142,7 @@ func _ready():
 		act("Spawn", 0, 1.2, 0, true)
 		cool = 1.6
 func to_hero() -> Vector3:
-	return Game.P.position - position
+	return who.position - position
 func dist() -> float:
 	var v := to_hero()
 	return Vector2(v.x, v.z).length()
@@ -146,6 +155,9 @@ func free_token():
 		tokens = maxi(0, tokens - 1)
 func on_hit(s: int):
 	if hp <= 0:
+		return
+	if remote:
+		fl_t = .12
 		return
 	awake = true
 	fl_t = .12
@@ -174,9 +186,44 @@ func wake():
 	if hsm.get_active_state() == st.idle:
 		hsm.dispatch(&"notice")
 func die():
+	if remote:
+		hp = 1
+		return
+	if Game.I.party.host:
+		Game.I.party.fell(self, worth())
 	if hsm.get_active_state() != st.dead:
 		hp = 0
 		hsm.dispatch(&"die")
+func worth() -> int:
+	return (8 + 2 * level) * (5 if not elite.is_empty() else 1)
+## A copy falls when its owner says so.
+func fall():
+	remote = false
+	hp = 0
+	collision_mask = 0
+	remove_from_group("foe")
+	act("Die1", .08, 1.15, 0, true)
+	Game.fx.play("die" if self is Mini else "whisper" if type in ["revenant", "wisp"] else "hit")
+	var tw := create_tween()
+	tw.tween_interval(1.7)
+	tw.tween_property(a, "position:y", -1.6, 1.4)
+	tw.tween_callback(queue_free)
+func net_tick(dt: float):
+	var d := position.distance_to(Game.P.position)
+	a.visible = d < 62
+	npos.y = Game.H(npos.x, npos.z)
+	position = position.lerp(npos, 1 - exp(-12 * dt)) if position.distance_to(npos) < 8 else npos
+	yaw = lerp_angle(yaw, nyaw, 1 - exp(-12 * dt))
+	a.rotation.y = yaw
+	a.position.y = lerpf(a.position.y, nup, minf(1, dt * 18))
+	a.shadow(d < 24)
+	fl_t = maxf(0, fl_t - dt)
+	exposed = maxf(0, exposed - dt)
+	a.flash(fl_t * 4)
+	if c.get("beast"):
+		bst.k += dt
+		var k: float = bst.k
+		Beast.legs(a, bst, sp, dt, 0., minf(1, k * 5) if mode == "low" else 0., maxf(0, 1. - k * 2.4) if mode == "bite" else 0.)
 func gone():
 	free_token()
 	Game.fx.drop(dec)
@@ -187,7 +234,7 @@ func in_idle():
 	wander = null
 func do_idle(dt: float):
 	t -= dt
-	var P := Game.P
+	var P = who
 	if c.get("prey"):
 		graze(dt)
 		return
@@ -220,7 +267,7 @@ func do_idle(dt: float):
 ## Deer: eat, look about, and run from anybody who is near and not crouching.
 func graze(dt: float):
 	awake = false
-	var P := Game.P
+	var P = who
 	var d := dist()
 	scared = maxf(0., scared - dt)
 	if P.dead <= 0 and d < (3.6 if P.crouch else 15. if P.mounted else 11. if P.speed > 3. else 7.):
@@ -250,7 +297,7 @@ func do_chase(dt: float):
 		awake = false
 		hsm.dispatch(&"lose")
 		return
-	if Game.P.dead > 0 or (not summoned and pack.is_empty() and Vector2(position.x - home.x, position.z - home.z).length() > (90 if c.get("legend") else 34)):
+	if who.dead > 0 or (not summoned and pack.is_empty() and Vector2(position.x - home.x, position.z - home.z).length() > (90 if c.get("legend") else 34)):
 		awake = false
 		hp = top
 		hsm.dispatch(&"lose")
@@ -298,7 +345,7 @@ func do_chase(dt: float):
 ## Stuck behind a house or a fence: walk in from another side, where nobody is looking.
 func come() -> bool:
 	lost = 7.
-	var P := Game.P.position
+	var P: Vector3 = who.position
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.is_position_in_frustum(position + Vector3.UP) and Game.I.clear_way(cam.global_position, position + Vector3.UP * 1.4):
 		return false
@@ -320,7 +367,7 @@ func come() -> bool:
 		return true
 	return false
 func wants(d: float) -> bool:
-	return cool <= 0 and d < (11. if fl else 13. if shootr else c.reach + .5) and tokens < 2 and Game.I.state == "play"
+	return cool <= 0 and d < (11. if fl else 13. if shootr else c.reach + .5) and tokens < 2 + Game.I.party.allies.size() and (Game.I.state == "play" or Game.I.party.on)
 func in_wind():
 	t = c.wind * Game.D.DIFF[Game.S.diff][1] * (1. - .22 * grit)
 	act(c.ready[0], .15, c.ready[2] / Game.D.DIFF[Game.S.diff][1], c.ready[1], true)
@@ -344,8 +391,7 @@ func in_strike():
 		Game.I.shoot(position, yaw, c.dmg + c.pd * level, not fl)
 	else:
 		Game.fx.play("growl" if c.get("beast") else "swing")
-		if Fx.inside(1, position.x, position.z, c.reach + .75, yaw, .85, Game.P.position):
-			Game.P.hurt(c.dmg + c.pd * level, position)
+		Game.I.blow(1, position.x, position.z, c.reach + .75, yaw, .85, c.dmg + c.pd * level, position)
 func do_strike(dt: float):
 	t -= dt
 	walk(yaw, 0. if t <= .35 or shootr else 6. if c.get("beast") else 1.6, dt)
@@ -373,7 +419,7 @@ func in_dead():
 		Game.S.gold += roundi((4 + randi() % 7) * (0. if c.get("beast") else 1.) * Game.boon("gold"))
 	else:
 		Game.I.spoils.from(self)
-	Game.I.add_xp((8 + 2 * level) * (5 if not elite.is_empty() else 1))
+	Game.I.add_xp(worth())
 	Game.I.killed(self)
 	if type in ["revenant", "wisp"]:
 		Game.fx.play("whisper")
@@ -421,8 +467,15 @@ func legs():
 	else:
 		act(c.run, .18, sp / 4.2)
 func tick(dt: float):
+	if remote:
+		net_tick(dt)
+		return
+	who_t -= dt
+	if who_t <= 0 or not is_instance_valid(who):
+		who_t = randf_range(.6, 1.4)
+		who = Game.I.closest(position, who)
 	var d := position.distance_to(Game.P.position)
-	var see := d < 62
+	var see := d < 62 or position.distance_to(who.position) < 62
 	a.visible = see
 	if not see and hp > 0 and not summoned: # raiders keep coming even while nobody can see them
 		return

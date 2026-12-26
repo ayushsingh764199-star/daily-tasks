@@ -11,10 +11,14 @@ const MOVES := {
 	"ward": {"an": "Guarding", "from": 0., "sp": 1.0, "len": .55, "hit": [9., 9.], "step": 0.},
 	"oath": {"an": "k_Spellcast_Raise", "from": 0., "sp": .62, "len": 1.75, "hit": [1.12, 1.26], "co": 2.5, "reach": 7.0, "arc": 9.0, "step": 0., "st": 6}}
 const FIST := {
-	"a1": {"an": "ShieldBash", "from": .05, "sp": 1.5, "len": .62, "hit": [.18, .36], "co": .8, "reach": 1.9, "arc": 1.6, "step": 1.6},
-	"a2": {"an": "SlashUppercut", "from": .12, "sp": 1.6, "len": .66, "hit": [.18, .38], "co": .9, "reach": 1.9, "arc": 1.5, "step": 1.4},
-	"a3": {"an": "k_1H_Melee_Attack_Chop", "from": .2, "sp": 1.35, "len": .8, "hit": [.22, .44], "co": 1.3, "reach": 2.0, "arc": 1.5, "step": 1.8, "st": 1},
-	"heavy": {"an": "k_1H_Melee_Attack_Chop", "from": 0., "sp": 1., "len": 1.1, "hit": [.5, .7], "co": 1.7, "reach": 2.1, "arc": 1.4, "step": 2., "st": 2}}
+	"a1": {"an": "p_jab", "from": 0., "sp": 1.2, "len": .44, "hit": [.15, .30], "co": .75, "reach": 2.0, "arc": 1.6, "step": 1.5},
+	"a2": {"an": "p_cross", "from": .08, "sp": 1.2, "len": .50, "hit": [.17, .32], "co": .95, "reach": 2.05, "arc": 1.5, "step": 1.6},
+	"a3": {"an": "p_kick", "from": .10, "sp": 1.15, "len": .72, "hit": [.26, .44], "co": 1.35, "reach": 2.3, "arc": 1.3, "step": 1.6, "st": 1},
+	"heavy": {"an": "p_over", "from": 0., "sp": 1.1, "len": .92, "hit": [.48, .66], "co": 1.8, "reach": 2.2, "arc": 1.4, "step": 2., "st": 2}}
+## The same blows, thrown another way, so no two strings look alike.
+const FIST2 := {
+	"a1": {"an": "p_body", "from": 0., "sp": 1.2, "len": .48, "hit": [.18, .34], "co": .75, "reach": 2.0, "arc": 1.6, "step": 1.5},
+	"a2": {"an": "p_hook", "from": .06, "sp": 1.2, "len": .50, "hit": [.18, .34], "co": .95, "reach": 2.0, "arc": 1.9, "step": 1.4}}
 const STAFF := {
 	"a1": {"an": "Slash1", "from": .30, "sp": 1.3, "len": .70, "hit": [.18, .40], "co": .75, "reach": 2.5, "arc": 2.0, "step": 1.6},
 	"a2": {"an": "Slash2", "from": .25, "sp": 1.3, "len": .70, "hit": [.18, .40], "co": .85, "reach": 2.5, "arc": 2.0, "step": 1.5},
@@ -56,6 +60,10 @@ var knock := Vector3.ZERO
 var lunge := .6
 var stepd := 0.
 var held := 0.
+var other := false
+var turn := 0. # how fast he is turning
+var pace := 0. # speed along the way he is going
+var way := PI # the way he is going
 var chain := 0 # hits in a row without being hit
 var chain_t := 0.
 var lean := 0.
@@ -144,11 +152,11 @@ func trail():
 func anim(n: String) -> String:
 	if Game.S.get("weapon", -2) >= 0:
 		return n
-	return {"HeavyIdle": "LightIdle", "HeavyWalking": "LightWalking", "HeavyRunning": "LightRunning", "HeavyStrafeL": "LightRunning", "HeavyStrafeR": "LightRunning", "HeavyStrafeLWalk": "LightWalking", "HeavyStrafeRWalk": "LightWalking", "HeavyFalling": "LightFalling"}.get(n, n)
+	return {"HeavyIdle": "p_guard" if Game.S.get("weapon", -2) == -2 else "LightIdle", "HeavyWalking": "LightWalking", "HeavyRunning": "LightRunning", "HeavyStrafeL": "LightRunning", "HeavyStrafeR": "LightRunning", "HeavyStrafeLWalk": "LightWalking", "HeavyStrafeRWalk": "LightWalking", "HeavyFalling": "LightFalling"}.get(n, n)
 func moves(n: String) -> Dictionary:
 	var w: int = Game.S.get("weapon", -2)
 	if w == -2 and FIST.has(n):
-		return FIST[n]
+		return FIST2[n] if other and FIST2.has(n) else FIST[n]
 	if w == -1 and STAFF.has(n):
 		return STAFF[n]
 	return MOVES[n]
@@ -197,6 +205,8 @@ func aim(R: float) -> Dictionary:
 			b = {"f": f, "d": d, "yaw": y}
 	return b
 func go(n: String):
+	if n == "a1":
+		other = randf() < .45
 	var m: Dictionary = moves(n)
 	if n != "air":
 		crouch = false
@@ -376,15 +386,28 @@ func strike(f, co: float, st: int):
 	var n := 1 if seal else Game.damage(Game.stat().atk * randf_range(.94, 1.06), co, f.def, mul)
 	if f is Foe:
 		f.dealt[Game.ME] = f.dealt.get(Game.ME, 0) + mini(n, int(maxf(0, f.hp)))
-	f.hp -= n
+	var far_: bool = Game.I.party.guest() # the host counts the health; here it is only a guess until he answers
+	if far_:
+		if f is Foe:
+			Game.I.party.hit_.rpc_id(1, f.nid, n, st)
+			f.hp = maxf(1, f.hp - n)
+		else:
+			Game.I.party.hit_boss.rpc_id(1, n, f.i if seal else -1)
+	else:
+		f.hp -= n
+		if boss:
+			f.dealt[Game.ME] = f.dealt.get(Game.ME, 0) + n
 	if not seal:
 		Game.ui.num(f.global_position + Vector3.UP * minf(f.h, 3), str(n), "#ffcf5a" if crit else "#8a94a5" if mul < .5 else "#ffffff")
 	Game.I.stop = maxf(Game.I.stop, .085 if co >= 1 else .05)
 	Game.I.shake(.10 + co * .08)
 	Game.fx.play("crit" if crit else "hit")
 	var v: Vector3 = (f.global_position - position) * .7
-	Game.fx.burst(position + Vector3(v.x, minf(1.4, f.h * .5) + v.y, v.z), 14, "#ffd27a" if crit else "#ff7a3a", 5, 1, .09, .5)
-	Game.fx.flash(f.global_position + Vector3.UP * 1.3, 4)
+	Game.fx.burst(position + Vector3(v.x, minf(1.4, f.h * .5) + v.y, v.z), 14 if Game.S.weapon > -2 else 7, "#ffd27a" if crit else "#ff7a3a" if Game.S.weapon > -2 else "#cfc3ae", 5, 1, .09, .5)
+	if Game.S.weapon > -2:
+		Game.fx.flash(f.global_position + Vector3.UP * 1.3, 4)
+	if f is Foe and f.a.flow:
+		f.a.flow.blow(f.a.global_basis.inverse() * (f.global_position - position).normalized() * (5. + 4. * co))
 	chain += 1
 	if chain > int(Game.S.count.get("combo", 0)):
 		Game.S.count.combo = chain
@@ -392,7 +415,7 @@ func strike(f, co: float, st: int):
 			Deeds.check()
 	chain_t = 5.
 	f.on_hit(st)
-	if f.hp <= 0:
+	if f.hp <= 0 and not far_:
 		f.die()
 func hurt(n: float, from, big := false) -> bool:
 	if dead > 0 or inv > 0 or Game.I.state != "play":
@@ -423,12 +446,15 @@ func hurt(n: float, from, big := false) -> bool:
 	Game.ui.num(position + Vector3.UP * 2.1, str(d), "#ff7a6a")
 	Game.ui.hurt = .9
 	Game.fx.play("hurt")
+	Words.struck()
 	Game.I.shake(.5 if big else .28)
 	if Game.I.cfg.buzz:
 		Input.vibrate_handheld(40)
 	if (big or move.is_empty()) and buff <= 0:
 		stun = .55 if big else .28
 		move = {}
+		if from != null and a.flow:
+			a.flow.blow(a.global_basis.inverse() * Vector3(position.x - from.x, 0, position.z - from.z).normalized() * (12. if big else 7.))
 		a.play("Hurt1" if randf() < .5 else "Hurt2", .06, .9 if big else 1.6, 0, true)
 		if from != null:
 			knock = Vector3(position.x - from.x, 0, position.z - from.z).normalized() * (7. if big else 3.)
@@ -468,6 +494,8 @@ func tick(dt: float):
 			regen.erase(g)
 	if dead > 0:
 		dead += dt
+		if Game.I.party.hold_down(dead):
+			return
 		if dead > 3.6:
 			Game.I.respawn()
 		return
@@ -507,12 +535,13 @@ func tick(dt: float):
 		var t: float = move.t
 		speed = 0
 		if t > maxf(0, m.hit[0] - .12) and t < m.hit[1] and m.step > 0:
-			v = Vector3(sin(yaw), 0, cos(yaw)) * m.step * (1. if move.n == "step" else lunge / .25)
+			var u: float = (t - maxf(0, m.hit[0] - .12)) / (m.hit[1] - maxf(0, m.hit[0] - .12))
+			v = Vector3(sin(yaw), 0, cos(yaw)) * m.step * (1. if move.n == "step" else lunge / .25 * sin(PI * u) * 1.5) # ease in and out of the step
 			if move.n == "step":
 				Game.fx.burst(position + Vector3.UP * .8, 3, "#ff7a3a", 1.5, .5, .1, .5, 0)
 		if t < m.hit[0] and lock:
-			yaw += angle_difference(yaw, atan2(lock.global_position.x - position.x, lock.global_position.z - position.z)) * minf(1, dt * 12)
-		streak.emitting = t > m.hit[0] - .10 and t < m.hit[1] + .04
+			face(atan2(lock.global_position.x - position.x, lock.global_position.z - position.z), 14., dt)
+		streak.emitting = t > m.hit[0] - .10 and t < m.hit[1] + .04 and Game.S.weapon > -2 # bare hands leave no trail
 		if t >= m.hit[0] and t <= m.hit[1] + .02:
 			for f in Game.I.targets():
 				if f in move.hit:
@@ -555,23 +584,44 @@ func tick(dt: float):
 		var w := wish()
 		sprint = clampf(sprint + dt * (.9 if mag > .85 and not lock and not mounted and not crouch and ward_t <= 0 and Game.ui.calm < .9 else -3.), 0., 1.8)
 		run *= 1. + .32 * clampf(sprint - .8, 0., 1.) # a long run gets faster
-		if mag > 0:
-			v = Vector3(sin(w), 0, cos(w)) * run * mag
-		var k := 1 - exp(-(2.6 if mounted else 11. if mag > 0 else 15.) * (.35 if air else 1.) * dt)
-		vel = vel.lerp(v, k)
-		v = vel
-		speed = v.length()
+		var dir := 0.
+		if mounted:
+			if mag > 0:
+				yaw += angle_difference(yaw, w) * minf(1, dt * 4.5)
+				v = Vector3(sin(w), 0, cos(w)) * run * mag
+			vel = vel.lerp(v, 1 - exp(-2.6 * (.35 if air else 1.) * dt))
+			v = Vector3(sin(yaw), 0, cos(yaw)) * vel.length() # a horse can only go where it is looking
+			vel = v
+			speed = v.length()
+		else:
+			# weight: he gathers speed, leans into it, bends round corners, and needs a step to stop
+			pace = Vector2(vel.x, vel.z).length()
+			if pace > .2:
+				way = atan2(vel.x, vel.z)
+			var want := run * mag
+			if mag > 0:
+				var off := angle_difference(way, w)
+				if pace < .9:
+					way = w
+				elif absf(off) > 2.2 and pace > 2.: # turning right round: brake first
+					want = 0.
+				else:
+					way += clampf(off, -1., 1.) * minf(1, dt * lerpf(22., 9., clampf(pace / 6., 0, 1)))
+					want *= 1. - .35 * clampf(absf(off) - .5, 0, 1)
+			var acc := (19. if want > pace else 26. if mag > 0 else 21.) * (.3 if air else 1.)
+			pace = move_toward(pace, want, acc * dt * (1. if absf(want - pace) > .5 else .6))
+			v = Vector3(sin(way), 0, cos(way)) * pace
+			if a.flow:
+				a.flow.pitch = lerpf(a.flow.pitch, clampf((pace - vel.length()) / dt * .010, -.16, .16) + .05 * smoothstep(3., 6., pace), minf(1, dt * 7))
+			vel = v
+			speed = pace
+			if lock:
+				face(atan2(lock.global_position.x - position.x, lock.global_position.z - position.z), 13., dt)
+				dir = angle_difference(yaw, way) if pace > .3 else 0.
+			elif mag > 0:
+				face(w, 15., dt)
 		if speed < .06:
 			speed = 0
-		var dir := 0.
-		if lock:
-			yaw += angle_difference(yaw, atan2(lock.global_position.x - position.x, lock.global_position.z - position.z)) * minf(1, dt * 12)
-			dir = angle_difference(yaw, w) if mag > 0 else 0.
-		elif mag > 0:
-			yaw += angle_difference(yaw, w) * minf(1, dt * (4.5 if mounted else 11.))
-			if mounted: # a horse can only go where it is looking
-				v = Vector3(sin(yaw), 0, cos(yaw)) * v.length()
-				vel = v
 		if not air and land <= 0:
 			gait(dir)
 	if air:
@@ -590,7 +640,17 @@ func tick(dt: float):
 	elif land > 0:
 		land -= dt
 	if dodge > 0 or not move.is_empty() or stun > 0:
-		vel = v * .5
+		vel = v * (.8 if dodge > 0 else .5)
+	if a.flow:
+		var want_look := Vector2.ZERO
+		if lock and is_instance_valid(lock):
+			want_look.x = clampf(angle_difference(yaw, atan2(lock.global_position.x - position.x, lock.global_position.z - position.z)), -.9, .9)
+		elif speed > .5:
+			want_look.x = clampf(angle_difference(yaw, wish()), -.8, .8) if inp.length() > .3 else 0.
+		a.flow.look = a.flow.look.lerp(want_look, minf(1, dt * 6))
+		if not move.is_empty() or dodge > 0 or stun > 0 or mounted:
+			a.flow.pitch = lerpf(a.flow.pitch, 0, minf(1, dt * 9))
+			a.flow.twist = lerpf(a.flow.twist, 0, minf(1, dt * 9))
 	var tr := angle_difference(last_yaw, yaw) / dt
 	last_yaw = yaw
 	lean = lerpf(lean, clampf(-tr * .03, -.14, .14) * smoothstep(2.5, 5., speed), minf(1, dt * 7))
@@ -621,14 +681,23 @@ func gait(dir: float):
 		var b := .06 * sin(mounted.ph * 2) * clampf(speed / 6, 0, 1)
 		a.pose({"hips": [0, 0, 0], "chest": [.10 + .14 * clampf(speed / 11, 0, 1) + b, 0, 0], "head": [-.08 - b, 0, 0], "thL": [-1.05, 0, .62], "thR": [-1.05, 0, -.62], "shL": [1.05, 0, -.10], "shR": [1.05, 0, .10], "ftL": [.1, 0, 0], "ftR": [.1, 0, 0], "uaL": [-.55 - b, 0, -.10], "uaR": [-.55 - b, 0, .10], "faL": [-.45, 0, 0], "faR": [-.45, 0, 0]}, .35)
 		return
+	var back := absf(dir) > 1.75
+	var side := angle_difference(PI, dir) if back else dir # which way the legs point under a chest that faces the enemy
+	a.flow.twist = lerp_angle(a.flow.twist, clampf(side, -1.2, 1.2) if speed > .4 else 0., .22)
+	var sg := -1. if back else 1.
 	if crouch:
-		a.play("CrouchIdle" if speed < .25 else "CrouchWalk", .22, 1. if speed < .25 else speed / 1.45)
-		return
-	if speed < .25:
-		a.play(anim("HeavyIdle") if Game.ui.calm > .6 else "w_stand", .3)
-	elif speed < 2.4:
-		a.play(anim("HeavyWalking" if absf(dir) < .8 or absf(dir) > 2.3 else ("HeavyStrafeLWalk" if dir > 0 else "HeavyStrafeRWalk")), .22, speed / 1.45 * (-1. if absf(dir) > 2.3 else 1.))
-	elif absf(dir) > .8 and absf(dir) < 2.35:
-		a.play(anim("HeavyStrafeL" if dir > 0 else "HeavyStrafeR"), .18, speed / 5.0)
+		a.play("CrouchIdle" if speed < .25 else "r_sneak", .22, 1. if speed < .25 else sg * speed / 1.0)
+	elif speed < .3:
+		var hot: bool = Game.ui.calm > .6
+		a.play(anim("HeavyIdle") if hot else "h_stand" if Game.S.get("weapon", -2) >= 0 else "w_stand", .28)
+	elif speed < 2.5:
+		a.play(anim("HeavyWalking"), .22, sg * speed / 1.45)
 	else:
-		a.play(anim("HeavyRunning"), .18, speed / 5.6 * (-1. if absf(dir) >= 2.35 else 1.))
+		var n := anim("HeavyRunning")
+		a.play(n, .20, sg * speed / (4.2 if n[0] == "L" else 5.6))
+## Turn like a body does: quick to start, no overshoot, no snap.
+func face(to: float, w: float, dt: float):
+	var d := angle_difference(yaw, to)
+	turn += (d * w * w - turn * 2. * w) * dt
+	turn = clampf(turn, -15., 15.)
+	yaw += turn * dt

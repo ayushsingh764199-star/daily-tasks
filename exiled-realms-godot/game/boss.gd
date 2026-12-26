@@ -8,6 +8,7 @@ class Seal extends Node3D:
 	var exposed := 0.
 	var awake := true
 	var gem: MeshInstance3D
+	var i := 0
 	var b
 	func _ready():
 		add_to_group("seal")
@@ -82,6 +83,15 @@ var lv := 15
 var hard := 1.
 var chain := 0 # blows still to come without a rest
 var wrath := false
+var who: Node3D = Game.P
+var who_t := 0.
+var recent := []
+var trick := 0. # he drops the blow when this much time is left
+var later := [] # things that happen soon: [seconds, what]
+var spot := Vector3.ZERO
+var vel_ := {} # how fast each joint is moving, so no pose ever snaps
+var dealt := {}
+var remote := false # another phone is thinking for him
 func _ready():
 	add_to_group("boss")
 	a = Actor.new("morthael")
@@ -89,7 +99,7 @@ func _ready():
 	add_child(a)
 	lv = maxi(int(Game.D.BOSS.level), int(Game.S.level)) # he is never weaker than you
 	hard = 1. + .03 * (lv - 15)
-	top = float(2500 + 230 * lv) * 1.28 * (1. + .35 * int(Game.S.get("exile", 0)))
+	top = float(2500 + 230 * lv) * 1.28 * (1. + .35 * int(Game.S.get("exile", 0))) * Game.I.party.tough()
 	hp = top
 	core = MeshInstance3D.new()
 	var sm := SphereMesh.new()
@@ -118,12 +128,13 @@ func die():
 	for f in Game.I.foes():
 		f.die()
 	clear_warn()
+	later.clear()
 	Game.fx.sing("")
 	Game.fx.play("die")
 	Game.fx.play("roar")
 	Game.I.stop = .5
 	Game.I.shake(.8)
-	Game.ui.say("“…I remember. Aurevon. He told me they would stay.”", 6)
+	Game.I.voice(self, "Morthael", "…I remember. Aurevon. He told me they would stay.", false)
 func clear_warn():
 	for d in warned:
 		Game.fx.drop(d)
@@ -132,6 +143,8 @@ func w(ty, x, z, size, yw, time, wd, fn, c := "#ff4a26"):
 	warned = warned.filter(func(q): return Game.fx.decals.has(q))
 	warned.append(Game.fx.warn(ty, x, z, size, yw, time, wd, fn, c))
 func summon(i: int):
+	if remote:
+		return
 	var q := randf() * TAU
 	var f := Game.I.spawn("wisp" if i % 2 or phase == 3 else "revenant", Game.AR.x + sin(q) * 11, Game.AR.y + cos(q) * 11, Game.I.foe_level(9), true)
 	f.top = roundf(f.top * .6)
@@ -141,9 +154,21 @@ static func L(x, y, k):
 func ss(x, y, v) -> float:
 	return smoothstep(x, y, v)
 func tick(dt: float):
-	var P := Game.P
+	if s != "intro":
+		Words.chatter(self, "morthael", dt)
+	who_t -= dt
+	if who_t <= 0 or not is_instance_valid(who):
+		who_t = randf_range(1.5, 4.)
+		who = Game.I.closest(position, who)
+	var P = who
+	for q in later.duplicate():
+		q[0] -= dt
+		if q[0] <= 0:
+			later.erase(q)
+			if not over and s != "shift":
+				q[1].call()
 	var tm := Time.get_ticks_msec() * .001
-	var v := P.position - position
+	var v: Vector3 = P.position - position
 	var d := Vector2(v.x, v.z).length()
 	var py := atan2(v.x, v.z)
 	var W: float = Game.D.DIFF[Game.S.diff][1] * (.90 if phase < 2 else .84) * (.85 if wrath else 1.) * (.78 if chain > 0 else 1.)
@@ -169,10 +194,10 @@ func tick(dt: float):
 		if q > 3.3 and not said:
 			said = true
 			Game.ui.toast("Morthael", "The Grave God", 3)
-			Game.ui.say("“" + Game.D.BOSS.line + "”", 4)
+			Game.I.voice(self, "Morthael", Game.D.BOSS.line, false)
 		if t <= 0:
 			s = "move"
-			phase = 1
+			phase = maxi(phase, 1)
 			cool = 1.2
 			Game.I.end_cine()
 			Game.fx.sing("boss1")
@@ -191,15 +216,69 @@ func tick(dt: float):
 			return
 	else:
 		var f := hp / top
-		if f < .14 and not wrath and phase == 3:
+		if not remote and f < .14 and not wrath and phase == 3:
 			wrath = true
 			Game.fx.play("roar")
 			Game.I.shake(.6)
-			Game.ui.say("“Stay. STAY. You will all stay with me.”", 4)
+			Game.I.voice(self, "Morthael", "Stay. STAY. You will all stay with me.", false)
+			Words.next_ = 10.
 		var ph := 1 if f > .70 else 2 if f > .35 else 3
-		if ph > phase and s == "move":
+		if not remote and ph > phase and s == "move":
 			shift(ph)
+		if not remote and trick > 0 and s in ["sweep", "slam"] and t < trick:
+			trick = 0
+			clear_warn()
+			s = "move"
+			cool = randf_range(.04, .3)
+			chain = maxi(chain, 1)
 		match s:
+			"sink":
+				var q := 1. - t / T
+				if t > 0:
+					G.chest = [.5, 0, 0]
+					G.uaL = [-1.2, 0, .5]
+					G.uaR = [-1.2, 0, -.5]
+					y = -7.
+					k = 1 - exp(-5 * dt)
+					if q > .3:
+						if q < .58:
+							spot = P.position + (P.vel * .25 if P.get("vel") is Vector3 else Vector3.ZERO)
+							var e2 := Vector2(spot.x - Game.AR.x, spot.z - Game.AR.y).limit_length(12.5)
+							spot = Vector3(Game.AR.x + e2.x, 0, Game.AR.y + e2.y)
+						elif spot != Vector3.ZERO and not remote:
+							position = spot
+							yaw = py
+							var x := spot.x
+							var z := spot.z
+							spot = Vector3.ZERO
+							w(0, x, z, 4.4, 0, t, 1, func(): Game.fx.play("slam"); Game.fx.play("root"); Game.I.shake(.7); Game.fx.burst(Vector3(x, Game.H(x, z) + .3, z), 50, "#8a7a5a", 9, 1.5, .28, 1., 7); Game.I.blow(0, x, z, 4.4, 0, 1, DMG * hard * 1.1, Vector3(x, 0, z), true))
+						if randf() < .5:
+							Game.fx.burst(position, 5, "#6a5a48", 3, 1, .22, .7, 4)
+				else:
+					y = .9
+					G.chest = [-.3, 0, 0]
+					G.uaL = [-2.2, 0, .7]
+					G.uaR = [-2.2, 0, -.7]
+					k = 1 - exp(-14 * dt)
+				if t < -.8:
+					s = "move"
+					rest()
+			"rain":
+				G.chest = [-.35, 0, 0]
+				G.head = [-.6, 0, 0]
+				G.uaL = [-2.6, 0, .7]
+				G.uaR = [-2.6, 0, -.7]
+				y = .6
+				if t < -.4:
+					s = "move"
+					rest()
+			"spiral":
+				G.chest = [.2, sd * .4 * sin(tm * 3.), 0]
+				G.uaL = [-1.4, 0, .9]
+				G.uaR = [-1.4, 0, -.9]
+				if t < -.5:
+					s = "move"
+					rest()
 			"shift":
 				G.chest = [-.25, 0, 0]
 				G.head = [-.4, 0, 0]
@@ -226,7 +305,9 @@ func tick(dt: float):
 				if d > 4.2:
 					sp = 2.6 if phase == 3 else 1.9
 				cool -= dt
-				if cool <= 0 and P.dead <= 0:
+				if P.get("pot") != null and P.pot > 24.4 and d < 14.: # he sees you drink
+					cool = minf(cool, .05)
+				if not remote and cool <= 0 and P.dead <= 0:
 					choose(d, py, W)
 			"sweep":
 				var q := 1 - t / T
@@ -299,16 +380,77 @@ func tick(dt: float):
 	y_ = lerpf(y_, y, k)
 	a.position.y = y_
 	a.rotation.y = yaw
-	a.pose(G, k)
+	flow(G, k, dt)
 	core.visible = not over and exposed > 0
 	if core.visible:
 		core.global_position = a.at("chest", Vector3(0, .65, .47))
 		core.scale = Vector3.ONE * (1 + .15 * sin(tm * 9))
 		if randf() < .25:
 			Game.fx.burst(core.global_position, 3, "#ffb05a", 1.4, 1, .14, .5, 0)
+## Every joint is pulled to its pose by a spring: it starts softly, moves fast, and settles.
+func flow(G: Dictionary, k: float, dt: float):
+	var w_ := clampf(-log(maxf(.02, 1. - k)) / maxf(dt, .001) * 1.7, 9., 34.)
+	var h_ := minf(dt, .03)
+	for n in a.bones:
+		var i: int = a.bones[n]
+		var e = G.get(n)
+		var to := Quaternion(Basis.from_euler(Vector3(e[0], e[1], e[2]), EULER_ORDER_YXZ)) if e else Quaternion.IDENTITY
+		var now := a.sk.get_bone_pose_rotation(i)
+		if now.dot(to) < 0:
+			to = -to
+		var x := (to * now.inverse()).normalized()
+		var ang := x.get_angle()
+		var v: Vector3 = vel_.get(n, Vector3.ZERO)
+		var pull := x.get_axis() * wrapf(ang, -PI, PI) if ang > .0001 else Vector3.ZERO
+		v += (pull * w_ * w_ - v * 2. * w_ * .92) * h_
+		v = v.limit_length(30.)
+		vel_[n] = v
+		var st := v * h_
+		if st.length() > .00001:
+			now = (Quaternion(st.normalized(), st.length()) * now).normalized()
+		a.sk.set_bone_pose_rotation(i, now)
+## What the host's phone says about him, about thirteen times a second.
+func tell() -> Array:
+	return [s, t, T, sd, yaw, position.x, position.z, hp, top, phase, exposed, wrath, seals.map(func(o): return [o.i, o.hp]), graves.map(func(g): return g.visible)]
+func hear(d: Array):
+	if s == "intro" and d[0] == "intro":
+		return
+	if s == "intro" and t > 0 and d[0] != "dead":
+		return
+	if int(d[9]) > phase and int(d[9]) >= 2:
+		shift(int(d[9]))
+	if d[0] == "dead":
+		if not over:
+			hp = 0
+			die()
+		return
+	s = d[0]
+	t = d[1]
+	T = d[2]
+	sd = d[3]
+	yaw = lerp_angle(yaw, d[4], .5)
+	var p := Vector3(d[5], position.y, d[6])
+	position = position.lerp(p, .35) if position.distance_to(p) < 5 else p
+	hp = maxf(1, d[7])
+	top = d[8]
+	exposed = d[10]
+	wrath = d[11]
+	var left := {}
+	for q in d[12]:
+		left[int(q[0])] = q[1]
+	for o in seals.duplicate():
+		if left.has(o.i):
+			if o.hp != left[o.i]:
+				o.hp = left[o.i]
+				o.on_hit(0)
+		elif phase == 2:
+			o.die()
+	for i in mini(graves.size(), d[13].size()):
+		graves[i].visible = d[13][i]
 func status() -> String:
 	return "His heart is open" if exposed > 0 else "Protected by root seals" if sealed() else "Cleanse the marked graves" if phase == 3 and graves.any(func(g): return g.visible) else ""
 func shift(ph: int):
+	later.clear()
 	phase = ph
 	s = "shift"
 	t = 2.4
@@ -316,8 +458,9 @@ func shift(ph: int):
 	Game.fx.play("roar")
 	Game.fx.sing("boss%d" % ph)
 	Game.I.shake(.5)
-	for f in Game.I.foes():
-		f.die()
+	if not remote:
+		for f in Game.I.foes():
+			f.die()
 	if ph == 2:
 		Game.P.lock = null
 		Game.ui.say("Four root seals protect him. Break the seals.", 5)
@@ -327,6 +470,7 @@ func shift(ph: int):
 			var z := Game.AR.y + cos(q) * 11.5
 			var o := Seal.new()
 			o.b = self
+			o.i = i
 			o.position = Vector3(x, Game.H(x, z), z)
 			Game.I.add_child(o)
 			seals.append(o)
@@ -363,6 +507,7 @@ func cleanse(g):
 	exposed = 5
 	s = "down"
 	t = 5
+	later.clear()
 	clear_warn()
 	Game.ui.say("The grave answers. His heart is open.", 3)
 ## Between blows. Later in the fight one blow often runs straight into the next.
@@ -370,19 +515,44 @@ func rest():
 	if chain > 0:
 		chain -= 1
 		cool = .12
-	elif randf() < [.25, .25, .42, .60][phase]:
+	elif randf() < ([.25, .25, .42, .60][phase] if not sealed() else .15):
 		chain = 1 if phase < 3 else randi_range(1, 2)
 		cool = .15
 	else:
-		cool = randf_range(.6, 1.15) / (1.35 if phase == 3 else 1.)
+		cool = randf_range(.75, 1.5) / (1.4 if phase == 3 else 1.) * (1.7 if sealed() else 1.) # while the seals stand, there is time to reach one
 func choose(d: float, py: float, W: float):
-	var P := Game.P
-	var o := ["roots", "slam", "roots"] if d > 9 else ["sweep", "slam", "roots" if phase > 1 else "sweep"]
-	if Game.I.foes().size() < 1 and randf() < .16 and last != "summon":
-		o.append_array(["summon", "summon"])
-	var n: String = o.pick_random()
-	if n == last:
-		n = o.pick_random()
+	var P = who
+	# every blow has a weight; what he did lately counts against it
+	var o := {"roots": 1.2 if d > 9 else .55, "slam": 1., "sweep": 0. if d > 9 else 1.3, "rain": .5 if phase == 1 else .8, "sink": .0 if phase == 1 and hp > top * .85 else .75 if d > 7 else .4, "spiral": 0. if phase < 2 else .6}
+	if Game.I.foes().size() < 1:
+		o.summon = .45
+	if P.get("pot") != null and P.pot > 24.:
+		o = {"roots": 1., "sink": 1., "slam": 1.}
+	var all := 0.
+	for k in o:
+		var ago := recent.rfind(k)
+		if ago >= 0:
+			o[k] *= [.5, .12][ago - recent.size() + 2] if recent.size() > 1 else .12
+		all += o[k]
+	var r_ := randf() * all
+	var n := "slam"
+	for k in o:
+		r_ -= o[k]
+		if r_ <= 0:
+			n = k
+			break
+	recent.append(n)
+	if recent.size() > 2:
+		recent.pop_front()
+	var h_ := randf()
+	trick = 0.
+	if n in ["sweep", "slam"]:
+		if h_ < .10 + .07 * phase:
+			trick = .55 * W
+		elif h_ < .45:
+			W *= randf_range(1.15, 1.42) # held back, to catch an early roll
+		elif h_ > .85 and phase > 1:
+			W *= .84
 	last = n
 	s = n
 	sd = 1. if randf() < .5 else -1.
@@ -393,7 +563,7 @@ func choose(d: float, py: float, W: float):
 			T = 1.25 * W * (.88 if phase == 3 else 1.)
 			t = T
 			var yw := yaw
-			w(1, x0, z0, 8.2, yw, T, 1.25, func(): Game.fx.play("heavy"); if Fx.inside(1, x0, z0, 8.2, yw, 1.25, P.position): P.hurt(DMG * hard, position, true))
+			w(1, x0, z0, 8.2, yw, T, 1.25, func(): Game.fx.play("heavy"); Game.I.blow(1, x0, z0, 8.2, yw, 1.25, DMG * hard, position, true))
 		"slam":
 			T = 1.2 * W * (.88 if phase == 3 else 1.)
 			t = T
@@ -402,7 +572,7 @@ func choose(d: float, py: float, W: float):
 			var z := z0 + cos(py) * rr
 			yaw = py
 			var open := not sealed()
-			w(0, x, z, 3.1, 0, T, 1, func(): Game.fx.play("slam"); Game.I.shake(.6); Game.fx.burst(Vector3(x, Game.H(x, z) + .2, z), 36, "#b9a88a", 7, 1.2, .24, .9, 7); exposed = 2.7 if open and chain <= 0 else exposed; if Fx.inside(0, x, z, 3.1, 0, 1, P.position): P.hurt(DMG * hard * 1.15, Vector3(x, 0, z), true))
+			w(0, x, z, 3.1, 0, T, 1, func(): Game.fx.play("slam"); Game.I.shake(.6); Game.fx.burst(Vector3(x, Game.H(x, z) + .2, z), 36, "#b9a88a", 7, 1.2, .24, .9, 7); exposed = 2.7 if open and chain <= 0 else exposed; Game.I.blow(0, x, z, 3.1, 0, 1, DMG * hard * 1.15, Vector3(x, 0, z), true))
 		"roots":
 			T = 1.15 * W
 			t = T
@@ -411,6 +581,35 @@ func choose(d: float, py: float, W: float):
 			for i in N:
 				var q := py + (i - (N - 1) / 2.) * .42
 				w(2, x0, z0, 19, q, T, .045, func(): root_line(i, x0, z0, q), "#7dff9a")
+		"sink":
+			T = 2.1 * W
+			t = T
+			spot = Vector3.ZERO
+			Game.fx.play("root")
+		"rain":
+			T = 1.0 * W + .15 * (4 + 2 * phase)
+			t = T
+			Game.fx.play("bell")
+			var lead := 1.0 * W
+			for i in 4 + 2 * phase: # each one falls where you are going, not where you were
+				later.append([i * .2, func():
+					var g: Vector3 = who.position + (who.vel * randf_range(.2, .9) if who.get("vel") is Vector3 else Vector3.ZERO)
+					var e := Vector2.from_angle(randf() * TAU) * randf_range(0, 2.6)
+					var x := g.x + e.x
+					var z := g.z + e.y
+					w(0, x, z, 2.1, 0, lead, 1, func(): Game.fx.play("crit", .6); Game.fx.burst(Vector3(x, Game.H(x, z) + .3, z), 20, "#bfe0c8", 5, 2.4, .15, .7, 3); Game.I.blow(0, x, z, 2.1, 0, 1, DMG * hard * .75, Vector3(x, 0, z)), "#7dff9a")])
+		"spiral":
+			var N := 7 + 2 * phase
+			T = .95 * W + N * .17
+			t = T
+			var a0 := randf() * TAU
+			var lead := .95 * W
+			var both := phase == 3 or randf() < .4
+			for i in N:
+				later.append([i * .17, func():
+					for q in ([0., PI] if both else [0.]):
+						var y_w: float = a0 + sd * i * .42 + q
+						w(2, x0, z0, 17, y_w, lead, .05, func(): root_line(i, x0, z0, y_w), "#7dff9a")])
 		"summon":
 			T = 1.3
 			t = T
@@ -420,8 +619,7 @@ func root_line(i: int, x: float, z: float, q: float):
 		Game.fx.play("slam")
 	for j in range(2, 13):
 		Game.fx.erupt(x + sin(q) * j * 1.45, z + cos(q) * j * 1.45)
-	if Fx.inside(2, x, z, 19, q, .045, Game.P.position):
-		Game.P.hurt(DMG * hard * .8, Vector3(x, 0, z), true)
+	Game.I.blow(2, x, z, 19, q, .045, DMG * hard * .8, Vector3(x, 0, z), true)
 func leave():
 	clear_warn()
 	for o in seals:

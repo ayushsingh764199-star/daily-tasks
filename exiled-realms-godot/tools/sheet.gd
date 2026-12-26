@@ -8,7 +8,7 @@ func _ready():
 	for i in list.size():
 		var fl := MeshInstance3D.new(); fl.mesh = BoxMesh.new(); fl.mesh.size = Vector3(N * 2.7, .02, 1.6); fl.position = Vector3(N * 1.35 - 1.35, -i * 2.5 - .01, 0); add_child(fl)
 		for j in N:
-			var k: Node3D = load("res://char/%s.scn" % a[1]).instantiate(); add_child(k); k.position = Vector3(j * 2.7, -i * 2.5, 0); k.rotation.y = .6; var p := AnimationPlayer.new(); k.add_child(p); p.root_node = NodePath(".."); p.add_animation_library("", load("res://anim/people.res")); p.play(list[i]); p.seek(p.current_animation_length * j / N, true); p.pause()
+			var k: Node3D = load("res://char/%s.scn" % a[1]).instantiate(); add_child(k); k.position = Vector3(j * 2.7, -i * 2.5, 0); k.rotation.y = .6; var p := AnimationPlayer.new(); k.add_child(p); p.root_node = NodePath(".."); p.add_animation_library("", load("res://anim/real.res") if list[i].substr(1, 1) == "_" and list[i][0] in "rph" else load("res://anim/people.res")); p.play(list[i]); p.seek(p.current_animation_length * j / N, true); p.pause()
 			if j == 0: var t := Label3D.new(); t.text = list[i]; t.position = Vector3(-.9, .15 - i * 2.5, 1.2); t.font_size = 44; add_child(t)
 	for i in 6: await get_tree().process_frame
 	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(a[0]); get_tree().quit()
