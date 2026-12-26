@@ -18,15 +18,17 @@ Version 0.3.1, 26 December 2026. Follows `07_Technical/04_Implementation_Roadmap
 - `tools/tests.gd`: 120 checks of numbers, story order, rewards and saves.
 - `tools/bot.gd`: a script plays the whole story from the first talk to Morthael's defeat. It is not a person, so it says nothing about fun or difficulty.
 - Pictures drawn with the same renderer the phone uses, on a computer.
-- See the workflow runs for the test-phone results.
+- Android 13 test phone on GitHub (a simulated phone, Intel build, OpenGL mode): installs, opens, and draws the title, village, forest and Morthael scenes with no crash. It has no graphics chip, so its speed means nothing.
 
 ## Not tested
 
+- **Vulkan pictures on Android.** This is the normal mode on real phones. The game starts in it, but the test phone cannot show Vulkan pictures from any Godot app, not even a plain test screen.
 - A real phone: speed, heat, battery and how the touch buttons feel.
 - Android versions other than the one in the workflow.
 
 ## Known limits
 
+- Safe graphics (OpenGL) looks darker than normal graphics, most of all on characters.
 - Every new build is signed with a fresh key. To update, uninstall the old app first, which deletes its save.
 - About 540,000 to 970,000 triangles are drawn per picture on Auto graphics. The kit aims for 200,000 to 500,000. Low graphics draws less.
 - Music has one piece per situation. The kit's 19 themes are briefs, and Morthael's is the only guardian theme made so far.
