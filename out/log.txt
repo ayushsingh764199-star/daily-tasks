@@ -1,0 +1,500 @@
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkWriteAccelerationStructuresPropertiesKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetCalibratedTimestampsKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdBlitImage2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdCopyBuffer2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdCopyBufferToImage2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdCopyImage2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdCopyImageToBuffer2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdResolveImage2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCreateDeferredOperationKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkDeferredOperationJoinKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkDestroyDeferredOperationKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetDeferredOperationMaxConcurrencyKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetDeferredOperationResultKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdBeginRenderingKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdEndRenderingKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetRenderingAttachmentLocationsKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetRenderingInputAttachmentIndicesKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetFragmentShadingRateKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetLineStippleKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetDeviceBufferMemoryRequirementsKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetDeviceImageMemoryRequirementsKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetDeviceImageSparseMemoryRequirementsKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdBindIndexBuffer2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetDeviceImageSubresourceLayoutKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetImageSubresourceLayout2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetRenderingAreaGranularityKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdBindDescriptorSets2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdPushConstants2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdPushDescriptorSet2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdPushDescriptorSetWithTemplate2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdBindDescriptorBufferEmbeddedSamplers2EXT
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetDescriptorBufferOffsets2EXT
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkMapMemory2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkUnmapMemory2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkAcquireProfilingLockKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkReleaseProfilingLockKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkWaitForPresentKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdTraceRaysIndirect2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetRayTracingPipelineStackSizeKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdTraceRaysIndirectKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdTraceRaysKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCreateRayTracingPipelinesKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetRayTracingCaptureReplayShaderGroupHandlesKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetRayTracingShaderGroupHandlesKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetRayTracingShaderGroupStackSizeKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdPipelineBarrier2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdResetEvent2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetEvent2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdWaitEvents2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdWriteTimestamp2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkQueueSubmit2KHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdWriteBufferMarker2AMD
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetQueueCheckpointData2NV
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdDecodeVideoKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdEncodeVideoKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetEncodedVideoSessionParametersKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkBindVideoSessionMemoryKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdBeginVideoCodingKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdControlVideoCodingKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdEndVideoCodingKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCreateVideoSessionKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCreateVideoSessionParametersKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkDestroyVideoSessionKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkDestroyVideoSessionParametersKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetVideoSessionMemoryRequirementsKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkUpdateVideoSessionParametersKHR
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdCuLaunchKernelNVX
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCreateCuFunctionNVX
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCreateCuModuleNVX
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkDestroyCuFunctionNVX
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkDestroyCuModuleNVX
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetImageViewAddressNVX
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetImageViewHandleNVX
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdCopyMemoryIndirectNV
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdCopyMemoryToImageIndirectNV
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdCudaLaunchKernelNV
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCreateCudaFunctionNV
+12-26 02:37:46.720  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCreateCudaModuleNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkDestroyCudaFunctionNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkDestroyCudaModuleNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetCudaModuleCacheNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetCheckpointNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetQueueCheckpointDataNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdBindPipelineShaderGroupNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdExecuteGeneratedCommandsNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdPreprocessGeneratedCommandsNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCreateIndirectCommandsLayoutNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkDestroyIndirectCommandsLayoutNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetGeneratedCommandsMemoryRequirementsNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdUpdatePipelineIndirectBufferNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetPipelineIndirectDeviceAddressNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetPipelineIndirectMemoryRequirementsNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetMemoryRemoteAddressNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetFragmentShadingRateEnumNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetLatencyTimingsNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkLatencySleepNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkQueueNotifyOutOfBandNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkSetLatencyMarkerNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkSetLatencySleepModeNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdDecompressMemoryIndirectCountNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdDecompressMemoryNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdDrawMeshTasksIndirectCountNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdDrawMeshTasksIndirectNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdDrawMeshTasksNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkBindOpticalFlowSessionImageNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdOpticalFlowExecuteNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCreateOpticalFlowSessionNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkDestroyOpticalFlowSessionNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkBindAccelerationStructureMemoryNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdBuildAccelerationStructureNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdCopyAccelerationStructureNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdTraceRaysNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdWriteAccelerationStructuresPropertiesNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCompileDeferredNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCreateAccelerationStructureNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCreateRayTracingPipelinesNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkDestroyAccelerationStructureNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetAccelerationStructureHandleNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetAccelerationStructureMemoryRequirementsNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetRayTracingShaderGroupHandlesNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetExclusiveScissorEnableNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetExclusiveScissorNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdBindShadingRateImageNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetCoarseSampleOrderNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetViewportShadingRatePaletteNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetDynamicRenderingTilePropertiesQCOM
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetFramebufferTilePropertiesQCOM
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetDescriptorSetHostMappingVALVE
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetDescriptorSetLayoutHostMappingInfoVALVE
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdBindVertexBuffers2EXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetCullModeEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetDepthBoundsTestEnableEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetDepthCompareOpEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetDepthTestEnableEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetDepthWriteEnableEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetFrontFaceEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetPrimitiveTopologyEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetScissorWithCountEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetStencilOpEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetStencilTestEnableEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetViewportWithCountEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetDepthBiasEnableEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetLogicOpEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetPatchControlPointsEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetPrimitiveRestartEnableEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetRasterizerDiscardEnableEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetAlphaToCoverageEnableEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetAlphaToOneEnableEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetColorBlendEnableEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetColorBlendEquationEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetColorWriteMaskEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetDepthClampEnableEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetLogicOpEnableEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetPolygonModeEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetRasterizationSamplesEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetSampleMaskEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetTessellationDomainOriginEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetRasterizationStreamEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetConservativeRasterizationModeEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetExtraPrimitiveOverestimationSizeEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetDepthClipEnableEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetSampleLocationsEnableEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetColorBlendAdvancedEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetProvokingVertexModeEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetLineRasterizationModeEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetLineStippleEnableEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetDepthClipNegativeOneToOneEXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetViewportWScalingEnableNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetViewportSwizzleNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetCoverageToColorEnableNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetCoverageToColorLocationNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetCoverageModulationModeNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetCoverageModulationTableEnableNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetCoverageModulationTableNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetShadingRateImageEnableNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetRepresentativeFragmentTestEnableNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetCoverageReductionModeNV
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkGetImageSubresourceLayout2EXT
+12-26 02:37:46.721  3103  3194 E ndk_translation: Unknown function is used with vkGetInstanceProcAddr: vkCmdSetVertexInputEXT
+12-26 02:37:46.730  2528  2754 D EGL_emulation: eglCreateContext: 0x745b343d5790: maj 3 min 0 rcv 3
+12-26 02:37:46.733  2528  2754 D EGL_emulation: eglMakeCurrent: 0x745b343d5790: ver 3 0 (tinfo 0x745d421c8180) (first time)
+12-26 02:37:46.825  3103  3194 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+12-26 02:37:46.827  3103  3194 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+12-26 02:37:46.949  3103  3194 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+12-26 02:37:47.018  3103  3194 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+12-26 02:37:47.022  3103  3194 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+12-26 02:37:47.022  3103  3194 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+12-26 02:37:47.022  3103  3194 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+12-26 02:37:47.031  3103  3194 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+12-26 02:37:47.035  3103  3194 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+12-26 02:37:47.035  3103  3194 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+12-26 02:37:47.054  3103  3194 I godot   : Vulkan 1.3.0 - Forward Mobile - Using Device #0: Unknown - SwiftShader Device (Subzero)
+12-26 02:37:47.061   321  3242 I resolv  : res_stats_usable_server: NS stats: S 30 + E 0 + T 0 + I 0 = 30, rtt = 12, min_samples = 8
+12-26 02:37:47.065   321  3244 I resolv  : res_stats_usable_server: NS stats: S 31 + E 0 + T 0 + I 0 = 31, rtt = 12, min_samples = 8
+12-26 02:37:47.142  3103  3194 D goldfish-address-space: allocate: Ask for block of size 0x1000000
+12-26 02:37:47.142  3103  3194 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3f2fff000 size 0x1001000
+12-26 02:37:47.350   321  3261 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:37:47.350   321  3261 I resolv  : res_stats_usable_server: NS stats: S 32 + E 0 + T 0 + I 0 = 32, rtt = 12, min_samples = 8
+12-26 02:37:47.363   321  3263 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:37:47.390   321  3265 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:37:47.391   321  3262 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:37:47.429  1157  3043 D EGL_emulation: eglCreateContext: 0x745b343e6410: maj 3 min 0 rcv 3
+12-26 02:37:47.430  1157  3043 D EGL_emulation: eglMakeCurrent: 0x745b343e6410: ver 3 0 (tinfo 0x745d4d4e9180) (first time)
+12-26 02:37:47.556  2528  2542 D EGL_emulation: eglCreateContext: 0x745b343d68d0: maj 3 min 0 rcv 3
+12-26 02:37:47.659  2528  2542 D EGL_emulation: eglMakeCurrent: 0x745b343d68d0: ver 3 0 (tinfo 0x745d421c8200) (first time)
+12-26 02:37:47.761   514  2493 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:realms.exiled.godot flg=0x4000010 (has extras) } to com.google.android.packageinstaller/com.android.packageinstaller.PackageInstalledReceiver
+12-26 02:37:47.764   514   557 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:realms.exiled.godot flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-26 02:37:47.995   514   546 I AppWidgetServiceImpl: Processing of handleUserUnlocked u0 took 0 ms
+12-26 02:37:48.339  1360  1539 I SP      : Scheduling: job start ({W:b:u:l, bg}), 1 started, 0 paused, 1 scheduled, 2 pending: manifests:content_cache-2020101916 @ * {W:b:u:l, bg}, content_cache:3514c1e9a5c7d614d5646bd12032bfa6 * {m:b:u:l, bg}
+12-26 02:37:48.726     0     0 I binder  : release 2923:2923 transaction 142627 out, still active
+12-26 02:37:48.728     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+12-26 02:37:48.536  1157  2656 I Checkin : [CheckinOperation] Starting Checkin: Default Task Reason : 5 Force : false UserId : 0 Start time : 61137
+12-26 02:37:48.596  1473  3323 I MediaProvider: Changed schema version on internal from 0 to 1209, 0 items taking 38ms UUID 008d6637-bfe3-4b88-8be8-a9e77e80b8ea
+12-26 02:37:48.871     0     0 I binder  : 514:735 transaction failed 29189/0, size 4-0 line 3064
+12-26 02:37:48.872     0     0 I binder  : send failed reply for transaction 142627, target dead
+12-26 02:37:48.667  1360  1539 I SP      : Scheduling: download stopped, 0 started, 0 paused, 1 scheduled, 1 pending: content_cache:3514c1e9a5c7d614d5646bd12032bfa6 * {m:b:u:l, bg}
+12-26 02:37:48.670   514   974 D ConnectivityService: requestNetwork for uid/pid:1000/514 asUid: 10112 activeRequest: null callbackRequest: 73 [NetworkRequest [ REQUEST id=74, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10112 RequestorUid: 1000 RequestorPkg: android] ]] callback flags: 0 priority: 2147483647
+12-26 02:37:48.720  3103  3164 D HostConnection: createUnique: call
+12-26 02:37:48.720  3103  3164 D HostConnection: HostConnection::get() New Host Connection established 0x745b343e5b10, tid 3164
+12-26 02:37:48.727  3103  3164 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-26 02:37:48.741   321  3354 I resolv  : res_stats_usable_server: NS stats: S 33 + E 0 + T 0 + I 0 = 33, rtt = 12, min_samples = 8
+12-26 02:37:48.741   321  3353 I resolv  : res_stats_usable_server: NS stats: S 33 + E 0 + T 0 + I 0 = 33, rtt = 12, min_samples = 8
+12-26 02:37:48.807  3103  3165 D HostConnection: createUnique: call
+12-26 02:37:48.809  3103  3165 D HostConnection: HostConnection::get() New Host Connection established 0x745b34400750, tid 3165
+12-26 02:37:48.812  3103  3165 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-26 02:37:48.821  1360  1539 I SP      : Scheduling: job start ({m:b:u:l, bg}), 1 started, 0 paused, 0 scheduled, 1 pending: content_cache:3514c1e9a5c7d614d5646bd12032bfa6 @ * {m:b:u:l, bg}
+12-26 02:37:48.838  2890  2996 W ProviderInstaller: Failed to load providerinstaller module: No acceptable module found. Local version is 0 and remote version is 0.
+12-26 02:37:49.075  2528  2542 D EGL_emulation: eglCreateContext: 0x745b343d7110: maj 3 min 0 rcv 3
+12-26 02:37:49.116  1473  3323 I MediaProvider: Scanned internal due to REASON_MOUNTED, found 0 items in 76ms, 0 inserts 0 updates 0 deletes
+12-26 02:37:49.210  1360  1539 I SP      : GC for 'content_cache' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:37:49.348  1157  3358 I AlarmManager: setExactAndAllowWhileIdle [name: RemindersNSREFRESH_TIME_REMINDERS_ALARM type: 0 triggerAtMillis: 1798329600000]
+12-26 02:37:49.357   321  3405 I resolv  : res_stats_usable_server: NS stats: S 35 + E 0 + T 0 + I 0 = 35, rtt = 12, min_samples = 8
+12-26 02:37:49.363   321  3404 I resolv  : res_stats_usable_server: NS stats: S 35 + E 0 + T 0 + I 0 = 35, rtt = 12, min_samples = 8
+12-26 02:37:49.438  1473  3323 I MediaProvider: Scanned internal due to REASON_MOUNTED, found 0 items in 151ms, 0 inserts 0 updates 0 deletes
+12-26 02:37:49.932   943   943 D CarrierConfigLoader: Broadcast CARRIER_CONFIG_CHANGED for phone 0 simApplicationState 10
+12-26 02:37:50.211  1360  1378 I ContentDownloadTask: ContentDownloadTask.lambda$getKeywordToRequiredContentMap$8():372 Retaining 0 cached images for 0 keyword(s)
+12-26 02:37:50.292  2528  2907 D EGL_emulation: eglCreateContext: 0x745b343d41d0: maj 3 min 0 rcv 3
+12-26 02:37:50.316  2528  2907 D EGL_emulation: eglMakeCurrent: 0x745b343d41d0: ver 3 0 (tinfo 0x745d421c8280) (first time)
+12-26 02:37:50.351  1360  1378 I ContentManager: ContentManager.onContentMappingUpdated():143 Deleting 0 images
+12-26 02:37:50.351  1360  1378 I ContentManager: ContentManager.onContentMappingUpdated():156 Retaining 0 images
+12-26 02:37:50.380   943   943 D MultiSimSettingController: onCarrierConfigChanged phoneId 0 subId 1
+12-26 02:37:50.467   514   543 D ConnectivityService: requestNetwork for uid/pid:1000/514 asUid: 10100 activeRequest: null callbackRequest: 75 [NetworkRequest [ REQUEST id=76, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10100 RequestorUid: 1000 RequestorPkg: android] ]] callback flags: 0 priority: 2147483647
+12-26 02:37:50.603  2716  2756 W ProviderInstaller: Failed to load providerinstaller module: No acceptable module found. Local version is 0 and remote version is 0.
+12-26 02:37:50.893   514  3033 D ConnectivityService: requestNetwork for uid/pid:1000/514 asUid: 10095 activeRequest: null callbackRequest: 77 [NetworkRequest [ REQUEST id=78, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10095 RequestorUid: 1000 RequestorPkg: android] ]] callback flags: 0 priority: 2147483647
+12-26 02:37:52.013   321  3674 I resolv  : res_stats_usable_server: NS stats: S 37 + E 0 + T 0 + I 0 = 37, rtt = 12, min_samples = 8
+12-26 02:37:52.016   321  3675 I resolv  : res_stats_usable_server: NS stats: S 37 + E 0 + T 0 + I 0 = 37, rtt = 12, min_samples = 8
+12-26 02:37:53.287  3697  3722 D EGL_emulation: eglCreateContext: 0x745b343d0450: maj 3 min 0 rcv 3
+12-26 02:37:53.288  3697  3722 D EGL_emulation: eglMakeCurrent: 0x745b343d0450: ver 3 0 (tinfo 0x745d4bc5d080) (first time)
+12-26 02:37:53.455   514   810 D ConnectivityService: requestNetwork for uid/pid:10114/3697 activeRequest: null callbackRequest: 79 [NetworkRequest [ REQUEST id=80, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10114 RequestorUid: 10114 RequestorPkg: com.google.android.apps.maps] ]] callback flags: 0 priority: 2147483647
+12-26 02:37:53.823   514   556 D AutofillManagerServiceImpl: Set component for user 0 as ComponentInfo{com.google.android.gms/com.google.android.gms.autofill.service.AutofillService} and info as ServiceInfo{c15a509 com.google.android.gms.autofill.service.AutofillService}
+12-26 02:37:53.823   514   556 D AutofillManagerServiceImpl: Set component for user 0 as ComponentInfo{com.google.android.gms/com.google.android.gms.autofill.service.AutofillService} and info as ServiceInfo{b76330e com.google.android.gms.autofill.service.AutofillService}
+12-26 02:37:54.152   514   556 D AutofillManagerServiceImpl: Set component for user 0 as ComponentInfo{com.google.android.gms/com.google.android.gms.autofill.service.AutofillService} and info as ServiceInfo{6a8ad71 com.google.android.gms.autofill.service.AutofillService}
+12-26 02:37:54.553     0     0 I logd    : logdr: UID=10102 GID=10102 PID=1157 n tail=0 logMask=4 pid=0 start=0ns deadline=0ns
+12-26 02:37:54.540  2528  2907 D EGL_emulation: eglCreateContext: 0x745b343d5850: maj 3 min 0 rcv 3
+12-26 02:37:54.815   321  3869 I resolv  : res_stats_usable_server: NS stats: S 39 + E 0 + T 0 + I 0 = 39, rtt = 13, min_samples = 8
+12-26 02:37:54.817   321  3870 I resolv  : res_stats_usable_server: NS stats: S 39 + E 0 + T 0 + I 0 = 39, rtt = 13, min_samples = 8
+12-26 02:37:54.861   514  2493 D ConnectivityService: requestNetwork for uid/pid:10100/3787 activeRequest: null callbackRequest: 82 [NetworkRequest [ REQUEST id=83, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10100 RequestorUid: 10100 RequestorPkg: com.google.android.apps.messaging] ]] callback flags: 0 priority: 2147483647
+12-26 02:37:56.304  1360  1378 I KeywordsRequiringContentDownload: KeywordsRequiringContentDownload.writeToDisk():103 Successfully wrote set of 0 keywords requiring update to disk
+12-26 02:37:56.509   321  3910 I resolv  : res_stats_usable_server: NS stats: S 41 + E 0 + T 0 + I 0 = 41, rtt = 13, min_samples = 8
+12-26 02:37:56.509   321  3909 I resolv  : res_stats_usable_server: NS stats: S 41 + E 0 + T 0 + I 0 = 41, rtt = 13, min_samples = 8
+12-26 02:37:56.542  2528  2544 D EGL_emulation: eglCreateContext: 0x745b343d6150: maj 3 min 0 rcv 3
+12-26 02:37:56.967  1157  2656 I Checkin : [CheckinOperation] Starting Checkin: Default Task Reason : 1 Force : false UserId : 0 Start time : 69568
+12-26 02:37:57.193     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=300000 cc=10 chg=a
+12-26 02:37:57.041   321  3915 I resolv  : res_stats_usable_server: NS stats: S 43 + E 0 + T 0 + I 0 = 43, rtt = 12, min_samples = 8
+12-26 02:37:57.041   321  3916 I resolv  : res_stats_usable_server: NS stats: S 43 + E 0 + T 0 + I 0 = 43, rtt = 12, min_samples = 8
+12-26 02:37:57.505   321  3921 I resolv  : res_stats_usable_server: NS stats: S 45 + E 0 + T 0 + I 0 = 45, rtt = 12, min_samples = 8
+12-26 02:37:57.508   321  3920 I resolv  : res_stats_usable_server: NS stats: S 45 + E 0 + T 0 + I 0 = 45, rtt = 12, min_samples = 8
+12-26 02:37:57.512  2528  2544 D EGL_emulation: eglCreateContext: 0x745b343d6f90: maj 3 min 0 rcv 3
+12-26 02:37:58.442   514  2455 D ConnectivityService: requestNetwork for uid/pid:1000/514 asUid: 10114 activeRequest: null callbackRequest: 84 [NetworkRequest [ REQUEST id=85, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10114 RequestorUid: 1000 RequestorPkg: android] ]] callback flags: 0 priority: 2147483647
+12-26 02:37:58.545  2528  2544 D EGL_emulation: eglCreateContext: 0x745b343d7a10: maj 3 min 0 rcv 3
+12-26 02:37:59.154     0     0 I logd    : start watching /data/system/packages.list ...
+12-26 02:37:59.161     0     0 I logd    : ReadPackageList, total packages: 153
+12-26 02:37:59.488  2528  2541 D EGL_emulation: eglCreateContext: 0x745b343d5d90: maj 3 min 0 rcv 3
+12-26 02:37:59.953  2716  2757 I BugleDataModel: PendingMessagesProcessor: process from FixupMessageStatusOnStartupAction due to connectivity changed with delay 0 with queues:
+12-26 02:37:59.960  2716  2757 I BugleDataModel: PendingMessagesProcessor: process from ProcessPendingMessagesAction due to scheduled processing with delay 0 with queues:
+12-26 02:38:00.365  2528  2541 D EGL_emulation: eglCreateContext: 0x745b343d6e10: maj 3 min 0 rcv 3
+12-26 02:38:00.775  1027  2617 I bqwt    : Removed 0 invalid users [CONTEXT service_id=51 ]
+12-26 02:38:01.480     0     0 I binder  : 1027:1248 transaction failed 29189/-22, size 632-0 line 3133
+12-26 02:38:01.450  2528  2907 D EGL_emulation: eglCreateContext: 0x745b343d6150: maj 3 min 0 rcv 3
+12-26 02:38:01.878  3103  3194 D ms.exiled.godo: PlayerBase::PlayerBase()
+12-26 02:38:01.882  3103  3194 D ms.exiled.godo: TrackPlayerBase::TrackPlayerBase()
+12-26 02:38:01.882  3103  3194 I libOpenSLES: Emulating old channel mask behavior (ignoring positional mask 0x3, using default mask 0x3 based on channel count of 2)
+12-26 02:38:01.887  3103  3194 D AudioTrack: createTrack_l(1): AUDIO_OUTPUT_FLAG_FAST denied by server; frameCount 0 -> 1956
+12-26 02:38:01.897  3103  3194 I godot   : 
+12-26 02:38:02.456  2890  2981 W ProviderInstaller: Failed to load providerinstaller module: No acceptable module found. Local version is 0 and remote version is 0.
+12-26 02:38:02.862  1027  1248 I bqwt    : Removed 0 invalid users [CONTEXT service_id=51 ]
+12-26 02:38:03.036  3103  3194 I SwappyDisplayManager: Using internal com/google/androidgamesdk/SwappyDisplayManager class from dex bytes.
+12-26 02:38:03.038  3103  3969 I SwappyDisplayManager: Starting looper thread
+12-26 02:38:03.049  3103  3194 E godot   : ERROR: QueuePresentKHR failed with error: 5
+12-26 02:38:03.050  3103  3194 E godot   :    at: command_queue_execute_and_present (drivers/vulkan/rendering_device_driver_vulkan.cpp:3064)
+12-26 02:38:05.041  1478  1891 I BistoHotwordHelper: setting hotword model of size: 0 bytes
+12-26 02:38:05.120   514  3144 D ConnectivityService: requestNetwork for uid/pid:10101/1765 activeRequest: null callbackRequest: 86 [NetworkRequest [ REQUEST id=87, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10101 RequestorUid: 10101 RequestorPkg: com.google.android.googlequicksearchbox] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:05.278  3103  3194 V Godot   : OnGodotSetupCompleted
+12-26 02:38:05.527     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 3182) process group...
+12-26 02:38:05.544     0     0 I libprocessgroup: Successfully killed process cgroup uid 1000 pid 3182 in 5ms
+12-26 02:38:05.560     0     0 I init    : Control message: Processed ctl.stop for 'idmap2d' from pid: 514 (system_server)
+12-26 02:38:05.583     0     0 I init    : Service 'idmap2d' (pid 3182) received signal 9
+12-26 02:38:05.672   514   735 D ConnectivityService: requestNetwork for uid/pid:10101/1765 activeRequest: null callbackRequest: 89 [NetworkRequest [ REQUEST id=90, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10101 RequestorUid: 10101 RequestorPkg: com.google.android.googlequicksearchbox] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:06.043  3103  3194 V Godot   : OnGodotMainLoopStarted
+12-26 02:38:06.113  3103  3194 D goldfish-address-space: allocate: Ask for block of size 0x1000000
+12-26 02:38:06.113  3103  3194 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3f1ffe000 size 0x1001000
+12-26 02:38:06.206  3103  3194 D goldfish-address-space: allocate: Ask for block of size 0x2000000
+12-26 02:38:06.206  3103  3194 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3efffd000 size 0x2001000
+12-26 02:38:06.524  3103  3194 E godot   : ERROR: QueuePresentKHR failed with error: 5
+12-26 02:38:06.529  3103  3194 E godot   :    at: command_queue_execute_and_present (drivers/vulkan/rendering_device_driver_vulkan.cpp:3064)
+12-26 02:38:07.182  1360  1451 I KeyboardGroupDefParser: KeyboardGroupDefParser.parseKeyboardGroupDef():89 parseKeyboardGroupDef() 2132148499 -> 0_resource_name_obfuscated : WaitTime = 1 ms : RunTime = 0 ms
+12-26 02:38:07.246  1360  1420 I KeyboardGroupDefParser: KeyboardGroupDefParser.parseKeyboardGroupDef():89 parseKeyboardGroupDef() 2132148495 -> 0_resource_name_obfuscated : WaitTime = 1 ms : RunTime = 0 ms
+12-26 02:38:07.246  1360  1420 I KeyboardGroupDefParser: KeyboardGroupDefParser.parseKeyboardGroupDef():89 parseKeyboardGroupDef() 2132148496 -> 0_resource_name_obfuscated : WaitTime = 1 ms : RunTime = 0 ms
+12-26 02:38:07.544  1360  1539 I SP      : Scheduling: download registered, 0 started, 0 paused, 1 scheduled, 1 pending: content_cache:9e22973d4ff86e79a43b587d114f5a4e * {m:b:u:l, bg}
+12-26 02:38:07.554  2716  2757 W ProviderInstaller: Failed to load providerinstaller module: No acceptable module found. Local version is 0 and remote version is 0.
+12-26 02:38:07.638  1360  1539 I SP      : Scheduling: download registered, 0 started, 0 paused, 2 scheduled, 2 pending: content_cache:9e22973d4ff86e79a43b587d114f5a4e * {m:b:u:l, bg}, content_cache:73c10eff89726f4122ae1887121fdee6 * {m:b:u:l, bg}
+12-26 02:38:07.676   514  2455 D ConnectivityService: requestNetwork for uid/pid:1000/514 asUid: 10116 activeRequest: null callbackRequest: 92 [NetworkRequest [ REQUEST id=93, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10116 RequestorUid: 1000 RequestorPkg: android] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:07.717   514   735 D ConnectivityService: requestNetwork for uid/pid:10116/2682 activeRequest: null callbackRequest: 94 [NetworkRequest [ REQUEST id=95, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10116 RequestorUid: 10116 RequestorPkg: com.google.android.apps.photos] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:07.818  1360  1539 I SP      : Scheduling: job start ({m:b:u:l, bg}), 2 started, 0 paused, 0 scheduled, 2 pending: content_cache:9e22973d4ff86e79a43b587d114f5a4e @ * {m:b:u:l, bg}, content_cache:73c10eff89726f4122ae1887121fdee6 @ * {m:b:u:l, bg}
+12-26 02:38:08.288  1360  1539 I SP      : Scheduling: download registered, 1 started, 0 paused, 0 scheduled, 3 pending: content_cache:9e22973d4ff86e79a43b587d114f5a4e @ {m:b:u:l, bg}, content_cache:73c10eff89726f4122ae1887121fdee6 @ {m:b:u:l, bg}, emoji:f3e8ef9a2eea15b0459d82fa3609b4c7 @ * {m:b:u:l, bg}
+12-26 02:38:08.461  1360  1539 I SP      : Scheduling: download registered, 1 started, 0 paused, 0 scheduled, 4 pending: content_cache:9e22973d4ff86e79a43b587d114f5a4e @ {m:b:u:l, bg}, content_cache:73c10eff89726f4122ae1887121fdee6 @ {m:b:u:l, bg}, emoji:f3e8ef9a2eea15b0459d82fa3609b4c7 @ {m:b:u:l, bg}, transformer_concept:2020102810_en @ * {m:b:u:l, bg}
+12-26 02:38:08.540  1360  1539 I SP      : Scheduling: download registered, 1 started, 4 paused, 0 scheduled, 5 pending: content_cache:9e22973d4ff86e79a43b587d114f5a4e @ {m:b:u:l, bg}, content_cache:73c10eff89726f4122ae1887121fdee6 @ {m:b:u:l, bg}, emoji:f3e8ef9a2eea15b0459d82fa3609b4c7 @ {m:b:u:l, bg}, transformer_concept:2020102810_en @ {m:b:u:l, bg}, delight:main_en_840_2021081100_1 @ * {m:b:u:l, bg}
+12-26 02:38:08.557  1360  1539 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 4 pending: content_cache:73c10eff89726f4122ae1887121fdee6 @ {m:b:u:l, bg}, emoji:f3e8ef9a2eea15b0459d82fa3609b4c7 @ {m:b:u:l, bg}, transformer_concept:2020102810_en @ {m:b:u:l, bg}, delight:main_en_840_2021081100_1 @ {m:b:u:l, bg}
+12-26 02:38:08.575  1360  1539 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 3 pending: emoji:f3e8ef9a2eea15b0459d82fa3609b4c7 @ {m:b:u:l, bg}, transformer_concept:2020102810_en @ {m:b:u:l, bg}, delight:main_en_840_2021081100_1 @ {m:b:u:l, bg}
+12-26 02:38:08.598  1360  1539 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 2 pending: transformer_concept:2020102810_en @ {m:b:u:l, bg}, delight:main_en_840_2021081100_1 @ {m:b:u:l, bg}
+12-26 02:38:08.783  1360  1539 I SP      : GC for 'content_cache' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:38:08.885  1360  1539 I SP      : GC for 'emoji' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:38:08.901  1360  1540 I EmojiShortcutsLoader: EmojiShortcutsLoader.call():58 0 emoji shortcut maps loaded.
+12-26 02:38:08.942  1360  1539 I SP      : Scheduling: download stopped, 0 started, 0 paused, 0 scheduled, 1 pending: delight:main_en_840_2021081100_1 @ {m:b:u:l, bg}
+12-26 02:38:09.220  1360  1539 I SP      : GC for 'transformer_concept' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:38:09.226   514   514 V ConditionProviders: 0 condition provider service connected: ComponentInfo{com.google.android.gms/com.google.android.location.settings.DrivingConditionProvider}
+12-26 02:38:09.691  3103  3194 E godot   : ERROR: QueuePresentKHR failed with error: 5
+12-26 02:38:09.691  3103  3194 E godot   :    at: command_queue_execute_and_present (drivers/vulkan/rendering_device_driver_vulkan.cpp:3064)
+12-26 02:38:10.095   514  1961 D ConnectivityService: requestNetwork for uid/pid:10108/4079 activeRequest: null callbackRequest: 96 [NetworkRequest [ REQUEST id=97, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10108 RequestorUid: 10108 RequestorPkg: com.google.android.apps.youtube.music] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:10.159   514  2769 D ConnectivityService: requestNetwork for uid/pid:10108/4079 activeRequest: null callbackRequest: 98 [NetworkRequest [ REQUEST id=99, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10108 RequestorUid: 10108 RequestorPkg: com.google.android.apps.youtube.music] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:10.205  4079  4110 W ProviderInstaller: Failed to load providerinstaller module: No acceptable module found. Local version is 0 and remote version is 0.
+12-26 02:38:10.506  4079  4079 W YT.MDX.tyl: CastAppId for type 0 not found. Defaulting to mainCastAppId.
+12-26 02:38:10.507  4079  4079 W YT.MDX.tyl: CastAppId for type 0 not found. Defaulting to mainCastAppId.
+12-26 02:38:10.527   514  3033 D ConnectivityService: requestNetwork for uid/pid:10108/4079 activeRequest: null callbackRequest: 101 [NetworkRequest [ REQUEST id=102, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10108 RequestorUid: 10108 RequestorPkg: com.google.android.apps.youtube.music] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:10.730   514  1961 D ConnectivityService: requestNetwork for uid/pid:10108/4079 activeRequest: null callbackRequest: 103 [NetworkRequest [ REQUEST id=104, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10108 RequestorUid: 10108 RequestorPkg: com.google.android.apps.youtube.music] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:10.827  4184  4226 I c.zfk   : The schema version is 17, the database version is 17, and there are 0 migrations
+12-26 02:38:11.179   514  1961 D ConnectivityService: requestNetwork for uid/pid:1000/514 asUid: 10117 activeRequest: null callbackRequest: 105 [NetworkRequest [ REQUEST id=106, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10117 RequestorUid: 1000 RequestorPkg: android] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:11.427  2528  3080 D EGL_emulation: eglCreateContext: 0x745b343d65d0: maj 3 min 0 rcv 3
+12-26 02:38:11.429  2528  3080 D EGL_emulation: eglMakeCurrent: 0x745b343d65d0: ver 3 0 (tinfo 0x745d421c8180) (first time)
+12-26 02:38:11.581  1473  3323 I MediaProvider: Scanned internal due to REASON_MOUNTED, found 232 items in 21838ms, 225 inserts 7 updates 0 deletes
+12-26 02:38:11.619   321  4368 I resolv  : res_stats_usable_server: NS stats: S 47 + E 0 + T 0 + I 0 = 47, rtt = 12, min_samples = 8
+12-26 02:38:11.649  1473  3323 I MediaProvider: Scanned external_primary due to REASON_MOUNTED, found 15 items in 34ms, 2 inserts 0 updates 0 deletes
+12-26 02:38:11.829  4372  4409 I org.webrtc.Logging: CrashStartupListener: Checking conference crashes for 0 account(s).
+12-26 02:38:11.841  1360  1539 I SP      : GC for 'delight' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-26 02:38:12.196     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+12-26 02:38:12.197     0     0 I binder  : undelivered transaction 274861, process died.
+12-26 02:38:12.115  4463  4490 I org.webrtc.Logging: CrashStartupListener: Checking conference crashes for 0 account(s).
+12-26 02:38:12.636     0     0 I binder  : 1027:2303 transaction failed 29189/-22, size 500-0 line 3133
+12-26 02:38:12.658   762   762 I HibernationPolicy: user 0 is a profileowner. Running hibernation job.
+12-26 02:38:12.892   514  3278 D ConnectivityService: requestNetwork for uid/pid:10124/4686 activeRequest: null callbackRequest: 107 [NetworkRequest [ REQUEST id=108, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10124 RequestorUid: 10124 RequestorPkg: com.google.android.youtube] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:12.932  4686  4722 W ProviderInstaller: Failed to load providerinstaller module: No acceptable module found. Local version is 0 and remote version is 0.
+12-26 02:38:13.064   514   810 D ConnectivityService: requestNetwork for uid/pid:10124/4686 activeRequest: null callbackRequest: 109 [NetworkRequest [ REQUEST id=110, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10124 RequestorUid: 10124 RequestorPkg: com.google.android.youtube] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:13.202  4686  4686 W YT.MDX.acdh: CastAppId for type 0 not found. Defaulting to mainCastAppId.
+12-26 02:38:13.208  4686  4686 W YT.MDX.acdh: CastAppId for type 0 not found. Defaulting to mainCastAppId.
+12-26 02:38:13.211   514  1431 D ConnectivityService: requestNetwork for uid/pid:10124/4686 activeRequest: null callbackRequest: 112 [NetworkRequest [ REQUEST id=113, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10124 RequestorUid: 10124 RequestorPkg: com.google.android.youtube] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:13.379   514  2493 D ConnectivityService: requestNetwork for uid/pid:10124/4686 activeRequest: null callbackRequest: 114 [NetworkRequest [ REQUEST id=115, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10124 RequestorUid: 10124 RequestorPkg: com.google.android.youtube] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:13.542   514  2493 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:realms.exiled.godot flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-26 02:38:13.542   514   557 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:realms.exiled.godot flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-26 02:38:13.542   514   557 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:realms.exiled.godot flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-26 02:38:13.864  4908  4933 D EGL_emulation: eglCreateContext: 0x745b343cc910: maj 3 min 0 rcv 3
+12-26 02:38:13.866  4908  4933 D EGL_emulation: eglMakeCurrent: 0x745b343cc910: ver 3 0 (tinfo 0x745d4bd3c080) (first time)
+12-26 02:38:13.995   514  1028 D ConnectivityService: requestNetwork for uid/pid:10114/4908 activeRequest: null callbackRequest: 116 [NetworkRequest [ REQUEST id=117, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10114 RequestorUid: 10114 RequestorPkg: com.google.android.apps.maps] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:14.501   514   735 D ConnectivityService: requestNetwork for uid/pid:10101/1765 activeRequest: null callbackRequest: 119 [NetworkRequest [ REQUEST id=119, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10101 RequestorUid: 10101 RequestorPkg: com.google.android.googlequicksearchbox] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:14.512   321  5039 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:14.513   321  5038 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:14.527   321  5040 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:14.528   321  5041 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:14.864  2528  3080 D EGL_emulation: eglCreateContext: 0x745b343d7dd0: maj 3 min 0 rcv 3
+12-26 02:38:14.892   321  5056 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:14.893   321  5057 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:14.893   321  5058 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:14.895   321  5059 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:16.363   514   602 W PlatformKeyManager: Platform generation ID was 0 but no entry was present in AndroidKeyStore. Generating fresh key.
+12-26 02:38:16.381   514  1617 W PlatformKeyManager: Platform generation ID was 0 but no entry was present in AndroidKeyStore. Generating fresh key.
+12-26 02:38:16.439   514   602 D ConnectivityService: requestNetwork for uid/pid:10100/5078 activeRequest: null callbackRequest: 120 [NetworkRequest [ REQUEST id=121, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10100 RequestorUid: 10100 RequestorPkg: com.google.android.apps.messaging] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:16.663     0     0 I binder_alloc: 1027: binder_alloc_buf size 1056768 failed, no address space
+12-26 02:38:16.665     0     0 I binder_alloc: allocated: 496 (num: 2 largest: 488), free: 1039888 (num: 3 largest: 1039392)
+12-26 02:38:16.668     0     0 I binder  : 1157:5064 transaction failed 29201/-28, size 1056768-0 line 3325
+12-26 02:38:16.710     0     0 I logd    : logdr: UID=10102 GID=10102 PID=1157 n tail=0 logMask=4 pid=0 start=0ns deadline=0ns
+12-26 02:38:16.760   514  3024 W PlatformKeyManager: Platform generation ID was 0 but no entry was present in AndroidKeyStore. Generating fresh key.
+12-26 02:38:16.848   321  5151 I resolv  : res_stats_usable_server: NS stats: S 48 + E 0 + T 0 + I 0 = 48, rtt = 12, min_samples = 8
+12-26 02:38:16.857   321  5152 I resolv  : res_stats_usable_server: NS stats: S 48 + E 0 + T 0 + I 0 = 48, rtt = 12, min_samples = 8
+12-26 02:38:16.894  1157  4093 D EGL_emulation: eglCreateContext: 0x745b343f6910: maj 3 min 0 rcv 3
+12-26 02:38:16.896  1157  4093 D EGL_emulation: eglMakeCurrent: 0x745b343f6910: ver 3 0 (tinfo 0x745d4d4e9100) (first time)
+12-26 02:38:16.919  1027  2672 I NearbyDiscovery: Show notifications: 0 total, no changes since last shown, no-op. [CONTEXT service_id=265 ]
+12-26 02:38:16.951  2528  3080 D EGL_emulation: eglCreateContext: 0x745b343d8250: maj 3 min 0 rcv 3
+12-26 02:38:17.034  1157  5064 I AlarmManager: setExactAndAllowWhileIdle [name: RemindersNSREFRESH_TIME_REMINDERS_ALARM type: 0 triggerAtMillis: 1798329600000]
+12-26 02:38:17.510   514  3024 W PlatformKeyManager: Platform generation ID was 0 but no entry was present in AndroidKeyStore. Generating fresh key.
+12-26 02:38:17.520  1157  4076 I Checkin : [CheckinOperation] Starting Checkin: Default Task Reason : 1 Force : false UserId : 0 Start time : 90122
+12-26 02:38:17.538  2528  4260 D EGL_emulation: eglCreateContext: 0x745b343d7110: maj 3 min 0 rcv 3
+12-26 02:38:17.539  2528  4260 D EGL_emulation: eglMakeCurrent: 0x745b343d7110: ver 3 0 (tinfo 0x745d421c8300) (first time)
+12-26 02:38:17.885   321  5239 I resolv  : res_stats_usable_server: NS stats: S 50 + E 0 + T 0 + I 0 = 50, rtt = 12, min_samples = 8
+12-26 02:38:18.175  5241  5291 W ProviderInstaller: Failed to load providerinstaller module: No acceptable module found. Local version is 0 and remote version is 0.
+12-26 02:38:18.231  4983  5082 W ProviderInstaller: Failed to load providerinstaller module: No acceptable module found. Local version is 0 and remote version is 0.
+12-26 02:38:18.324  5241  5297 W ProviderInstaller: Failed to load providerinstaller module: No acceptable module found. Local version is 0 and remote version is 0.
+12-26 02:38:18.337   321  5336 I resolv  : res_stats_usable_server: NS stats: S 51 + E 0 + T 0 + I 0 = 51, rtt = 12, min_samples = 8
+12-26 02:38:18.338   321  5337 I resolv  : res_stats_usable_server: NS stats: S 51 + E 0 + T 0 + I 0 = 51, rtt = 12, min_samples = 8
+12-26 02:38:18.809     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+12-26 02:38:18.810     0     0 I binder  : undelivered transaction 337000, process died.
+12-26 02:38:19.585  1392  1454 W UsageLimitServiceImpl: Migrating limits: delete 0 obsolete limits, add 0 new limits
+12-26 02:38:21.237  5241  5269 W ProviderInstaller: Failed to load providerinstaller module: No acceptable module found. Local version is 0 and remote version is 0.
+12-26 02:38:21.490     0     0 I init    : processing action (persist.device_config.lmkd_native.thrashing_limit_critical=*) from (/system/etc/init/lmkd.rc:44)
+12-26 02:38:21.494     0     0 I init    : processing action (lmkd.reinit=1) from (/system/etc/init/lmkd.rc:10)
+12-26 02:38:21.497     0     0 I init    : starting service 'exec 20 (/system/bin/lmkd --reinit)'...
+12-26 02:38:21.543     0     0 I init    : Service 'exec 20 (/system/bin/lmkd --reinit)' (pid 5470) exited with status 0 oneshot service took 0.037000 seconds in background
+12-26 02:38:21.547     0     0 I init    : Sending signal 9 to service 'exec 20 (/system/bin/lmkd --reinit)' (pid 5470) process group...
+12-26 02:38:21.550     0     0 I libprocessgroup: Successfully killed process cgroup uid 0 pid 5470 in 0ms
+12-26 02:38:23.699     0     0 I binder_alloc: 4983: pid 1027 spamming oneway? 2 buffers allocated for a total size of 477792
+12-26 02:38:23.535  1027  2617 I bqwt    : Removed 0 invalid users [CONTEXT service_id=51 ]
+12-26 02:38:23.622  1473  5501 I MediaProvider: Scanned external_primary due to REASON_DEMAND, found 0 items in 1ms, 0 inserts 0 updates 0 deletes
+12-26 02:38:23.628  1765  2180 W ProviderInstaller: Failed to load providerinstaller module: No acceptable module found. Local version is 0 and remote version is 0.
+12-26 02:38:23.674  1473  5501 I MediaProvider: Scanned external_primary due to REASON_DEMAND, found 0 items in 1ms, 0 inserts 0 updates 0 deletes
+12-26 02:38:25.053     0     0 I binder_alloc: 1027: binder_alloc_buf, no vma
+12-26 02:38:25.056     0     0 I binder  : 514:981 transaction failed 29189/-3, size 452-8 line 3325
+12-26 02:38:25.059     0     0 I binder  : release 1027:1932 transaction 370267 in, still active
+12-26 02:38:25.064     0     0 I binder  : send failed reply for transaction 370267 to 4686:5481
+12-26 02:38:25.067     0     0 I binder_alloc: 1027: binder_alloc_buf, no vma
+12-26 02:38:25.069     0     0 I binder  : 514:981 transaction failed 29189/-3, size 0-0 line 3325
+12-26 02:38:25.069     0     0 I binder  : release 1027:1972 transaction 370233 in, still active
+12-26 02:38:25.074     0     0 I binder  : send failed reply for transaction 370233 to 4908:5480
+12-26 02:38:25.078     0     0 I binder  : release 1027:2434 transaction 370216 in, still active
+12-26 02:38:25.080     0     0 I binder  : send failed reply for transaction 370216 to 1765:5482
+12-26 02:38:25.082     0     0 I binder  : release 1027:2845 transaction 370219 in, still active
+12-26 02:38:25.084     0     0 I binder  : send failed reply for transaction 370219 to 1360:5478
+12-26 02:38:25.086     0     0 I binder  : release 1027:3464 transaction 370258 in, still active
+12-26 02:38:25.088     0     0 I binder  : send failed reply for transaction 370258 to 1392:5484
+12-26 02:38:25.090     0     0 I binder  : release 1027:3776 transaction 370201 in, still active
+12-26 02:38:25.092     0     0 I binder  : send failed reply for transaction 370201 to 4463:5479
+12-26 02:38:25.094     0     0 I binder  : undelivered TRANSACTION_COMPLETE
+12-26 02:38:25.096     0     0 I binder  : undelivered transaction 370714, process died.
+12-26 02:38:25.476   321  5707 I resolv  : res_stats_usable_server: NS stats: S 53 + E 0 + T 0 + I 0 = 53, rtt = 12, min_samples = 8
+12-26 02:38:25.717  5568  5637 I AlarmManager: set [name: CMAlarm type: 2 triggerAtMillis: 108319 windowMillis: 0 intervalMillis: 0]
+12-26 02:38:25.775  5568  5743 I NearbyDiscovery: Show notifications: 0 total, no changes since last shown, no-op. [CONTEXT service_id=265 ]
+12-26 02:38:25.788  5568  5637 I AlarmManager: set [name: CMAlarm type: 2 triggerAtMillis: 108389 windowMillis: 0 intervalMillis: 0]
+12-26 02:38:26.437     0     0 I logd    : start watching /data/system/packages.list ...
+12-26 02:38:26.440     0     0 I logd    : ReadPackageList, total packages: 153
+12-26 02:38:27.300  5568  5743 I NearbyDiscovery: Show notifications: 0 total, no changes since last shown, no-op. [CONTEXT service_id=265 ]
+12-26 02:38:28.402  5568  5661 I bqwt    : Removed 0 invalid users [CONTEXT service_id=51 ]
+12-26 02:38:28.460   514   735 D ConnectivityService: requestNetwork for uid/pid:10102/5568 activeRequest: null callbackRequest: 124 [NetworkRequest [ REQUEST id=125, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10102 RequestorUid: 10102 RequestorPkg: com.google.android.gms] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:29.709  5812  5841 I org.webrtc.Logging: CrashStartupListener: Checking conference crashes for 0 account(s).
+12-26 02:38:29.709   514  2450 D ConnectivityService: requestNetwork for uid/pid:10100/4983 activeRequest: null callbackRequest: 127 [NetworkRequest [ REQUEST id=128, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10100 RequestorUid: 10100 RequestorPkg: com.google.android.apps.messaging] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:29.754  5568  5611 I FontLog : Updating from directory version 0 to 24 from disk [CONTEXT service_id=132 ]
+12-26 02:38:30.246  5812  5862 E FirebaseCrash: awwf: oth: No acceptable module found. Local version is 0 and remote version is 0.
+12-26 02:38:30.246  5812  5862 E FirebaseCrash: Caused by: oth: No acceptable module found. Local version is 0 and remote version is 0.
+12-26 02:38:30.266  5812  5883 W ProviderInstaller: Failed to load providerinstaller module: No acceptable module found. Local version is 0 and remote version is 0.
+12-26 02:38:31.655   321  5952 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:31.657   321  5953 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:31.659   321  5954 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:31.662   321  5957 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:32.083   321  5974 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:32.085   321  5975 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:32.106   321  5977 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:32.115   321  5978 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:38:32.474     0     0 I binder  : 514:556 transaction failed 29189/-22, size 192-0 line 3133
+12-26 02:38:33.967  5572  5669 W Vision  : Error loading optional module com.google.android.gms.vision.ocr: afcv: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-26 02:38:34.033  5572  5669 W Vision  : Error loading optional module com.google.android.gms.vision.ocr: afcv: No acceptable module com.google.android.gms.vision.ocr found. Local version is 0 and remote version is 0.
+12-26 02:38:35.422  4983  5021 I BugleDataModel: PendingMessagesProcessor: process from FixupMessageStatusOnStartupAction due to connectivity changed with delay 0 with queues:
+12-26 02:38:35.437  4983  5021 I BugleDataModel: PendingMessagesProcessor: process from ProcessPendingMessagesAction due to scheduled processing with delay 0 with queues:
+12-26 02:38:35.763  6068  6094 W ProviderInstaller: Failed to load providerinstaller module: No acceptable module found. Local version is 0 and remote version is 0.
+12-26 02:38:35.785   514   543 D ConnectivityService: requestNetwork for uid/pid:10108/6068 activeRequest: null callbackRequest: 129 [NetworkRequest [ REQUEST id=130, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10108 RequestorUid: 10108 RequestorPkg: com.google.android.apps.youtube.music] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:35.834   514   543 D ConnectivityService: requestNetwork for uid/pid:10108/6068 activeRequest: null callbackRequest: 131 [NetworkRequest [ REQUEST id=132, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10108 RequestorUid: 10108 RequestorPkg: com.google.android.apps.youtube.music] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:35.897   514  1041 D ConnectivityService: requestNetwork for uid/pid:10108/6068 activeRequest: null callbackRequest: 134 [NetworkRequest [ REQUEST id=135, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10108 RequestorUid: 10108 RequestorPkg: com.google.android.apps.youtube.music] ]] callback flags: 0 priority: 2147483647
+12-26 02:38:36.097   321  6179 I resolv  : res_stats_usable_server: NS stats: S 54 + E 0 + T 0 + I 0 = 54, rtt = 12, min_samples = 8
+12-26 02:38:36.146   321  6184 I resolv  : res_stats_usable_server: NS stats: S 55 + E 0 + T 0 + I 0 = 55, rtt = 12, min_samples = 8
+12-26 02:38:36.148   321  6185 I resolv  : res_stats_usable_server: NS stats: S 55 + E 0 + T 0 + I 0 = 55, rtt = 12, min_samples = 8
+12-26 02:38:36.218   321  6193 I resolv  : res_stats_usable_server: NS stats: S 57 + E 0 + T 0 + I 0 = 57, rtt = 13, min_samples = 8
+12-26 02:38:46.974   321  6222 I resolv  : res_stats_usable_server: NS stats: S 58 + E 0 + T 0 + I 0 = 58, rtt = 13, min_samples = 8
+12-26 02:38:46.980   321  6223 I resolv  : res_stats_usable_server: NS stats: S 58 + E 0 + T 0 + I 0 = 58, rtt = 13, min_samples = 8
+12-26 02:38:57.193     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=300000 cc=10 chg=a
+12-26 02:38:59.558   321  2052 W resolv  : validateDnsTlsServer returned 0 for 10.0.2.3
+12-26 02:39:00.754  5572  5629 I GmscoreIpa: Sending update to icing for 0 files to MusicRecording corpus. [CONTEXT service_id=255 ]
+12-26 02:39:09.834   321  6249 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:39:09.835   321  6250 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:39:09.836   321  6251 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:39:09.837   321  6252 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:39:10.363   321  6262 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:39:10.364   321  6263 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:39:10.365   321  6264 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:39:10.366   321  6265 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:39:12.433  1765  2065 I A       : SmartDictation: 0 apa_dictation_formatting groups found. OnDeviceEligible: false
+12-26 02:39:12.473  1765  2065 I A       : SmartDictation: 0 apa_dictation_formatting groups found. OnDeviceEligible: false
+12-26 02:39:12.494  1765  2065 I A       : SmartDictation: 0 apa_dictation_formatting groups found. OnDeviceEligible: false
+12-26 02:39:12.842  1765  2060 I A       : SmartDictation: 0 apa_dictation_formatting groups found. OnDeviceEligible: false
+12-26 02:39:13.000   514  1617 D ConnectivityService: requestNetwork for uid/pid:1000/514 asUid: 10109 activeRequest: null callbackRequest: 136 [NetworkRequest [ REQUEST id=137, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10109 RequestorUid: 1000 RequestorPkg: android] ]] callback flags: 0 priority: 2147483647
+12-26 02:39:13.008   321  6351 I resolv  : res_stats_usable_server: NS stats: S 60 + E 0 + T 0 + I 0 = 60, rtt = 13, min_samples = 8
+12-26 02:39:13.010   321  6352 I resolv  : res_stats_usable_server: NS stats: S 60 + E 0 + T 0 + I 0 = 60, rtt = 13, min_samples = 8
+12-26 02:39:20.061  1473  1516 I MediaProvider: Scanned external_primary due to REASON_DEMAND, found 0 items in 2ms, 0 inserts 0 updates 0 deletes
+12-26 02:39:54.627   321  6466 I resolv  : res_stats_usable_server: NS stats: S 62 + E 0 + T 0 + I 0 = 62, rtt = 13, min_samples = 8
+12-26 02:39:54.633   321  6467 I resolv  : res_stats_usable_server: NS stats: S 62 + E 0 + T 0 + I 0 = 62, rtt = 13, min_samples = 8
+12-26 02:39:57.193     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=300000 cc=10 chg=a
+12-26 02:40:21.535   514  1041 D ConnectivityService: requestNetwork for uid/pid:10101/1765 activeRequest: null callbackRequest: 138 [NetworkRequest [ REQUEST id=138, [ Transports: CELLULAR Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED Uid: 10101 RequestorUid: 10101 RequestorPkg: com.google.android.googlequicksearchbox] ]] callback flags: 0 priority: 2147483647
+12-26 02:40:21.543   321  6489 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:40:21.543   321  6490 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:40:21.544   321  6489 I resolv  : res_stats_usable_server: NS stats: S 64 + E 0 + T 0 + I 0 = 64, rtt = 13, min_samples = 8
+12-26 02:40:21.545   321  6491 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:40:21.545   321  6491 I resolv  : res_stats_usable_server: NS stats: S 64 + E 0 + T 0 + I 0 = 64, rtt = 13, min_samples = 8
+12-26 02:40:21.549   321  6492 D resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+12-26 02:40:21.550   321  6492 I resolv  : res_stats_usable_server: NS stats: S 64 + E 0 + T 0 + I 0 = 64, rtt = 12, min_samples = 8
+12-26 02:40:46.566  3103  3126 I ms.exiled.godo: Explicit concurrent copying GC freed 70415(6084KB) AllocSpace objects, 11(1144KB) LOS objects, 49% free, 2442KB/4884KB, paused 16us,16us total 5.184ms
+12-26 02:40:46.820     0     0 I logd    : logdr: UID=2000 GID=2000 PID=6549 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
