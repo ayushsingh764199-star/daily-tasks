@@ -53,5 +53,11 @@ func tile(ax: int, ay: int, s: int) -> ArrayMesh:
 		for q in n:
 			var x: int = [q, n - 1, n - 1 - q, 0][e]; var y: int = [0, q, n - 1, n - 1 - q][e]; put.call(x, y, 0.); put.call(x, y, 1.2)
 			if q: var b := V.size() - 4; I.append_array([b, b + 1, b + 2, b + 1, b + 3, b + 2])
-	var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = V; A[Mesh.ARRAY_NORMAL] = NN; A[Mesh.ARRAY_COLOR] = C; A[Mesh.ARRAY_CUSTOM0] = W; A[Mesh.ARRAY_INDEX] = I
-	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); return m
+	var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = V; A[Mesh.ARRAY_NORMAL] = NN; A[Mesh.ARRAY_COLOR] = C; A[Mesh.ARRAY_CUSTOM1] = wide(W); A[Mesh.ARRAY_INDEX] = I
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT); return m
+
+## The byte format reads as nothing in the simple graphics mode on phones, so store floats in the second slot.
+func wide(b: PackedByteArray) -> PackedFloat32Array:
+	var o := PackedFloat32Array(); o.resize(b.size())
+	for i in b.size(): o[i] = b[i] / 255.
+	return o

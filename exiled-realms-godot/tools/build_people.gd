@@ -1,7 +1,7 @@
 extends SceneTree
 ## Turns the people from er_src/out (.json, .bin, .png) into Godot scenes. -- name [name…]; "name:9000" also keeps at most about 9000 triangles.
 const SRC := "/home/claude/er_src/out/"
-const FMT := (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+const FMT := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 func _init():
 	for a in OS.get_cmdline_user_args(): var p := a.split(":"); build(p[0], int(p[1]) if p.size() > 1 else 0)
 	quit()
@@ -14,7 +14,7 @@ func build(name: String, limit: int):
 	for s in J.surf: tt += int(s.t)
 	for s in J.surf:
 		var g := func(k: String) -> PackedByteArray: return f.slice(int(s[k][0]), int(s[k][0]) + int(s[k][1]))
-		var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = g.call("P").to_vector3_array(); A[Mesh.ARRAY_NORMAL] = g.call("N").to_vector3_array(); A[Mesh.ARRAY_COLOR] = g.call("C").to_color_array(); A[Mesh.ARRAY_CUSTOM0] = g.call("K"); A[Mesh.ARRAY_CUSTOM1] = g.call("R").to_float32_array(); A[Mesh.ARRAY_TEX_UV] = g.call("UV").to_vector2_array(); A[Mesh.ARRAY_BONES] = g.call("BI").to_int32_array(); A[Mesh.ARRAY_WEIGHTS] = g.call("BW").to_float32_array(); A[Mesh.ARRAY_INDEX] = g.call("I").to_int32_array()
+		var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = g.call("P").to_vector3_array(); A[Mesh.ARRAY_NORMAL] = g.call("N").to_vector3_array(); A[Mesh.ARRAY_COLOR] = g.call("C").to_color_array(); A[Mesh.ARRAY_CUSTOM0] = wide(g.call("K")); A[Mesh.ARRAY_CUSTOM1] = g.call("R").to_float32_array(); A[Mesh.ARRAY_TEX_UV] = g.call("UV").to_vector2_array(); A[Mesh.ARRAY_BONES] = g.call("BI").to_int32_array(); A[Mesh.ARRAY_WEIGHTS] = g.call("BW").to_float32_array(); A[Mesh.ARRAY_INDEX] = g.call("I").to_int32_array()
 		if limit and not s.skin and s.t > limit: A = thin(A, limit)
 		total += A[Mesh.ARRAY_INDEX].size() / 3
 		# eyes and brows are never simplified: a missing point there ruins a face
@@ -47,3 +47,8 @@ func thin(A: Array, want: int) -> Array:
 		for i in keep.size(): for j in w: dst[i * w + j] = src[keep[i] * w + j]
 		o[k] = dst
 	o[Mesh.ARRAY_INDEX] = ix; return o
+## The byte format reads as nothing in the simple graphics mode on phones, so store floats.
+func wide(b: PackedByteArray) -> PackedFloat32Array:
+	var o := PackedFloat32Array(); o.resize(b.size())
+	for i in b.size(): o[i] = b[i] / 255.
+	return o

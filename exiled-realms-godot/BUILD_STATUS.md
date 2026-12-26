@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.4.0, 26 December 2026. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.4.1, 26 December 2026. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -28,7 +28,6 @@ Version 0.4.0, 26 December 2026. Follows `07_Technical/04_Implementation_Roadmap
 
 ## Known limits
 
-- Safe graphics (OpenGL) looks darker than normal graphics, most of all on characters.
 - Every new build is signed with a fresh key. To update, uninstall the old app first, which deletes its save.
 - About 600,000 to 1,000,000 triangles are drawn per picture on Auto graphics, shadows included. The kit aims for 200,000 to 500,000. Low graphics draws less.
 - Music has one piece per situation. The kit's 19 themes are briefs, and Morthael's is the only guardian theme made so far.

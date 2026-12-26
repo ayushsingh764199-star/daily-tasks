@@ -1,5 +1,8 @@
 # Changes
 
+## 0.4.1
+- Safe graphics now shows the cobbled streets and the right clothing colours. The simulated phone test found this.
+
 ## 0.4.0
 - **People look real.** Everyone is rebuilt from a real human body with real skin, hair, hands and fitted clothes. Morthael has bark antlers, a bone skull, hanging bells, a torn shroud and an old man's giant hands.
 - **Hearthcross is a town.** 24 buildings, a market, a chapel, stables, a wall and a gate, and more than 50 people who work, walk about, talk and go home at night.

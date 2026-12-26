@@ -2,7 +2,7 @@
 
 A 3D action game for Android phones. Made with Godot 4.6.3.
 
-**What you can play now (0.4.0):** an opening film, Hearthcross with 24 buildings and more than 50 people, day and night with raids on the village, two inns with work to take, a horse, 15 story quests, the villains Garrick Vane, Orsa and Ser Aldric, and the fight with Morthael, the Grave God. You play as Kael, who starts with nothing and earns his blade and armour.
+**What you can play now (0.4.1):** an opening film, Hearthcross with 24 buildings and more than 50 people, day and night with raids on the village, two inns with work to take, a horse, 15 story quests, the villains Garrick Vane, Orsa and Ser Aldric, and the fight with Morthael, the Grave God. You play as Kael, who starts with nothing and earns his blade and armour.
 
 ## Built with
 

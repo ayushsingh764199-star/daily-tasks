@@ -19,7 +19,7 @@ void fragment() {
 	vec3 a = abs(normalize(bn)); vec2 uv = a.x > a.y && a.x > a.z ? bp.zy : a.y > a.z ? bp.xz : bp.xy; int L = int(layer + .5);
 	vec4 d = texture(cloth, vec3(uv * SIZE[L], float(L))); vec4 e = texture(cloth, vec3(uv * SIZE[L] * .31 + .37, float(L)));
 	float far = clamp(length(VERTEX) * .06, 0.0, 1.0); float hard = 1.0 - pr.z; float worn = smoothstep(.25, .8, e.b + (d.b - .5) * .6);
-	vec3 c = lin(COLOR.rgb) * tint.rgb + .002; c *= mix(1.0, 1.0 + (d.b - .5) * DEEP[L], hard); c *= 1.0 + (e.b - .5) * .25;
+	vec3 c = (OUTPUT_IS_SRGB ? COLOR.rgb : lin(COLOR.rgb)) * tint.rgb + .002; c *= mix(1.0, 1.0 + (d.b - .5) * DEEP[L], hard); c *= 1.0 + (e.b - .5) * .25;
 	// dirt creeps up from the ground
 	c = mix(c, c * .45 + vec3(.012, .009, .006), smoothstep(.55, .0, bp.y) * .55 * hard * smoothstep(.3, .75, 1.0 - e.b + .2));
 	NORMAL = bump(normalize(NORMAL), VERTEX, uv, (d.rg * 2.0 - 1.0) * (.35 + DEEP[L] * .6) * hard * (1.0 - far));
