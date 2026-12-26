@@ -1,0 +1,18 @@
+x86_64,x86,arm64-v8a,armeabi-v7a,armeabi
+Performing Streamed Install
+Success
+realms.exiled.godot/com.godot.game.GodotAppLauncher
+Starting: Intent { cmp=realms.exiled.godot/com.godot.game.GodotAppLauncher }
+Status: ok
+LaunchState: UNKNOWN (-1)
+Activity: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+WaitTime: 6903
+Complete
+1 pid 
+2 pid 
+3 pid 
+4 pid 
+5 pid 
+6 pid 
+7 pid 
+No process found for: realms.exiled.godot
