@@ -10,10 +10,8 @@ adb shell am start -W -n $P/com.godot.game.GodotAppLauncher >> out/info.txt 2>&1
 GO() { adb shell am start -W -n $P/com.godot.game.GodotAppLauncher; }
 snap() { adb exec-out screencap -p > out/$1.png; echo "$1 pid $(adb shell pidof $P) $(date +%T)" >> out/info.txt; }
 tap() { adb shell input swipe $1 $2 $1 $2 ${3:-600}; }
-for i in $(seq 1 70); do sleep 10; [ -z "$(adb shell pidof $P)" ] && { echo "not running at $i, starting again" >> out/info.txt; GO >/dev/null; }; adb logcat -d | grep -q "godot.*ready " && break; [ $((i % 15)) = 0 ] && snap load$i; done
-sleep 20; snap a_title; tap 994 333 1500; sleep 25; snap b_heroes; tap 105 200 1500; sleep 40; snap c_start
-adb shell input swipe 135 415 135 345 9000; sleep 8; snap d_walk; tap 1100 460 1500; sleep 10; snap e_attack
-adb shell input swipe 600 200 400 200 3000; sleep 8; snap f_look
+for i in $(seq 1 60); do sleep 10; adb logcat -d | grep -q "shots done" && break; [ -z "$(adb shell pidof $P)" ] && { echo "not running at $i" >> out/info.txt; GO >/dev/null; }; done
+snap screen; adb root; sleep 5; for n in 1_title 2_village 3_forest 4_boss; do adb pull /data/data/$P/files/shot_$n.png out/$n.png 2>&1 | tail -1; done
 adb shell dumpsys meminfo $P | grep -E "TOTAL|Graphics" >> out/info.txt
 adb logcat -d | grep -E "godot|Terrain|Fatal signal|DEBUG  " | grep -v "broadcast\|AppIndexer\|AppFetcher\|unknown function\|Unknown function" | cut -c1-240 | tail -300 > out/log.txt
 exit 0

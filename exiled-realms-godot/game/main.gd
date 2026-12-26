@@ -213,6 +213,32 @@ func _ready():
 	fx.sing("title")
 	ui.title()
 	get_tree().set_auto_accept_quit(false)
+	if "--shots" in OS.get_cmdline_user_args():
+		self_test()
+# Only runs in the test builds: plays a little and keeps its own pictures.
+func self_test():
+	testing = true
+	var shot := func(n: String):
+		await RenderingServer.frame_post_draw
+		var im := get_viewport().get_texture().get_image()
+		im.save_png("user://shot_%s.png" % n)
+		print("shot ", n, " ", im.get_size(), " fps ", Engine.get_frames_per_second(), " at ", Time.get_ticks_msec())
+	await shot.call("1_title")
+	for t in [["2_village", 2, 6, -7., 5.], ["3_forest", 5, 8, 1., -100.], ["4_boss", 9, 12, 0., -176.]]:
+		var s := FRESH.duplicate(true)
+		s.step = t[1]
+		s.level = t[2]
+		s.pos = [t[3], t[4]]
+		begin(s)
+		if t[1] == 9:
+			start_boss()
+		for i in (400 if t[1] == 9 else 90):
+			await get_tree().physics_frame
+			P.inp = Vector2(0, 1) if t[1] == 5 else Vector2.ZERO
+		if t[1] == 9:
+			P.attack()
+		await shot.call(t[0])
+	print("shots done")
 func step_frame():
 	await get_tree().process_frame
 	await get_tree().process_frame
