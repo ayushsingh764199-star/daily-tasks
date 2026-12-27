@@ -160,7 +160,7 @@ static func table(u: Ui, k: String, lv: int) -> PanelContainer:
 	var tt := int(S.temper)
 	var better: bool = int(S.weapon) > r.weapon
 	for q in [["Level", "%d" % S.level, "%d" % (r.level + up), S.level >= r.level + up],
-		["Blade", "Not mended" if S.weapon < 0 else Game.D.WEAPONS[S.weapon][0] + (" +%d" % tt if tt else ""), Game.D.WEAPONS[r.weapon][0] + (" +%d" % want_t if want_t else ""), S.weapon >= 0 and (better or tt >= want_t)],
+		["Blade", "Not mended" if S.weapon < 0 else Heroes.blade(int(S.weapon)) + (" +%d" % tt if tt else ""), Heroes.blade(int(r.weapon)) + (" +%d" % want_t if want_t else ""), S.weapon >= 0 and (better or tt >= want_t)],
 		["Armour", Tale.ARMOUR[S.armour][0], Tale.ARMOUR[r.armour][0], int(S.armour) >= r.armour]]:
 		v.add_child(Chapters.line(u, "tick" if q[3] else "todo", "%s: %s" % [q[0], q[1]], Ui.INK if q[3] else Ui.GOLD, "ready" if q[3] else "best with " + q[2], 28))
 	return p

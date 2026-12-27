@@ -18,6 +18,7 @@ var panel: Control
 var draw: Control
 var bars := {}
 var goal_c: Label
+var face_: TextureRect
 var goal_was := ""
 var goal_t := 0.
 var goal_l: Label
@@ -222,7 +223,8 @@ func _ready():
 	me.name = "Me"
 	me.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(me)
-	var face := pic("kael", 112)
+	face_ = pic("kael", 112)
+	var face := face_
 	face.position = Vector2(8, 8)
 	me.add_child(face)
 	xp_ring = Control.new()
@@ -519,7 +521,7 @@ func paint():
 			var tot := 1.
 			if k[0] == "s" and k.length() == 2:
 				cd = Game.P.cd[int(k[1])]
-				tot = Game.D.SKILLS[int(k[1])].cd
+				tot = Heroes.skills()[int(k[1])].cd
 			elif k == "potion":
 				cd = Game.P.pot
 				tot = 25.
@@ -527,7 +529,7 @@ func paint():
 				draw.draw_arc(b.p, r + 9 + 4 * sin(shine_t[int(k[1])] * 7), 0, TAU, 48, Color("#ffc45a"), 4, true)
 			disc("disc_down" if down else "disc_on" if on else "disc_main" if k == "attack" else "disc", b.p, r, o)
 			var z: float = r * 1.06
-			var ic := Color(GOLD if on else INK, o * (.35 if cd > 0 or (k[0] == "s" and k.length() == 2 and Game.P.mana < Game.D.SKILLS[int(k[1])].mana) else .95))
+			var ic := Color(GOLD if on else INK, o * (.35 if cd > 0 or (k[0] == "s" and k.length() == 2 and Game.P.mana < Heroes.skills()[int(k[1])].mana) else .95))
 			draw.draw_texture_rect(icons[k], Rect2(b.p - Vector2(z, z) / 2, Vector2(z, z)), false, ic)
 			if cd > 0:
 				draw.draw_arc(b.p, r - 4, -PI / 2, -PI / 2 + TAU * cd / tot, 48, Color(GOLD, .8 * o), 5, true)
@@ -536,9 +538,9 @@ func paint():
 				draw.draw_circle(b.p + Vector2(r, -r) * .72, 19, Color(.13, .14, .17, o), true, -1, true)
 				mid(str(Game.S.pots.health_small), b.p + Vector2(r, -r) * .72, 25, Color(INK, o))
 			if not ed.is_empty():
-				tag(k, b, PAD[k][1])
+				tag(k, b, Heroes.skills()[int(k[1])].name if k[0] == "s" and k.length() == 2 else PAD[k][1])
 			elif Game.P.swim or int(Game.S.count.get("b_" + k, 0)) < 4: # its name, until it has been used a few times
-				var nm: String = {"jump": "Up", "crouch": "Dive"}.get(k, PAD[k][1]) if Game.P.swim else PAD[k][1]
+				var nm: String = {"jump": "Up", "crouch": "Dive"}.get(k, PAD[k][1]) if Game.P.swim else Heroes.skills()[int(k[1])].name if k[0] == "s" and k.length() == 2 else PAD[k][1]
 				var nw := th.default_font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 				var at: Vector2 = b.p + Vector2(-nw / 2, b.r + 17)
 				draw.draw_string_outline(th.default_font, at, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 8, Color(0, 0, 0, .75))
@@ -1259,7 +1261,7 @@ func fade_in(what: Callable):
 	tw.tween_property(c, "color:a", 0., .6)
 	tw.tween_callback(c.queue_free)
 func unlocked(i: int):
-	var s: Dictionary = Game.D.SKILLS[i]
+	var s: Dictionary = Heroes.skills()[i]
 	get_tree().create_timer(2.6).timeout.connect(func(): toast(s.name, "New special attack. " + s.text, 5.5); Game.fx.play("ward"); Game.fx.burst(Game.P.position + Vector3.UP, 40, "#ff8a3a", 5, 1.5, .12, 1.); shine_t[i] = 9.)
 func play():
 	shut()
@@ -1294,8 +1296,11 @@ func close():
 		title()
 	else:
 		Game.I.state = "play"
+var arg_ := ""
 func screen(n: String):
 	shut()
+	arg_ = n.get_slice(":", 1) if ":" in n else ""
+	n = n.get_slice(":", 0)
 	open = n
 	drop_fingers()
 	if Game.I.state != "title":
@@ -1433,10 +1438,10 @@ func screen(n: String):
 			head.call("Bram’s forge")
 			money.call()
 			if S.weapon < 0:
-				var b := button("Mend for %d gold" % Tale.MEND, func(): S.gold -= Tale.MEND; S.weapon = 0; close(); Game.I.gear(); toast(D.WEAPONS[0][0], "Your blade is whole. Special attacks open as you level up.", 4); if Game.I.q().kind == "arm": Game.I.advance(), true)
+				var b := button("Mend for %d gold" % Tale.MEND, func(): S.gold -= Tale.MEND; S.weapon = 0; close(); Game.I.gear(); toast(Heroes.blade(0), "Your blade is whole. Special attacks open as you level up.", 4); if Game.I.q().kind == "arm": Game.I.advance(), true)
 				b.name = "Mend"
 				b.disabled = S.gold < Tale.MEND or S.step < Game.I.at("prologue_3b")
-				row.call(D.WEAPONS[0][0], "Your broken greatblade, made whole. Base attack %d, and special attacks open at levels 4, 6, 9 and 12.%s" % [int(D.WEAPONS[0][4]), "" if S.step >= Game.I.at("prologue_3b") else " Bram wants to see you defend the cart first."], b, Color(D.WEAPONS[0][2]), "blade")
+				row.call(Heroes.blade(0), "Your broken weapon, made whole. Base attack %d, and special attacks open at levels 4, 6, 9 and 12.%s" % [int(D.WEAPONS[0][4]), "" if S.step >= Game.I.at("prologue_3b") else " Bram wants to see you defend the cart first."], b, Color(D.WEAPONS[0][2]), "blade")
 			else:
 				var w: Array = D.WEAPONS[S.weapon]
 				row.call(w[0], "%s. Base attack %d." % [w[1], int(w[4])], null, Color(w[2]), "blade")
@@ -1540,7 +1545,7 @@ func screen(n: String):
 				sl.custom_minimum_size = Vector2(420, 60)
 				sl.value_changed.connect(func(x): cf[q[1]] = x; Game.I.set_vol(); Game.I.save_cfg())
 				row.call(q[0], "", sl)
-			for q in [["View from Kael’s eyes", "fp"], ["Camera shake", "shake"], ["Calm effects (less flashing)", "calm"], ["Bigger text (after reopening)", "big"], ["Vibration", "buzz"], ["Blood", "blood"], ["Left-handed buttons", "left"], ["Show pictures per second", "showfps"]]:
+			for q in [["View from the hero’s eyes", "fp"], ["Camera shake", "shake"], ["Calm effects (less flashing)", "calm"], ["Bigger text (after reopening)", "big"], ["Vibration", "buzz"], ["Blood", "blood"], ["Left-handed buttons", "left"], ["Show pictures per second", "showfps"]]:
 				if not cf.has(q[1]):
 					cf[q[1]] = false
 				row.call(q[0], "", cyc.call(q[1], [true, false], {true: "On", false: "Off"}))
@@ -1549,14 +1554,19 @@ func screen(n: String):
 			text.call("Story, characters and world: The Exiled Realms development kit.")
 			for c in [["Godot Engine", "MIT licence"], ["Cat’s Godot 4 Souls-Like Template, by Cat Prisbrey", "Fighting and movement motions, sword trail and many sounds. Public domain."], ["Carnegie Mellon University Motion Capture Database", "Walking, running, punches and resting motions of real people. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."], ["Kokoro speech model, by hexgrad", "The spoken voices are made by a computer with this model. Apache 2.0 licence."], ["KayKit Adventurers, by Kay Lousberg", "Spell and everyday motions. CC0."], ["Phantom Camera, by Marcus Skov and contributors", "Camera. MIT licence."], ["LimboAI, by Serhii Snitsaruk and contributors", "Enemy behaviour. MIT licence."], ["Terrain3D, by Cory Petkovsek, Roope Palmroos and contributors", "Used to build the land. MIT licence."], ["MakeHuman community, packed by Ara 3D", "Human bodies, skins, eyes and hair. CC0."], ["Poly Haven, ambientCG and cgbookcase", "Wall, roof, wood, cloth, ground, plant and rock pictures. CC0."], ["Alegreya Sans and Cinzel", "Fonts. SIL Open Font License."]]:
 				row.call(c[0], c[1], null)
+		"hero":
+			head.call(Heroes.row(arg_)[1], false)
+			meet_hero(arg_, v)
 		"roster":
-			head.call("Choose your hero", false)
+			head.call("Choose your hero", Game.I.q().kind != "roster")
+			if Game.I.q().kind != "roster":
+				text.call("Level, gear and gold stay the same for all of them. Each has their own weapon, blows and special attacks.")
 			var g := HBoxContainer.new()
 			g.add_theme_constant_override("separation", 12)
 			v.add_child(g)
 			for i in D.HEROES.size():
 				var r: Array = D.HEROES[i]
-				var ok: bool = r[0] == "kael"
+				var ok: bool = not (Game.I.party.on and Game.I.party.friends().any(func(k): return Game.I.party.allies[k].hero == r[0]))
 				var c := VBoxContainer.new()
 				c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				var b := TextureButton.new()
@@ -1566,10 +1576,12 @@ func screen(n: String):
 				b.custom_minimum_size.y = 330
 				b.modulate = Color.WHITE if ok else Color(.35, .35, .38)
 				b.name = "pick_" + r[0]
-				b.pressed.connect(choose_hero.bind(ok))
+				b.pressed.connect(choose_hero.bind(r[0], ok))
+				if r[0] == Heroes.mine() and Game.I.q().kind != "roster":
+					b.modulate = Color(1.25, 1.15, .95)
 				c.add_child(b)
 				c.add_child(label(r[1], 26, INK if ok else DIM, true))
-				var d := label(r[3] if ok else "Comes later", 22, DIM)
+				var d := label(r[3] if ok else "Your friend", 22, DIM)
 				c.add_child(d)
 				g.add_child(c)
 		"ready":
@@ -1656,6 +1668,21 @@ func card(a: String, b: String, c: Control, col := INK, ic := "") -> PanelContai
 		h.add_child(c)
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	return p
+## The picture of a special attack, in front of its card.
+func marked(p: PanelContainer, id: String, i: int, open := true) -> PanelContainer:
+	var t := TextureRect.new()
+	t.texture = load(sign_of(id, i))
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.custom_minimum_size = Vector2(54, 54)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.modulate = Color("#e2c27d") if open else Color("#8a8272")
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.get_child(0).add_child(t)
+	p.get_child(0).move_child(t, 0)
+	return p
+func sign_of(id: String, i: int) -> String:
+	return "res://ui/icons/%s.svg" % (PAD["s%d" % i][0] if id == "kael" else "h_%s%d" % [id, i])
 func purse_row() -> HBoxContainer:
 	var S := Game.S
 	var h := HBoxContainer.new()
@@ -1684,10 +1711,15 @@ func hero_page(v: VBoxContainer):
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	left.add_child(row)
-	row.add_child(label("Kael", 38, INK, true))
+	row.add_child(label(Heroes.name_(), 38, INK, true))
 	var l2 := label("  Level %d%s" % [S.level, ", exile %d" % (S.exile + 1) if S.exile else ""], 30, GOLD)
 	l2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(l2)
+	if S.step > Game.I.at("prologue_5"):
+		var sw := button("Change hero", screen.bind("roster"))
+		sw.name = "ChangeHero"
+		sw.disabled = Game.I.party.fighting() or Game.P.dead > 0
+		left.add_child(sw)
 	var xp := ProgressBar.new()
 	xp.show_percentage = false
 	xp.custom_minimum_size.y = 18
@@ -1727,7 +1759,7 @@ func hero_page(v: VBoxContainer):
 		mid_.add_child(card(Tale.HANDS[int(S.weapon)][0], "Bram can mend your broken blade", null, INK, "blade"))
 	else:
 		var w: Array = D.WEAPONS[S.weapon]
-		mid_.add_child(card(w[0], "%s greatblade. %s" % [w[1], w[6]], null, Color(w[2]), "blade"))
+		mid_.add_child(card(Heroes.blade(int(S.weapon)), "%s %s. %s" % [w[1], Heroes.ALL[Heroes.mine()].kind, w[6] if Heroes.mine() == "kael" else "%s: %s" % Heroes.ALL[Heroes.mine()].pass], null, Color(w[2]), "blade"))
 	var ar: Array = Tale.ARMOUR[S.armour]
 	mid_.add_child(card(ar[0], ar[1], null, Color(ar[3]), "armour"))
 	if S.horse:
@@ -1749,10 +1781,10 @@ func hero_page(v: VBoxContainer):
 		right.add_child(card("%s  %s" % [p[1], "◆".repeat(S[p[0]]) + "◇".repeat(5 - S[p[0]])], p[2], ab, INK, p[3]))
 	if S.weapon >= 0:
 		right.add_child(heading("Skills", "blade"))
-		for s in D.SKILLS:
-			var si: int = D.SKILLS.find(s)
+		for s in Heroes.skills():
+			var si: int = Heroes.skills().find(s)
 			var op := Game.opened(si)
-			right.add_child(card(s.name if op else "%s: opens at level %d" % [s.name, Game.OPENS[si]], "%s Ready after %d seconds." % [s.text, int(s.cd)] if op else s.text, null, INK if op else DIM))
+			right.add_child(marked(card(s.name if op else "%s: opens at level %d" % [s.name, Game.OPENS[si]], "%s Ready after %d seconds." % [s.text, int(s.cd)] if op else s.text, null, INK if op else DIM), S.hero, si, op))
 	if S.gems.size():
 		var ng := button("Walk the exile again", func(): pass)
 		var sure := [false]
@@ -1789,12 +1821,11 @@ func hero_view() -> Control:
 	cam.position = Vector3(0, 1.12, 4.75)
 	cam.rotation_degrees.x = -2
 	w.add_child(cam)
-	hero_a = Actor.new("kael%d" % Game.S.armour, Color.WHITE, false)
+	hero_a = Actor.new(Heroes.model(Heroes.mine(), int(Game.S.armour)), Color.WHITE, false)
 	w.add_child(hero_a)
 	hero_a.rotation.y = hero_yaw
 	hero_a.play("w_stand", 0)
-	if Game.S.weapon > -2:
-		hero_a.arm("stick" if Game.S.weapon < 0 else ["w0", "w1", "w2"][clampi(Game.S.weapon, 0, 2)])
+	Heroes.arm(hero_a, Heroes.mine(), int(Game.S.weapon))
 	c.gui_input.connect(func(e): if e is InputEventMouseMotion and e.button_mask and hero_a: hero_yaw += e.relative.x * .01; hero_a.rotation.y = hero_yaw)
 	c.add_to_group("own_drag")
 	return c
@@ -1973,7 +2004,7 @@ func about(f: Folk, st: int, used: Array):
 	var b := talk_panel(s[1], s[2], q[0])
 	Game.fx.play("talk")
 	b.add_child(button("“" + q[1] + "”", func():
-		var c := talk_panel("Kael", "", "“" + q[1] + "”", true)
+		var c := talk_panel(Heroes.name_(), "", "“" + q[1] + "”", true)
 		c.add_child(button("Next", func(): topics(f, q[2], used), true)), true))
 	b.add_child(button("Say nothing", func(): topics(f, "…", used)))
 func helped(f: Folk, a: Array, used: Array):
@@ -2005,7 +2036,7 @@ func scene(f: Folk, who: String, L: Array, pick: Array, done: Callable):
 	said(who, L, 0, pick, func(k): talk_done(); done.call(k))
 func said(who: String, L: Array, i: int, pick: Array, done: Callable):
 	var me: bool = L[i][0] == ""
-	var b := talk_panel("Kael" if me else L[i][0], "", "“" + L[i][1] + "”" if me else L[i][1], me)
+	var b := talk_panel(Heroes.name_() if me else L[i][0], "", "“" + L[i][1] + "”" if me else L[i][1], me)
 	Game.fx.play("talk")
 	if i < L.size() - 1:
 		b.add_child(button("Next", said.bind(who, L, i + 1, pick, done), true))
@@ -2243,7 +2274,7 @@ func worry(f: Folk, used: Array):
 		q.add_child(button(s[6], answer.bind(f, s[6], s[7], used)))
 		q.add_child(button(s[8], answer.bind(f, s[8], s[9], used))), true))
 func answer(f: Folk, mine: String, theirs: String, used: Array):
-	var b := talk_panel("Kael", "", "“" + mine + "”", true)
+	var b := talk_panel(Heroes.name_(), "", "“" + mine + "”", true)
 	b.add_child(button("Next", func(): Game.fx.play("talk"); topics(f, theirs, used), true))
 func lines(id: String, T: Dictionary, L: Array, i: int, after: Array, ask: Array, sd, first: bool):
 	var b := talk_panel(T.name, T.job, L[i])
@@ -2403,9 +2434,55 @@ func visit(done: Callable, n: String):
 ## Is a page open, or about to open?
 func busy_page() -> bool:
 	return open != "" or Game.I.state != "play"
-func choose_hero(ok: bool):
-	if ok:
-		close()
-		say("“" + Game.D.KAEL.line + "”", 4)
+func choose_hero(id: String, ok: bool):
+	if not ok:
+		say("Your friend plays %s. Choose somebody else." % Heroes.name_(id), 3)
+		return
+	screen("hero:" + id)
+## One hero, before you decide: who they are and what they can do.
+func meet_hero(id: String, v: VBoxContainer):
+	var r := Heroes.row(id)
+	var H: Dictionary = Heroes.ALL[id]
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 26)
+	v.add_child(h)
+	var i := TextureRect.new()
+	i.texture = load("res://art/h_%s.jpg" % id)
+	i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	i.custom_minimum_size = Vector2(300, 440)
+	i.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	h.add_child(i)
+	var x := VBoxContainer.new()
+	x.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	x.add_theme_constant_override("separation", 9)
+	h.add_child(x)
+	x.add_child(label("%s, %s" % [r[2], r[3].to_lower()], 30, GOLD))
+	var ln := label("“" + H.line + "”", 28, Color("#d6cdb9"))
+	ln.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	x.add_child(ln)
+	x.add_child(card(Heroes.blade(maxi(0, int(Game.S.weapon)), id), "Fights with a %s." % H.kind if not H.kind.ends_with("s") else "Fights with %s." % H.kind, null, INK, "blade"))
+	x.add_child(card(H.pass[0], H.pass[1], null, GOLD, "deed"))
+	for s in Heroes.skills(id):
+		x.add_child(marked(card(s.name, s.text, null, INK), id, Heroes.skills(id).find(s)))
+	var k := HBoxContainer.new()
+	k.add_theme_constant_override("separation", 14)
+	v.add_child(k)
+	k.add_child(button("Back", screen.bind("roster")))
+	var go_ := button("Play as " + r[1], take_hero.bind(id), true)
+	go_.name = "take_" + id
+	k.add_child(go_)
+## The face in the corner and the pictures on the special buttons.
+func portrait():
+	var id := Heroes.mine()
+	if face_:
+		face_.texture = tx(id)
+	for i in 4:
+		icons["s%d" % i] = load(sign_of(id, i))
+func take_hero(id: String):
+	var first: bool = Game.I.q().kind == "roster"
+	close()
+	Game.I.become(id)
+	if first:
 		Game.I.advance()
 		Game.I.roam()

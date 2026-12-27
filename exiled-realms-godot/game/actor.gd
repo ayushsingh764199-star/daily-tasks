@@ -13,6 +13,7 @@ var mats := []
 var acc := 0.
 var skip := 0
 var armed: Node3D
+var gear := [] # the weapons of the other heroes
 var flow: Flow
 var mouth: Mouth
 var real := "" # the motion that is really playing
@@ -47,6 +48,7 @@ func _init(k: String, tint := Color.WHITE, cloak := true):
 			var more: AnimationLibrary = load("res://anim/real.res")
 			for n in more.get_animation_list():
 				lib.add_animation(n, more.get_animation(n))
+			Heroes.clips(lib)
 			stand("w_stand", {"uaL": Vector3(.04, 0, .05), "uaR": Vector3(.04, 0, -.05), "faL": Vector3(-.10, 0, 0), "faR": Vector3(-.10, 0, 0)}, {"chest": Vector3(.022, .05, .012), "head": Vector3(.03, .30, .02), "hips": Vector3(0, .02, .014), "uaL": Vector3(.03, 0, .015), "uaR": Vector3(.03, 0, -.015), "thL": Vector3(0, 0, -.014), "thR": Vector3(0, 0, -.014)})
 			stand("w_fold", {"uaL": Vector3(-.42, 0, -.10), "uaR": Vector3(-.42, 0, .10), "faL": Vector3(-1.35, 0, -.75), "faR": Vector3(-1.45, 0, .75), "chest": Vector3(-.03, 0, 0)}, {"chest": Vector3(.02, .04, .01), "head": Vector3(.03, .34, .02), "hips": Vector3(0, .02, .012)})
 			stand("w_bow", {"hips": Vector3(.38, 0, 0), "thL": Vector3(-.38, 0, 0), "thR": Vector3(-.38, 0, 0), "chest": Vector3(.52, 0, 0), "head": Vector3(.34, 0, 0), "uaR": Vector3(-.55, 0, .30), "faR": Vector3(-1.55, 0, .85), "uaL": Vector3(.45, 0, .10), "faL": Vector3(-.25, 0, 0)}, {"chest": Vector3(.012, .01, .004)})

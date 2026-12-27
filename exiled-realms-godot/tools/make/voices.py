@@ -9,8 +9,8 @@ O='/tmp/vo/'; R=24000
 so=ort.SessionOptions(); so.intra_op_num_threads=1
 K=Kokoro.from_session(ort.InferenceSession('/tmp/tts/kokoro-v1.0.int8.onnx',so,providers=['CPUExecutionProvider']),'/tmp/tts/voices-v1.0.bin')
 # voice, pace, pitch, effect
-CAST={'Vespera':('af_heart',.80,.97,'fog'),'Elin Vane':('af_sky',.95,1.03,'open'),'Story':('bm_george',.88,.97,'room'),'Kael':('bm_lewis',.92,.90,'helm'),'Garrick Vane':('am_onyx',.90,.93,'open'),'Orsa':('af_nicole',.92,.96,'fog'),'Ser Aldric':('am_fenrir',.84,.82,'iron'),'Morthael':('bm_george',.86,.79,'grave'),
-'Rowan':('bm_fable',.95,.94,''),'Bram':('am_michael',.95,.86,''),'Iona':('bf_alice',.96,.98,''),'Mara':('bf_isabella',.90,.96,''),'Silas':('bm_daniel',.86,.88,''),'Lost traveller':('am_liam',1.05,1.04,''),'Sergeant Holt Brannick':('am_eric',.94,.93,'')}
+CAST={'Story':('bm_george',.88,.97,'room'),'Kael':('bm_lewis',.92,.90,'helm'),'Garrick Vane':('am_onyx',.90,.93,'open'),'Orsa':('af_nicole',.92,.96,'fog'),'Ser Aldric':('am_fenrir',.84,.82,'iron'),'Morthael':('bm_george',.86,.79,'grave'),
+'Rowan':('bm_fable',.95,.94,''),'Bram':('am_michael',.95,.86,''),'Iona':('bf_alice',.96,.98,''),'Mara':('bf_isabella',.90,.96,''),'Silas':('bm_daniel',.86,.88,''),'Draven':('am_puck',.96,.92,''),'Ragnar':('am_onyx',.93,.92,''),'Azrael':('bm_daniel',.90,.95,''),'Seraphina':('bf_emma',.92,.95,''),'Lyra':('af_heart',1.0,1.01,''),'Ravenna':('bf_isabella',.90,.90,''),'Celestia':('af_bella',.96,1.02,''),'Lost traveller':('am_liam',1.05,1.04,''),'Sergeant Holt Brannick':('am_eric',.94,.93,'')}
 MEN=['am_adam','am_echo','am_eric','am_liam','am_michael','am_puck','am_onyx','bm_daniel','bm_fable','bm_george','bm_lewis','am_fenrir']; WOM=['af_alloy','af_aoede','af_bella','af_heart','af_jessica','af_kore','af_nova','af_river','af_sarah','bf_alice','bf_emma','bf_isabella','bf_lily']
 def cast(l):
     w=l['who']

@@ -79,7 +79,8 @@ func fill(n: int):
 			var p := Mate.new()
 			p.peer = -i
 			p.num = i
-			p.who = "Companion %d" % i
+			p.hero = spare(i)
+			p.who = Heroes.name_(p.hero)
 			Game.I.add_child(p)
 			allies[-i] = p
 			p.rally(true)
@@ -88,6 +89,44 @@ func fill(n: int):
 	if n == 0 and on and peer == null:
 		stop()
 	Game.ui.friends_changed()
+## Which hero takes this empty place: one that nobody plays.
+func spare(i: int) -> String:
+	var used := [Heroes.mine()]
+	for k in allies:
+		if k != -i:
+			used.append(allies[k].hero)
+	for h in Heroes.JOIN:
+		if not h in used:
+			return h
+	return Heroes.JOIN[(i - 1) % 8]
+## The player has become somebody else: a companion who was that hero makes room.
+func recast():
+	for p in mates():
+		if p.hero == Heroes.mine() or friends().any(func(k): return allies[k].hero == p.hero):
+			p.hero = spare(p.num)
+			p.who = Heroes.name_(p.hero)
+			p.gear = ""
+			p.fit()
+## Another hero's skill, seen on this phone.
+@rpc("any_peer", "reliable") func cast_(n: String, yw: float):
+	var w = allies.get(multiplayer.get_remote_sender_id())
+	if w and is_finite(yw) and Heroes.MOVES.has(w.hero) and Heroes.MOVES[w.hero].has(n) and w.position.distance_to(Game.P.position) < 60:
+		w.yaw = yw
+		for g in w.a.gear:
+			if g is Heroes.Float:
+				g.kick = 1.
+		Heroes.after(float(Heroes.MOVES[w.hero][n].hit[0]), w, show_cast.bind(w, n))
+func show_cast(w, n: String):
+	if is_instance_valid(w) and Heroes.MOVES.has(w.hero) and Heroes.MOVES[w.hero].has(n):
+		Heroes.beat(w, w.hero, n)
+@rpc("any_peer", "reliable") func ail_(id: int, kind: String, sec: float):
+	if host and foes.has(id) and is_instance_valid(foes[id]) and kind in ["slow", "hold", "mark"] and is_finite(sec):
+		if kind == "mark" or Heroes.small(foes[id]):
+			foes[id].set_meta(kind, Heroes.now + clampf(sec, 0., 8.))
+@rpc("any_peer", "reliable") func aid_(heal: float, shield: float, sec: float):
+	var w = allies.get(multiplayer.get_remote_sender_id())
+	if w and is_finite(heal) and is_finite(shield) and is_finite(sec) and w.position.distance_to(Game.P.position) < 20:
+		Heroes.take(clampf(heal, 0., .5), clampf(shield, 0., .4), clampf(sec, 0., 8.))
 ## Bring the companions back after a door that didn't open, or a game that closed.
 func refill():
 	if Game.S.size():
@@ -598,10 +637,10 @@ var marks := {}
 func pose() -> Array:
 	var P := Game.P
 	var f := P.a.flow
-	return [P.position.x, P.position.y, P.position.z, P.yaw, P.a.real, P.a.ap.speed_scale, P.a.count, P.jy, f.pitch if f else 0., f.twist if f else 0., P.hp, float(Game.stat().hp), P.dead, P.dodge, P.pot, P.crouch, int(Game.S.armour), int(Game.S.weapon), int(Game.S.level)]
+	return [P.position.x, P.position.y, P.position.z, P.yaw, P.a.real, P.a.ap.speed_scale, P.a.count, P.jy, f.pitch if f else 0., f.twist if f else 0., P.hp, float(Game.stat().hp), P.dead, P.dodge, P.pot, P.crouch, int(Game.S.armour), int(Game.S.weapon), int(Game.S.level), Heroes.mine()]
 @rpc("any_peer", "unreliable") func pose_(d: Array):
 	var id := multiplayer.get_remote_sender_id()
-	if d.size() == 19 and allies.has(id) and d[4] is String:
+	if d.size() == 20 and allies.has(id) and d[4] is String and d[19] is String:
 		for i in [0, 1, 2, 3, 5, 7, 8, 9, 10, 11, 12, 13, 14]:
 			if not (d[i] is float or d[i] is int) or not is_finite(d[i]):
 				return
@@ -622,7 +661,7 @@ func pose() -> Array:
 	if host and who and allies.get(id) is Mate and allies[id].dead > 0 and who.position.distance_to(allies[id].position) < 5:
 		allies[id].stand(.45)
 @rpc("authority", "unreliable") func mate_pose(id: int, d: Array):
-	if guest() and allies.has(id) and d.size() == 19:
+	if guest() and allies.has(id) and d.size() == 20:
 		allies[id].hear(d)
 func stand(part: float):
 	var P := Game.P

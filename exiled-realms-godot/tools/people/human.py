@@ -36,6 +36,7 @@ def target(V,n,k):
 def arc(a,b):
     a=a/np.linalg.norm(a); b=b/np.linalg.norm(b); v=np.cross(a,b); c=a@b
     if c>.99999: return np.eye(3)
+    if c<-.99999: return np.diag([1.,-1.,-1.]) if abs(a[0])<.5 else np.diag([-1.,-1.,1.])
     K=np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]]); return np.eye(3)+K+K@K/(1+c)
 def axr(u,t):
     u=u/np.linalg.norm(u); K=np.array([[0,-u[2],u[1]],[u[2],0,-u[0]],[-u[1],u[0],0]]); return np.eye(3)+np.sin(t)*K+(1-np.cos(t))*K@K
@@ -227,7 +228,7 @@ class Person:
         """closest skin weights, for things worn on the body"""
         i=cKDTree(s.V[:NV]).query(pt)[1]; return s.W[i]
     # ---- skin, eyes, brows, hair in one picture ----
-    def face(s,skin,eye='brown',brow=1,browc='3a2a20',hair=None,hairc='4a3020',sleeves=True,tone=(1,1,1),bald=False,stub=0,arms=False,feet=False,chest=False,cap=False):
+    def face(s,skin,eye='brown',brow=1,browc='3a2a20',hair=None,hairc='4a3020',sleeves=True,tone=(1,1,1),bald=False,stub=0,arms=False,feet=False,chest=False,cap=False,lash=0,lip=None):
         nk=s.j['head'][1]; keep=(s.dom==RI['head'])|((s.V[:,1]>nk-.09)&(s.dom==RI['chest'])&(abs(s.V[:,0])<.13)) ; h=(s.dom==RI['haL'])|(s.dom==RI['haR'])
         if arms: h|=np.isin(s.dom,[RI[x] for x in('faL','faR','uaL','uaR')])
         if chest: keep|=(s.dom==RI['chest'])
@@ -259,6 +260,7 @@ class Person:
             im=cv2.resize(im,(w,hh),interpolation=cv2.INTER_AREA); s.atlas[y:y+hh,x:x+w]=im.astype(np.uint8); P=X[up[:,0]]; W_=Wr[up[:,0]]; N=normals(X,np.concatenate([fv[:,:3],fv[~T3][:,[0,2,3]]]))[up[:,0]]; s.add(P,F,W_,'ffffff','fur',.6,N=N,uv=np.stack([(x+t[:,0]*w)/1024,(y+(1-t[:,1])*hh)/1024],1),skin=True,soft=.3 if cut else 0); s.S[-1]['fine']=not f.startswith('hair'); return P
         prox('eyes_low-poly.pack',f'eyes_{eye}.png',800,890,134,134,cut=False); s.S[-1]['K'][:,0]=.12
         if brow: prox(f'eyebrows_eyebrow{brow:03d}.pack',f'eyebrows_eyebrow{brow:03d}.png',540,890,256,134,browc,gain=1.4)
+        if lash: prox(f'eyelashes_eyelashes{lash:02d}.pack',f'eyelashes_eyelashes{lash:02d}.png',934,890,90,134,'120e0e')
         if hair:
             c=json.load(open(DIR+'catalog.json')); m=next(o for o in c['hair'] if o['id']==hair)['material']; prox(f'hair_{hair}.pack',m.get('dye') or m['diffuse'],540,374,484,512,hairc); hx=s.S[-1]['V']; s.S[-1]['N']=un(un(hx-np.array([0,s.eye[0,1]+.03,-.01]))*.6+s.S[-1]['N']*.4)
         if hair or stub: # darken the scalp under the hair
@@ -280,6 +282,7 @@ class Person:
             ps_=ps
             for p in ps: F.append(p['F']+o); o+=len(p['V']); (keepf.extend([nf,nf+len(p['F'])]) if p.get('fine') else 0); nf+=len(p['F'])
             F=np.concatenate(F); d,i=t.query(V+N*.02,k=24,distance_upper_bound=.13); ok=np.isfinite(d); X=np.where(ok[...,None],allv[pick][np.minimum(i,len(pick)-1)]-V[:,None],0); l=np.linalg.norm(X,axis=2)+1e-6; c=np.clip((X*N[:,None]).sum(2)/l-.15,0,1)*np.clip(1-l/.14,0,1)*ok; ao=np.clip(1.08-c.sum(1)*.30,.30,1); ao*=np.concatenate([p['ao'] if p['ao'] is not None else np.ones(len(p['V'])) for p in ps])
+            if kind and getattr(s,'soft_face',0): ao=1-(1-ao)*s.soft_face
             W=np.c_[W,np.zeros((len(V),max(0,4-W.shape[1])))]; idx=np.argsort(-W,1)[:,:4]; idx=np.minimum(idx,len(s.R)-1) if W.shape[1]>len(s.R) else idx; w=np.take_along_axis(W,idx,1); w/=w.sum(1,keepdims=True); F=F[:,[0,2,1]] # Godot winds the other way
             r={}; n=len(V)
             for k,a in dict(P=V.astype('f4'),N=N.astype('f4'),C=np.c_[C,ao].astype('f4'),K=np.clip(K*255,0,255).astype('u1'),R=np.c_[V,L].astype('f4'),UV=UVs.astype('f4'),BI=idx.astype('i4'),BW=w.astype('f4'),I=F.astype('i4')).items(): b=a.tobytes(); r[k]=[len(B),len(b)]; B+=b

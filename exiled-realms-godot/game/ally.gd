@@ -20,6 +20,7 @@ var level := 1
 var to := Vector3.ZERO
 var to_yaw := 0.
 var gear := ""
+var hero := "kael"
 var n := -1
 var tag: Label3D
 var pit := 0.
@@ -36,16 +37,16 @@ func _ready():
 	add_child(tag)
 	dress(0, -2)
 func dress(ar: int, w: int):
-	var k := "%d/%d" % [ar, w]
+	var k := "%s/%d/%d" % [hero, ar if hero == "kael" else 0, w]
 	if k == gear:
 		return
 	gear = k
 	if a:
 		a.queue_free()
-	a = Actor.new("kael%d" % clampi(ar, 0, 2), TINTS[(peer if peer > 0 else 1 - peer) % TINTS.size()])
+	a = Actor.new(Heroes.model(hero, ar), TINTS[(peer if peer > 0 else 1 - peer) % TINTS.size()] if hero == "kael" else Color.WHITE)
 	add_child(a)
-	a.scale = Vector3.ONE * 1.075
-	a.arm("" if w == -2 else "stick" if w == -1 else ["w0", "w1", "w2"][clampi(w, 0, 2)])
+	a.scale = Vector3.ONE * Heroes.size(hero)
+	Heroes.arm(a, hero, w)
 	a.play("w_stand", 0)
 	n = -1
 ## [x, y, z, yaw, motion, speed, count, height above ground, lean, waist, hp, top, dead, dodge, pot, crouch, armour, weapon, level]
@@ -65,6 +66,7 @@ func hear(d: Array):
 	pot = d[14]
 	crouch = d[15]
 	level = d[18]
+	hero = Heroes.ok(d[19])
 	dress(d[16], d[17])
 	if d[6] != n or a.real != d[4]:
 		var again: bool = d[6] != n and n >= 0

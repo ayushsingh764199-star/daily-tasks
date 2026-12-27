@@ -7,7 +7,7 @@ Version 0.10.1, 27 December 2026. Follows `07_Technical/04_Implementation_Roadma
 | 0 | Project, Android build, checked data | Done. The kit's own validator passes: 8 heroes, 9 bosses, 16 regions, 46 NPCs, 48 weapons, 240 armour pieces |
 | 1 | Hearthcross, Haunted Forest, Kael, Morthael, quests, save and retry, plus the owner's requests: town, night raids, inns, horse, three villains, films, open world, 40 side quests, bounties and the Veil | Built. **Gate still open:** needs a 15-minute play test on a real phone |
 | 2 | Local Wi-Fi rooms: 2, then 4, then 8 players, AI fills empty places | Rooms for up to 8 work. Companions played by the phone fill empty places (0.9.0). Tested with two copies on one computer. **Gate still open:** needs real phones |
-| 3 | All eight heroes with their own models, moves and weapons | Not started. Kael has three stages of dress |
+| 3 | All eight heroes with their own models, moves and weapons | Playable (0.11.0): seven new models, seven weapon families in six forms, 28 special attacks, voices. Not built: personal quests, armour looks for the seven, skill trees |
 | 4 | Regions and guardians 1 to 4 | Guardian 1 of 4 |
 | 5 | Other regions, all 46 NPCs, 48 weapons, 240 armour pieces, guardians 5 to 8 | Not started. Kael's 6 blades are in |
 | 6 | Sovereign's Exile, Aurevon, endings (plan for the last battle: `FINALE.md`), New Game+ | Not started |
@@ -15,7 +15,7 @@ Version 0.10.1, 27 December 2026. Follows `07_Technical/04_Implementation_Roadma
 
 ## Tested
 
-- `tools/tests.gd`: 1033 checks: real falls off a roof, all 58 chimneys, scrolling, jump and climb limits, falling, waystones, blood, all 39 doors, the end films, companions, losing and getting stronger, horde hunts, rematches, the strength maths, objectives, houses, voices, conversations, item drops, hides, leather work, legendary animals, zombies, map marks, guide pages, special attack levels, numbers, story order, rewards, saves, real finger touches on every button, the town, night raids, gear, the horse, films, the edges of the land, waystones, chests, charms, deeds, all 100 floors of the Veil and the second exile.
+- `tools/tests.gd`: 1138 checks: all eight heroes, real falls off a roof, all 58 chimneys, scrolling, jump and climb limits, falling, waystones, blood, all 39 doors, the end films, companions, losing and getting stronger, horde hunts, rematches, the strength maths, objectives, houses, voices, conversations, item drops, hides, leather work, legendary animals, zombies, map marks, guide pages, special attack levels, numbers, story order, rewards, saves, real finger touches on every button, the town, night raids, gear, the horse, films, the edges of the land, waystones, chests, charms, deeds, all 100 floors of the Veil and the second exile.
 - `tools/qtest.gd`: a script checks every quest place and plays all 40 side quests and 120 bounties from start to reward. It skips the walking and the fights.
 - `tools/bot.gd`: a script plays the whole story from the first talk to Morthael's defeat. It is not a person, so it says nothing about fun or difficulty.
 - `tools/duo.gd`: two copies of the game play the story together over the network: joining, shared enemies, falling and helping up, Aldric, Morthael, and companions beside a friend. 58 checks.
@@ -29,13 +29,13 @@ Version 0.10.1, 27 December 2026. Follows `07_Technical/04_Implementation_Roadma
 
 - **Vulkan pictures on Android.** This is the normal mode on real phones. The game starts in it, but the test phone cannot show Vulkan pictures from any Godot app, not even a plain test screen.
 - Playing together on two real phones, or with more than two real players.
-- How many companions a real phone can draw smoothly. Each is a full hero model.
+- How many companions a real phone can draw smoothly. In one village picture three add 11% triangles and seven add 38%.
 - A real phone: speed, heat, battery and how the touch buttons feel.
 - Android versions other than the one in the workflow.
 
 ## Known limits
 
-- 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
+- 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
 - 0.5.0 has a new signing key, so 0.4 must be uninstalled first, which deletes its save. The key is now kept in the build cache. If GitHub clears that cache, this happens again.
 - **Length.** The goal for the finished game is 100 hours. This version has one guardian of nine and is much shorter. No real player has timed it.
 - About 570,000 triangles in the measured village view (775,000 before 0.8.0) are drawn per picture on Auto graphics, shadows included. The kit aims for 200,000 to 500,000. Low graphics draws less.

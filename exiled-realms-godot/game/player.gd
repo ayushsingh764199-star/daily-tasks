@@ -1,5 +1,5 @@
 class_name Player extends CharacterBody3D
-## Kael.
+## The hero this phone plays: Kael, or one of the other seven.
 const MOVES := {
 	"a1": {"an": "Heavy2", "from": .10, "sp": 1.45, "len": .80, "hit": [.28, .52], "co": .65, "reach": 2.8, "arc": 2.2, "step": 1.8},
 	"a2": {"an": "Heavy1", "from": .42, "sp": 1.35, "len": .74, "hit": [.29, .42], "co": .8, "reach": 2.9, "arc": 1.5, "step": 1.6},
@@ -37,6 +37,13 @@ var cd := [0., 0., 0., 0.]
 var pot := 0.
 var buff := 0.
 var res := 0
+var hero := "kael"
+var size_ := 1.075
+var absorb := 0. # damage a shield can still take
+var absorb_t := 0.
+var veil := 0 # Draven's Veil, Ragnar's Impact, Ravenna's Essence
+var last_skill := ""
+var still := 0.
 var ward_t := 0.
 var lock = null
 var quiet := 0.
@@ -112,7 +119,7 @@ func _ready():
 	ward.mesh = s
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
-	m.shader.code = "shader_type spatial;render_mode unshaded,blend_add,fog_disabled,cull_disabled,depth_draw_never;instance uniform float a=0.;varying vec3 p;void vertex(){p=VERTEX;}void fragment(){vec3 n=normalize(p);if(n.z<.15||abs(n.y)>.75)discard;vec2 u=vec2(atan(n.x,n.z)*3.2,n.y*4.);vec2 g=abs(fract(vec2(u.x+step(.5,fract(u.y*.5))*.5,u.y))-.5);float l=smoothstep(.40,.5,max(g.x,g.y));float e=smoothstep(.40,.15,n.z)+smoothstep(.6,.75,abs(n.y));ALBEDO=vec3(1.5,.45,.15)*(l*.55+e*.9+.10+.10*sin(TIME*6.+u.y*9.))*a;}"
+	m.shader.code = "shader_type spatial;render_mode unshaded,blend_add,fog_disabled,cull_disabled,depth_draw_never;instance uniform float a=0.;instance uniform vec3 co=vec3(1.5,.45,.15);varying vec3 p;void vertex(){p=VERTEX;}void fragment(){vec3 n=normalize(p);if(n.z<.15||abs(n.y)>.75)discard;vec2 u=vec2(atan(n.x,n.z)*3.2,n.y*4.);vec2 g=abs(fract(vec2(u.x+step(.5,fract(u.y*.5))*.5,u.y))-.5);float l=smoothstep(.40,.5,max(g.x,g.y));float e=smoothstep(.40,.15,n.z)+smoothstep(.6,.75,abs(n.y));ALBEDO=co*(l*.55+e*.9+.10+.10*sin(TIME*6.+u.y*9.))*a;}"
 	ward.material_override = m
 	ward.position.y = 1.
 	ward.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -140,23 +147,33 @@ func _ready():
 ## Wear what has been earned: clothes, then mail, then plate; bare hands, a staff, then a blade.
 func outfit():
 	var w: int = Game.S.weapon
-	var k := "%d/%d" % [Game.S.armour, w]
+	hero = Heroes.mine()
+	size_ = Heroes.size(hero)
+	var k := "%s/%d/%d" % [hero, Game.S.armour if hero == "kael" else 0, w]
 	if k == wearing:
 		return
 	wearing = k
 	trail()
 	var old := a
 	old.remove_child(ward)
-	a = Actor.new("kael%d" % Game.S.armour)
+	a = Actor.new(Heroes.model(hero, int(Game.S.armour)))
 	add_child(a)
-	a.scale = Vector3.ONE * 1.075
+	a.scale = Vector3.ONE * size_
 	a.rotation = old.rotation
 	a.position = old.position
 	a.add_child(ward)
 	grip = Marker3D.new()
 	a.hold("haR", grip)
 	streak.origin_node = grip
-	a.arm("" if w == -2 else "stick" if w == -1 else ["w0", "w1", "w2"][mini(w, 2)])
+	Heroes.arm(a, hero, w)
+	back_ = null
+	veil = 0
+	absorb = 0.
+	var L: Array = {"draven": [.12, .62], "seraphina": [.70, 1.35], "celestia": [.05, .75]}.get(hero, [.55, 1.60]) # which part of the weapon leaves a trail
+	streak.streak_bottom = Vector3(0, -.05, .55) if hero == "kael" else Vector3(0, -.28, .96) * L[0]
+	streak.streak_top = Vector3(0, -.36, 1.60) if hero == "kael" else Vector3(0, -.28, .96) * L[1]
+	var wc := Color(Heroes.ALL[hero].c)
+	ward.set_instance_shader_parameter("co", Vector3(wc.r, wc.g, wc.b) * 1.5 if hero != "kael" else Vector3(1.5, .45, .15))
 	old.queue_free()
 	a.play(anim("HeavyIdle"), 0)
 	if mounted:
@@ -165,11 +182,17 @@ func trail():
 	var t: Array = Side.TRAILS[Game.S.trail]
 	var g: Gradient = (streak.custom_material.albedo_texture as GradientTexture1D).gradient
 	g.colors = [Color(Color(t[1]), .8), Color(Color(t[2]), 0)]
+	if hero != "kael" and int(Game.S.trail) == 0:
+		g.colors = [Color(Color(Heroes.ALL[hero].c), .8), Color(Color(Heroes.ALL[hero].c).darkened(.6), 0)]
 func anim(n: String) -> String:
+	if hero != "kael":
+		return Heroes.anim(hero, n)
 	if Game.S.get("weapon", -2) >= 0:
 		return n
 	return {"HeavyIdle": "p_guard" if Game.S.get("weapon", -2) == -2 else "LightIdle", "HeavyWalking": "LightWalking", "HeavyRunning": "LightRunning", "HeavyStrafeL": "LightRunning", "HeavyStrafeR": "LightRunning", "HeavyStrafeLWalk": "LightWalking", "HeavyStrafeRWalk": "LightWalking", "HeavyFalling": "LightFalling"}.get(n, n)
 func moves(n: String) -> Dictionary:
+	if hero != "kael":
+		return Heroes.moves(hero, n)
 	var w: int = Game.S.get("weapon", -2)
 	if w == -2 and FIST.has(n):
 		return FIST2[n] if other and FIST2.has(n) else FIST[n]
@@ -227,7 +250,10 @@ func go(n: String):
 	if n != "air":
 		crouch = false
 	move = {"n": n, "t": 0., "hit": [], "done": false}
-	var q := aim(7. if m.has("line") else 5.)
+	var far := 7. if m.has("line") else 5.
+	if hero != "kael":
+		far = m.shot[0] + 1. if m.has("shot") else maxf(5., m.reach) if m.has("reach") else 14.
+	var q := aim(far)
 	if not q.is_empty():
 		yaw = q.yaw
 	elif inp.length() > .3:
@@ -236,6 +262,8 @@ func go(n: String):
 	a.play(m.an, .10, m.sp, m.from, true)
 	Game.fx.play("heavy" if n in ["heavy", "split", "a3"] else "swing")
 	streak.emitting = false
+	if hero != "kael":
+		Heroes.start(self, hero, n)
 func attack():
 	if mounted:
 		unride()
@@ -354,7 +382,7 @@ func skill(i: int):
 		return
 	if dead > 0 or Game.I.state != "play" or air or swim or climb.size():
 		return
-	var s: Dictionary = Game.D.SKILLS[i]
+	var s: Dictionary = Heroes.skills()[i]
 	if not Game.opened(i):
 		if Game.S.weapon >= 0:
 			Game.ui.say("%s opens at level %d." % [s.name, Game.OPENS[i]], 2)
@@ -364,12 +392,16 @@ func skill(i: int):
 		return
 	if cd[i] > 0:
 		return
-	if mana < s.mana:
+	var cost: float = s.mana * (.75 if hero == "azrael" and last_skill not in ["", s.id] else 1.)
+	if mana < cost:
 		Game.ui.say("Not enough mana.", 1.5)
 		return
-	mana -= s.mana
+	mana -= cost
+	last_skill = s.id
 	cd[i] = s.cd * (1 - .03 * mini(5, Game.S.role)) / Game.boon("cool")
 	go(s.id)
+	if i == 3 and hero != "kael":
+		Game.I.voice(null, Heroes.name_(), Heroes.ALL[hero].line, false)
 	match s.id:
 		"ward":
 			ward_t = 4.
@@ -422,6 +454,10 @@ func strike(f, co: float, st: int):
 		Game.ui.say("Hit from hiding", 1.2)
 	if boss and f.sealed():
 		mul *= .2
+	if hero != "kael":
+		mul *= edge(f, co, crit)
+	if Heroes.has(f, "mark"):
+		mul *= 1.25
 	if res > 0 and co >= 1.3:
 		mul *= 1 + .2 * res
 		res = 0
@@ -463,6 +499,29 @@ func strike(f, co: float, st: int):
 	f.on_hit(st)
 	if f.hp <= 0 and not far_:
 		f.die()
+## What the other seven bring to a blow.
+func edge(f, co: float, crit: bool) -> float:
+	var k := 1.
+	match hero:
+		"draven":
+			var v: Vector3 = position - f.global_position
+			if move.get("n") in ["slip", "bind", "hunt", "heavy"] and veil > 0:
+				k = 1. + .14 * veil
+				if move.get("n") != "hunt":
+					veil = 0
+			elif crit or ("yaw" in f and absf(angle_difference(f.yaw, atan2(v.x, v.z))) > 1.9):
+				veil = mini(3, veil + 1)
+		"ragnar":
+			if move.get("n") in ["heavy", "ring"] and veil >= 3:
+				k = 1.3
+				veil = 0
+			elif co > .1:
+				veil = mini(3, veil + 1)
+		"seraphina":
+			Heroes.chill(self, f)
+		"ravenna":
+			veil = mini(10, veil + 1)
+	return k
 func hurt(n: float, from, big := false) -> bool:
 	if dead > 0 or inv > 0 or Game.I.state != "play":
 		return false
@@ -486,6 +545,15 @@ func hurt(n: float, from, big := false) -> bool:
 	if guard > 0:
 		m *= .5
 	var d := maxi(1, roundi(n * 100 / (100 + Game.GUARD * Game.stat().def) * m))
+	if absorb > 0:
+		var s := minf(absorb, d)
+		absorb -= s
+		d -= int(s)
+		if d <= 0:
+			inv = .3
+			Game.fx.play("block")
+			Game.ui.num(position + Vector3.UP * 2.2, "Shield", "#ffe6a0")
+			return true
 	hp -= d
 	chain = 0
 	inv = .45
@@ -525,6 +593,13 @@ func tick(dt: float):
 		chain = 0
 	guard = maxf(0, guard - dt)
 	ward_t = maxf(0, ward_t - dt)
+	absorb_t -= dt
+	if absorb_t <= 0:
+		absorb = 0.
+	if hero == "lyra": # standing still, she reads the ground
+		still = still + dt if speed < .1 and Game.ui.calm < .5 else 0.
+		if still > 1.2:
+			Game.I.way_t = maxf(Game.I.way_t, 1.)
 	if quiet <= 0:
 		stam = minf(100, stam + 20 * dt * (1 + .03 * Game.S.role) * Game.boon("stam"))
 	mana = minf(st.mana, mana + 2.4 * dt)
@@ -585,15 +660,15 @@ func tick(dt: float):
 		if Game.I.stop <= 0: # the arm gathers, falls fast, and settles slowly; the blow still lands at the same moment
 			var u0: float = t / maxf(.05, m.hit[0])
 			a.ap.speed_scale = m.sp * (.72 if u0 < .5 else 1.28 if u0 < 1. else 1.08 if t < m.hit[1] else .84)
-		if t > maxf(0, m.hit[0] - .12) and t < m.hit[1] and m.step > 0:
+		if t > maxf(0, m.hit[0] - .12) and t < m.hit[1] and m.step != 0:
 			var u: float = (t - maxf(0, m.hit[0] - .12)) / (m.hit[1] - maxf(0, m.hit[0] - .12))
-			v = Vector3(sin(yaw), 0, cos(yaw)) * m.step * (1. if move.n == "step" else lunge / .25 * sin(PI * u) * 1.5) # ease in and out of the step
+			v = Vector3(sin(yaw), 0, cos(yaw)) * m.step * (1. if move.n in ["step", "slip", "icestep", "wildstep", "feint"] else lunge / .25 * sin(PI * u) * 1.5) # ease in and out of the step
 			if move.n == "step":
 				Game.fx.burst(position + Vector3.UP * .8, 3, "#ff7a3a", 1.5, .5, .1, .5, 0)
 		if t < m.hit[0] and lock:
 			face(atan2(lock.global_position.x - position.x, lock.global_position.z - position.z), 14., dt)
-		streak.emitting = t > m.hit[0] - .10 and t < m.hit[1] + .04 and Game.S.weapon > -2 # bare hands leave no trail
-		if t >= m.hit[0] and t <= m.hit[1] + .02:
+		streak.emitting = t > m.hit[0] - .10 and t < m.hit[1] + .04 and Game.S.weapon > -2 and m.has("reach") and hero in ["kael", "draven", "seraphina", "celestia"] # bare hands leave no trail
+		if t >= m.hit[0] and t <= m.hit[1] + .02 and m.has("reach"):
 			for f in Game.I.targets():
 				if f in move.hit:
 					continue
@@ -606,7 +681,9 @@ func tick(dt: float):
 		if not move.done and t >= m.hit[0]:
 			move.done = true
 			var fw := Vector3(sin(yaw), 0, cos(yaw))
-			match move.n:
+			if hero != "kael":
+				Heroes.beat(self, hero, move.n)
+			match move.n if hero == "kael" else "":
 				"heavy":
 					Game.fx.play("slam")
 					Game.I.shake(.25)
@@ -631,7 +708,7 @@ func tick(dt: float):
 			combo_t = .6
 			streak.emitting = false
 	else:
-		var run := (11.5 if mounted else 2.2 if crouch else 3.2 if ward_t > 0 else 5.6) * (Game.boon("ride") if mounted else Game.boon("run")) * (1. - .55 * clampf(Game.wet(position.x, position.z) / .7, 0, 1))
+		var run: float = (11.5 if mounted else 2.2 if crouch else 3.2 if ward_t > 0 else 5.6) * (Game.boon("ride") if mounted else Game.boon("run") * Heroes.ALL[hero].run) * (1. - .55 * clampf(Game.wet(position.x, position.z) / .7, 0, 1))
 		var w := wish()
 		sprint = clampf(sprint + dt * (.9 if mag > .85 and not lock and not mounted and not crouch and ward_t <= 0 and Game.ui.calm < .9 else -3.), 0., 1.8)
 		run *= 1. + .32 * clampf(sprint - .8, 0., 1.) # a long run gets faster
@@ -649,7 +726,7 @@ func tick(dt: float):
 			pace = Vector2(vel.x, vel.z).length()
 			if pace > .2:
 				way = atan2(vel.x, vel.z)
-			var want := run * mag
+			var want: float = run * mag
 			if mag > 0:
 				var off := angle_difference(way, w)
 				if pace < .9:
@@ -744,7 +821,7 @@ func tick(dt: float):
 			if not crouch:
 				Game.fx.play("step")
 	var wa: float = ward.get_meta("a", 0.)
-	wa = lerpf(wa, 1. if ward_t > 0 else 0., minf(1, dt * 10))
+	wa = lerpf(wa, 1. if ward_t > 0 else .55 if absorb > 0 else 0., minf(1, dt * 10))
 	ward.set_meta("a", wa)
 	ward.set_instance_shader_parameter("a", wa)
 	ward.visible = wa > .02
@@ -807,6 +884,17 @@ func settle():
 	a.rotation = Vector3(0, yaw, 0)
 ## The blade goes on his back when he needs both hands.
 func sheathe(on: bool):
+	if a.gear.size():
+		if on and back_ == null:
+			back_ = Node3D.new()
+			a.add_child(back_)
+		elif not on and back_:
+			if is_instance_valid(back_):
+				back_.queue_free()
+			back_ = null
+		for g in a.gear:
+			g.visible = back_ == null
+		return
 	if a.armed == null:
 		return
 	if on and back_ == null:
@@ -832,7 +920,7 @@ func too_high():
 	catch = false
 	if Time.get_ticks_msec() > told:
 		told = Time.get_ticks_msec() + 2500
-		Game.ui.say("Too high. Kael can climb about %d metres." % int(CLIMB), 2.2)
+		Game.ui.say("Too high. %s can climb about %d metres." % [Heroes.name_(), int(CLIMB)], 2.2)
 ## He hits the ground. A jump is safe; from two metres on, every metre costs nearly a tenth of his health.
 static func fall_part(h: float) -> float:
 	return maxf(0., h - SAFE) * .09
@@ -1046,7 +1134,7 @@ func in_water(dt: float):
 	# he turns about his middle: upright when he rests, along the water when he swims
 	var R := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, lerpf(-1.38, 0., flat) + tilt)
 	var mid := Vector3.UP * .96
-	a.basis = R.scaled(Vector3.ONE * 1.075)
+	a.basis = R.scaled(Vector3.ONE * size_)
 	a.position = Vector3(0, jy, 0) + mid - R * mid
 	a.flow.pitch = lerpf(a.flow.pitch, 0, minf(1, dt * 6))
 	a.flow.twist = lerpf(a.flow.twist, 0, minf(1, dt * 6))

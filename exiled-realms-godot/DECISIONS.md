@@ -7,7 +7,10 @@
 - **People come from the CC0 MakeHuman body**, shaped, dressed and textured by `tools/people`. Kael's helm is the approved one and never comes off.
 - **Morthael's health is the kit's number**, 2,500 + 230 per level.
 - **Companions cost less than friends.** With real friends a villain has twice the health for two players and hits 25% harder, as the owner asked. With companions only it is 1.6 times and 10%. With the friends' numbers, one companion made the fights harder than playing alone.
-- **Companions have no hero names yet.** The kit's other seven heroes have their own looks, so a copy of Kael does not carry their names.
+- **Companions are the other seven heroes** (0.11.0). Kael takes the place of the hero you play.
+- **Levels, gear and gold are shared by all eight heroes**, so changing hero never costs progress. The kit gives each hero their own six weapons; the weapon tier you own shows as that hero's weapon.
+- **The story still speaks of Kael** in the films and talks, whichever hero is played. The kit gives the other heroes their own reasons for the journey; their personal quests are not built yet.
+- **Armour changes numbers but not looks for the seven new heroes.** Kael has three stages of dress. The kit's 240 pieces come in a later part.
 - **Balance is the builder's to decide** (owner, 27 December 2026). Goal: at the level and gear a fight asks for, the test script wins about nine in ten against the first villain and fewer than half against the guardian.
 - **The films look ahead but settle nothing.** They use facts that are already in the game: the Vane girls, the bell, the twelve knights, the petals. The two new mysteries are the names in Rowan's ledger and Kael's name on the twelfth stone; later chapters must answer them. The kit was not at hand when they were written, so check them against its twist.
 - Story, names, prices, rewards and levels come from the kit's data and are not changed without the owner's yes.

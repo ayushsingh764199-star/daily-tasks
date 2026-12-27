@@ -1,5 +1,14 @@
 # Changes
 
+## 0.11.0
+- **All eight heroes can be played.** Draven, Ragnar, Azrael, Seraphina, Lyra, Ravenna and Celestia join Kael, each with their own body, face, clothes and weapon. Choose at the end of the prologue, and change whenever you like on the Hero page. Level, gear and gold stay the same.
+- **Each fights in their own way.** Hooked knives, a hammer, a floating relic, a frost sword, a living bow, a scythe and rings of light. Each has their own blows, four special attacks and one gift that always works, with the names from the design kit.
+- **Weapons change as they grow.** Every hero has six forms of their weapon, from plain to legendary.
+- **Companions are the other heroes now**, with their own weapons and special attacks. Celestia heals, Seraphina slows, Lyra marks the enemy for everybody.
+- **They speak.** 64 new spoken lines: when a fight starts, when somebody is badly hurt, when it is won, and after being helped up.
+- With friends, each phone shows the hero its player chose, with the right moves and effects.
+- Fixed: a door next to a person could hide that person's quest button. People and quests now come first.
+
 ## 0.10.1
 - **Falling really hurts now.** Walking, rolling or being thrown off a roof or a cliff all count. Before, most roofs were just inside the safe height, and rolling off an edge made the hero slide down without a fall. A normal jump is safe; from about 2 metres every metre costs 9% of your health.
 - **Chimneys, posts and pillars cannot be climbed.**

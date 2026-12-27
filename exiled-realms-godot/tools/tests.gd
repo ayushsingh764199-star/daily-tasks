@@ -283,7 +283,7 @@ func companions(g):
 	for f in g.foes(): f.gone()
 	g.wilds.road_t = 9e9; g.wilds.next_z = 9e9; await w.call(5); ok(not N.on and N.mates().is_empty() and is_equal_approx(N.tough(), 1.), "nobody comes unasked")
 	N.fill(2); ok(N.on and N.mates().size() == 2 and not N.live(), "two companions without any network"); ok(is_equal_approx(N.tough(), 2.2), "villains count them")
-	var m = N.allies[-1]; ok(m.level == 12 and m.top == roundf(G.health(12)), "a companion is as far as the hero"); await w.call(30); ok(m.position.distance_to(g.P.position) < 5, "it stands near")
+	var m = N.allies[-1]; ok(m.level == 12 and absf(m.top - G.health(12) * Heroes.ALL[m.hero].hp) < 1.5, "a companion is as far as the hero"); await w.call(30); ok(m.position.distance_to(g.P.position) < 5, "it stands near")
 	g.P.inp = Vector2(0, 1); await w.call(240); g.P.inp = Vector2.ZERO; await w.call(120); ok(N.mates().all(func(q): return q.position.distance_to(g.P.position) < 6), "they follow"); ok(N.mates()[0].position.distance_to(N.mates()[1].position) > .7, "they don't stand in each other")
 	for q in N.mates(): ok(absf(q.position.y - G.H(q.position.x, q.position.z)) < .4, "feet on the ground")
 	var gold: int = g.S.gold; var xp: int = g.S.xp + g.S.level * 100000; var f = g.spawn("raider", g.P.position.x + 5, g.P.position.z + 5, 4, true); var c := 0; g.P.inv = 99.
@@ -409,6 +409,17 @@ func limits(g):
 	for k in Epilogue.all():
 		var ended := [false]; var F = Film.run(Epilogue.film(k), func(): ended[0] = true); for z in 60 * 90: await physics_frame; if ended[0]: break
 		ok(ended[0] and g.state == "play" and g.film == null, "the film '%s' plays to its end" % k); for sh in Epilogue.film(k): if sh.text != "": ok(Voice.has(Voice.key(sh.get("by", "Story"), sh.text)), "spoken: " + sh.text)
+	# the eight heroes
+	ok(Heroes.ORDER.size() == 8, "eight heroes"); g.S.step = g.at("ch01_1"); g.S.weapon = 0
+	for h in Heroes.ORDER:
+		ok(ResourceLoader.exists("res://char/%s.scn" % (h if h != "kael" else "kael0")) and ResourceLoader.exists("res://art/h_%s.jpg" % h), h + " has a body and a picture"); ok(Heroes.skills(h).size() == 4 and range(4).all(func(i): return ResourceLoader.exists(g.ui.sign_of(h, i))), h + " has four specials with pictures")
+		for k in Calls.SAY[h]: for t in Calls.SAY[h][k]: ok(Voice.has(Voice.key(Heroes.name_(h), t)), "spoken: %s: %s" % [h, t])
+		g.ui.screen("roster"); await w.call(2); g.ui.screen("hero:" + h); await w.call(2); g.ui.take_hero(h); await w.call(4); ok(g.S.hero == h and g.P.hero == h and is_instance_valid(g.P.a), "you can play " + h); g.ui.close_all(); g.state = "play"
+		var st := [g.stat().hp, g.stat().atk]; ok(st[0] > 0 and st[1] > 0, "%s has strength %s" % [h, str(st)]); g.ui.screen("menu"); await w.call(3); g.ui.close_all(); g.state = "play"; P = g.P
+		P.position = Vector3(0, 0, -5); var a0: Vector3 = P.position
+		for z in 60: P.inp = Vector2(0, 1); await physics_frame
+		P.inp = Vector2.ZERO; ok(P.position.distance_to(a0) > 2.5, "%s runs (%.1f m)" % [h, P.position.distance_to(a0)])
+	g.ui.take_hero("kael"); g.ui.close_all(); g.state = "play"; P = g.P
 	g.testing = false; g.S.met = []; g.epilogue(g.at("prologue_5")); g.epilogue(g.at("prologue_5")); ok(g.soon.size() == 1, "each film waits once"); g.testing = true; g.state = "play"; g.ui.close_all(); await w.call(5); ok(g.film != null and g.soon.is_empty(), "and starts in a quiet moment"); if g.film: g.film.skip()
 	ok(Foe.ease_(11) == 1. and Foe.ease_(80) < .5, "high enemies are not sponges"); await w.call(5)
 	g.S.step = g.at("prologue_4c"); g.S.hold = true; g.setup(); g.P.position = Vector3(0, 0, -5); ok(g.story_goals()[-1].distance_to(Vector3(-6.2, g.story_goals()[-1].y, -30.5)) < 1. and not g.story_goals().any(func(x): return absf(x.z + 9.) < .1), "after a defeat the mark leads to Garrick"); g.S.hold = false

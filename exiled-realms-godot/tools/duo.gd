@@ -84,6 +84,6 @@ func chase(p: Vector3, r: float):
 	var P = g.P; var v: Vector3 = p - P.position; var y := atan2(v.x, v.z); g.cam_yaw = y; var d := Vector2(v.x, v.z).length() - r; P.inp = Vector2(0, 1) if d > 1.5 else Vector2.ZERO; P.stam = 100; if d < 2.2 and P.move.is_empty(): P.yaw = y; P.attack()
 func buddies():
 	g.ui.close_all(); g.state = "play"; g.P.inv = 99.; ok(await until(func(): return g.party.allies.has(-1), 25), "sees the companions"); var m = g.party.allies.get(-1); if m == null: return
-	ok(m.who == "Companion 1" and not m is Mate, "the host's phone moves it"); ok(await until(func(): return m.dead > 0, 25), "sees one fall"); var i := 0
+	ok(Heroes.ORDER.any(func(h): return Heroes.name_(h) == m.who) and not m is Mate, "the host's phone moves it"); ok(await until(func(): return m.dead > 0, 25), "sees one fall"); var i := 0
 	while m.dead > 0 and i < 900: g.P.position = m.position + Vector3(1.1, 0, 0); g.P.inp = Vector2.ZERO; await physics_frame; i += 1
 	ok(m.dead <= 0, "helps it up"); await wait(1.); g.P.inv = 0; g.state = "play"; g.P.hurt(1e6, null); ok(g.P.dead > 0, "falls again"); ok(await until(func(): return g.P.dead <= 0, 19), "a companion helps him up"); g.P.inv = 99.

@@ -18,7 +18,7 @@ static func here() -> Vector3:
 	return I.home.door if I.home else P.position
 static func in_town(p: Vector3) -> bool:
 	return absf(p.x) < 52 and p.z > -39 and p.z < 47
-const FRESH := {"v": 4, "level": 1, "xp": 0, "gold": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "weapon": -2, "armour": 0, "horse": false, "time": 6.5, "job": null, "jobs": [], "known": {}, "picks": {}, "hold": false, "seen": {}, "ore": 0, "pots": {"health_small": 2, "mana_small": 0}, "stock": {"health_small": 12, "mana_small": 10, "rare_ore": 4}, "step": 0, "prog": [], "side": {}, "met": [], "ledger": [], "gems": [], "pos": [0, 15], "diff": "Normal",
+const FRESH := {"v": 4, "level": 1, "xp": 0, "gold": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "weapon": -2, "armour": 0, "horse": false, "time": 6.5, "job": null, "jobs": [], "known": {}, "picks": {}, "hold": false, "hero": "kael", "seen": {}, "ore": 0, "pots": {"health_small": 2, "mana_small": 0}, "stock": {"health_small": 12, "mana_small": 10, "rare_ore": 4}, "step": 0, "prog": [], "side": {}, "met": [], "ledger": [], "gems": [], "pos": [0, 15], "diff": "Normal",
 	"sq": {}, "sqd": [], "track": "main", "charms": [], "worn": [], "trails": ["ember"], "trail": "ember", "coats": ["bay"], "coat": "bay", "relics": [], "found": [], "lit": [], "chests": [], "candles": [], "deeds": [], "fish": {}, "count": {}, "day": 1, "bdone": [], "veil": 0, "temper": 0, "exile": 0,
 	"realm": 1, "hides": {"wolf": 0, "boar": 0, "deer": 0, "bone": 0, "moon": 0}, "craft": {}, "trophies": [], "legend": {}, "spoil": [], "ground": [], "tips": [], "mates": 0}
 var cfg := {"gfx": "Auto", "sens": 1., "shake": true, "sfx": .9, "mus": .8, "voc": 1., "left": false, "fp": false, "fps": 60, "buzz": true, "calm": false, "big": false, "blood": true, "lay": {}}
@@ -104,7 +104,8 @@ static func stat() -> Dictionary:
 	var atk: float = attack(l, int(S.weapon), int(S.get("temper", 0))) * (1 + .03 * S.off) * boon("atk")
 	if Loot.sum("night") and life and life.n > .5:
 		atk *= boon("night")
-	return {"hp": roundi(health(l) * (1 + .03 * S.sur) * boon("hp")), "mana": 80. + 2 * (l - 1) + Loot.sum("mana"), "atk": atk, "def": roundf(Tale.ARMOUR[S.armour][2] + l * .6) + Loot.sum("def")}
+	var H: Dictionary = Heroes.ALL[Heroes.mine()]
+	return {"hp": roundi(health(l) * (1 + .03 * S.sur) * boon("hp") * H.hp), "mana": 80. + 2 * (l - 1) + Loot.sum("mana") + H.mana, "atk": atk * H.atk, "def": roundf((Tale.ARMOUR[S.armour][2] + l * .6) * H.def) + Loot.sum("def")}
 ## How much harder a villain fights: 0 at level 4, 1 from level 20 on. More health, bigger hits, shorter warnings, less rest between blows.
 static func grit(lv: int) -> float:
 	return clampf((lv - 4) / 16., 0., 1.)
@@ -602,8 +603,10 @@ func begin(s: Dictionary):
 		if i < S.gems.size():
 			sockets[i].material_override = Boss.glow("#5affa0", 3)
 	P.unride()
+	Heroes.clear()
 	P.wearing = ""
 	P.outfit()
+	ui.portrait()
 	if not party.guest():
 		party.fill(int(S.get("mates", 0)))
 		party.rally(true)
@@ -876,6 +879,9 @@ func _physics_process(dt: float):
 			return
 	if state == "play" and soon.size() and P.dead <= 0 and home == null and boss == null and mini == null and fight.is_empty() and not ui.busy_page():
 		soon.pop_front().call()
+	if state == "play" or (party.live() and state in ["paused", "talk"]):
+		Heroes.tick(dt)
+		Calls.tick(dt)
 	if state == "play":
 		P.tick(dt)
 		doors(dt)
@@ -1259,7 +1265,7 @@ func raid_done():
 ## Words said out loud in the world: from the villain's own mouth, with the text below. Friends hear it too.
 func voice(v: Node3D, who: String, t: String, share := true):
 	ui.say("%s: “%s”" % [who, t], 4.5)
-	Voice.speak(v.a if v else P.a if who == "Kael" else null, who, t, {"far": 16. if v else 7.})
+	Voice.speak(v.a if v else P.a if who == Heroes.name_() else null, who, t, {"far": 16. if v else 7.})
 	if share and party.host and party.allies.size():
 		party.line_.rpc(who, t)
 ## --- the three villains before Morthael ---
@@ -1734,7 +1740,7 @@ func nearest() -> Dictionary:
 		return {"label": "Get off", "go": P.unride} if P.speed < 1.5 and b.is_empty() else {}
 	for p in props:
 		if p.label != null:
-			var d := Vector2(p.pos.x - P.position.x, p.pos.z - P.position.z).length()
+			var d := Vector2(p.pos.x - P.position.x, p.pos.z - P.position.z).length() + (.9 if p.o.has("door") else 0.) # a door also opens by itself: people and quests come first
 			if d < bd:
 				bd = d
 				b = {"label": p.label, "go": p.use.bind(p) if not (party.guest() and p.o.has("q")) else (func(): ui.say("Your friend opens the gate when everyone is ready.", 3) if q().kind == "boss" else party.ask.rpc_id(1, p.pos))}
@@ -1951,6 +1957,23 @@ func finish_boss():
 	await get_tree().create_timer(.9).timeout
 	ui.screen("victory")
 
+## Play as somebody else from the eight. Level, gear and gold are shared.
+func become(id: String):
+	id = Heroes.ok(id)
+	var part: float = P.hp / maxf(1., stat().hp)
+	S.hero = id
+	P.wearing = ""
+	P.move = {}
+	P.outfit()
+	P.hp = stat().hp * part
+	P.mana = minf(P.mana, stat().mana)
+	P.cd = [0., 0., 0., 0.]
+	party.recast()
+	ui.portrait()
+	fx.play("gem")
+	fx.burst(P.position + Vector3.UP, 40, Heroes.ALL[id].c, 4, 1.2, .12, 1.)
+	voice(null, Heroes.name_(), Heroes.ALL[id].line, false)
+	save()
 func gear():
 	P.outfit()
 	P.hp = minf(P.hp, stat().hp)

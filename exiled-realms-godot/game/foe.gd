@@ -30,6 +30,7 @@ var cool := 1.
 var tok := false
 var dec = null
 var kv := Vector3.ZERO
+var held_ := false
 var poise := 0.
 var wander = null
 var det := 0.
@@ -485,6 +486,18 @@ func tick(dt: float):
 	if remote:
 		net_tick(dt)
 		return
+	var pc := Heroes.pace(self)
+	if pc < 1. and hp > 0:
+		if randf() < .12:
+			Game.fx.burst(position + Vector3.UP * .7, 2, "#bfe4ff", .5, .6, .07, .6, 0)
+		if pc == 0. or hsm.get_active_state() in [st.idle, st.chase]:
+			dt *= pc
+			if a.ap and pc == 0.:
+				a.ap.speed_scale = 0.
+				held_ = true
+	elif held_ and a.ap:
+		held_ = false
+		a.ap.speed_scale = 1.
 	who_t -= dt
 	if who_t <= 0 or not is_instance_valid(who):
 		who_t = randf_range(.6, 1.4)

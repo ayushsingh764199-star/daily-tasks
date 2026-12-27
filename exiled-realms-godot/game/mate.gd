@@ -21,6 +21,11 @@ var sip := 0. # seconds until the next potion
 var fit_t := 0.
 var atk := 1.
 var def := 0.
+var buff := 0.
+var absorb := 0.
+var absorb_t := 0.
+var spell := 6. # seconds until the next special attack
+var turn_ := 0
 var seen := [] # warnings it has already made up its mind about
 func _ready():
 	super()
@@ -33,10 +38,11 @@ func _ready():
 func fit():
 	level = int(Game.S.level)
 	var part := hp / maxf(1., top)
-	top = roundf(Game.health(level))
+	var H: Dictionary = Heroes.ALL[hero]
+	top = roundf(Game.health(level) * H.hp)
 	hp = top * part if hp > 0 else 0.
-	atk = Game.attack(level, int(Game.S.weapon), int(Game.S.get("temper", 0))) * PUNCH
-	def = roundf(Tale.ARMOUR[Game.S.armour][2] + level * .6)
+	atk = Game.attack(level, int(Game.S.weapon), int(Game.S.get("temper", 0))) * PUNCH * H.atk
+	def = roundf((Tale.ARMOUR[Game.S.armour][2] + level * .6) * H.def)
 	dress(int(Game.S.armour), int(Game.S.weapon))
 ## Its place in the group: at the player's sides, never straight behind, where the camera is.
 func slot() -> float:
@@ -63,7 +69,10 @@ func hurt(n: float, from, big := false):
 	if dead > 0 or inv > 0:
 		return
 	n *= Game.D.DIFF[Game.S.diff][0] * (1. + .22 * int(Game.S.get("exile", 0)))
-	hp -= maxi(1, roundi(n * 100 / (100 + Game.GUARD * def)))
+	var d := maxf(1., roundf(n * 100 / (100 + Game.GUARD * def) * (.5 if buff > 0 else 1.)))
+	var s := minf(absorb, d)
+	absorb -= s
+	hp -= d - s
 	inv = .45
 	Game.fx.bleed(position + Vector3.UP * 1.2, Vector3.ZERO if from == null else (position - from).normalized(), .35, "red")
 	if hp <= 0:
@@ -83,7 +92,9 @@ func stand(part: float):
 	dead = 0.
 	hp = top * part
 	inv = 2.
-	a.play(Game.P.anim("HeavyIdle"), .3)
+	Calls.next_ = 0.
+	Calls.say(self, "up")
+	a.play(gaits("HeavyIdle"), .3)
 	Game.fx.burst(position + Vector3.UP, 20, "#ffd27a", 2.5, 1.5, .1, .8, -1)
 static func flat(v: Vector3) -> float:
 	return Vector2(v.x, v.z).length()
@@ -105,13 +116,22 @@ func pick():
 		if s < bs:
 			bs = s
 			foe = f
+func gaits(n: String) -> String:
+	return Heroes.anim(hero, n) if hero != "kael" else Game.P.anim(n) if Game.P.hero == "kael" else n
 func swing(n: String):
-	var m: Dictionary = Game.P.moves(n)
-	move = {"m": m, "t": 0., "hit": []}
+	var m: Dictionary = Heroes.moves(hero, n) if hero != "kael" else Game.P.moves(n) if Game.P.hero == "kael" else Player.MOVES[n]
+	move = {"m": m, "n": n, "t": 0., "hit": [], "done": hero == "kael"}
+	if hero != "kael":
+		Heroes.start(self, hero, n)
+		if n == Heroes.skills(hero)[3].id:
+			Calls.say(self, "ult")
 	a.play(m.an, .10, m.sp, m.from, true)
 	if position.distance_to(Game.P.position) < 14:
 		Game.fx.play("swing")
 func land_blow(f, co: float, st: int):
+	if hero == "seraphina":
+		Heroes.chill(self, f)
+	co *= 1.25 if Heroes.has(f, "mark") else 1.
 	var B: bool = f.is_in_group("boss")
 	var seal: bool = f.is_in_group("seal")
 	var n := 1 if seal else Game.damage(atk * randf_range(.94, 1.06), co, f.def, (1.6 if f.exposed > 0 else 1.) * (.2 if B and f.sealed() else 1.))
@@ -154,6 +174,11 @@ func tick(dt: float):
 	rest = maxf(0, rest - dt)
 	pot = maxf(0, pot - dt)
 	sip = maxf(0, sip - dt)
+	buff = maxf(0, buff - dt)
+	spell = maxf(0, spell - dt)
+	absorb_t -= dt
+	if absorb_t <= 0:
+		absorb = 0.
 	crouch = P.crouch and foe == null
 	tag.text = who + ("  (down)" if dead > 0 else "")
 	tag.modulate = Color("#ff9a8a") if dead > 0 else Color("#b9c6d6")
@@ -205,25 +230,62 @@ func strike(dt: float) -> Vector3:
 	var t: float = move.t
 	if is_instance_valid(foe) and t < m.hit[0]:
 		yaw = lerp_angle(yaw, atan2(foe.global_position.x - position.x, foe.global_position.z - position.z), minf(1, dt * 9))
-	if t >= m.hit[0] and t <= m.hit[1] + .02:
+	if t >= m.hit[0] and not move.done:
+		move.done = true
+		Heroes.beat(self, hero, move.n)
+	if t >= m.hit[0] and t <= m.hit[1] + .02 and m.has("reach"):
 		for f in Game.I.targets():
 			var v: Vector3 = f.global_position - position
 			var d: float = flat(v) - f.r
 			if f in move.hit or d > m.reach or (f is Foe and (f.c.get("prey") or not f.awake)):
 				continue
-			if d < .5 or absf(angle_difference(yaw, atan2(v.x, v.z))) < m.arc / 2 + .35:
+			if d < .5 or absf(angle_difference(yaw, atan2(v.x, v.z))) < m.get("arc", .5) / 2 + .35:
 				move.hit.append(f)
 				land_blow(f, m.co, m.get("st", 0))
 	if t >= m.len:
 		combo += 1
 		move = {}
-		if combo % 3 and is_instance_valid(foe) and foe.hp > 0 and flat(foe.global_position - position) - foe.r < 2.6:
+		if combo % 3 and is_instance_valid(foe) and foe.hp > 0 and flat(foe.global_position - position) - foe.r < near_() + .6:
 			swing(["a1", "a2", "a3"][combo % 3])
 		else:
 			combo = 0
 			rest = randf_range(.5, 1.3) * (.4 if is_instance_valid(foe) and foe.exposed > 0 else 1.)
 			swirl = 1. if randf() < .5 else -1.
+	if m.step < 0 or m.step > 9.: # a dash or a leap back
+		return Vector3(sin(yaw), 0, cos(yaw)) * (m.step * .8 if t < m.hit[1] else 0.)
 	return Vector3(sin(yaw), 0, cos(yaw)) * (1.6 if t < m.hit[1] and is_instance_valid(foe) and flat(foe.global_position - position) - foe.r > 1.3 else 0.)
+## How close it wants to be for an ordinary blow.
+func near_() -> float:
+	return Heroes.ALL[hero].reach
+## Special attacks: what this hero is for in the group.
+func special() -> bool:
+	if hero == "kael" or spell > 0 or level < Game.OPENS[0] or not move.is_empty():
+		return false
+	var hurt_ := Game.I.heroes().filter(func(h): return h.dead <= 0 and h.hp < Heroes.most(h) * .55 and flat(h.position - position) < 13)
+	var busy_: bool = is_instance_valid(foe) and foe.hp > 0 and flat(foe.global_position - position) - foe.r < near_() + 3.
+	var full: bool = level >= Game.OPENS[3]
+	var n := ""
+	match hero:
+		"celestia":
+			n = "daybreak" if full and hurt_.size() > 1 else "mend" if hurt_.size() else ["bindlight", "gild"][turn_ % 2] if busy_ else ""
+		"ravenna":
+			n = "" if not busy_ else "requiem" if full and hurt_.size() > 1 else ["tether", "crescent"][turn_ % 2]
+		"azrael":
+			n = "" if not busy_ else "prism" if hurt_.size() else ["seal", "arc", "collapse" if full else "seal"][turn_ % 3]
+		"seraphina":
+			n = "" if not busy_ else ["lattice", "glacial", "verdict" if full else "lattice"][turn_ % 3]
+		"lyra":
+			n = "" if not busy_ else ["mark", "snare", "storm" if full else "mark"][turn_ % 3]
+		"draven":
+			n = "" if not busy_ else ["bind", "slip", "hunt" if full else "bind"][turn_ % 3]
+		"ragnar":
+			n = "" if not busy_ else "stone" if hp < top * .5 else ["ring", "well", "worldbreak" if full else "ring"][turn_ % 3]
+	if n == "":
+		return false
+	turn_ += 1
+	spell = 24. if n in ["hunt", "storm", "verdict", "requiem", "daybreak", "collapse", "worldbreak"] else 13.
+	swing(n)
+	return true
 ## Where it walks when nothing else is going on.
 func go(dt: float) -> Vector3:
 	var P := Game.P
@@ -247,18 +309,30 @@ func go(dt: float) -> Vector3:
 				Game.I.party.up_by.rpc_id(h.peer, who)
 		return Vector3.ZERO
 	help_t = 0.
+	if special():
+		return Vector3.ZERO
 	if is_instance_valid(foe) and foe.hp > 0:
 		var v: Vector3 = foe.global_position - position
 		var d: float = flat(v) - foe.r
+		var n_ := near_()
+		if hero == "draven" and foe is Foe and d < 5. and rest > 0: # he goes round to the back
+			var b: Vector3 = foe.global_position - Vector3(sin(foe.yaw), 0, cos(foe.yaw)) * (foe.r + 1.6) - position
+			if flat(b) > .8:
+				return turn_to(b, 5., dt)
+		if n_ > 4. and d < n_ * .45: # archers and mages step back
+			yaw = lerp_angle(yaw, atan2(v.x, v.z), minf(1, dt * 8))
+			if rest <= 0:
+				swing("a1")
+			return -Vector3(v.x, 0, v.z).normalized() * 3.
 		if rest <= 0:
-			if d < 2.:
+			if d < n_:
 				swing("a1")
 				return Vector3.ZERO
 			return turn_to(v, 6. if d > 3.5 else 3.6, dt)
 		# between blows: keep a little distance and walk round it, so nobody stands in one heap
 		yaw = lerp_angle(yaw, atan2(v.x, v.z), minf(1, dt * 7))
 		var f := Vector3(v.x, 0, v.z).normalized()
-		return f * clampf(d - 3., -1.8, 5.) + Vector3(f.z, 0, -f.x) * swirl * 1.3
+		return f * clampf(d - maxf(3., n_ * .8), -1.8, 5.) + Vector3(f.z, 0, -f.x) * swirl * 1.3
 	var w := slot()
 	var to_ := P.position + Vector3(sin(w), 0, cos(w)) * (2.3 + .35 * num) - position
 	var l := flat(to_)
@@ -299,17 +373,16 @@ func step(want: Vector3, dt: float):
 	if move.is_empty() and dodge <= 0 and stun <= 0:
 		gait()
 func gait():
-	var P := Game.P
 	var back := vel.dot(Vector3(sin(yaw), 0, cos(yaw))) < -.3
 	if crouch:
 		a.play("CrouchIdle" if speed < .25 else "r_sneak", .22, 1. if speed < .25 else speed)
 	elif speed < .3:
-		a.play(P.anim("HeavyIdle") if foe else "h_stand" if Game.S.weapon >= 0 else "w_stand", .28)
+		a.play(gaits("HeavyIdle") if foe else "h_stand" if Game.S.weapon >= 0 else "w_stand", .28)
 	elif speed < 2.5:
-		a.play(P.anim("HeavyWalking"), .22, (-1. if back else 1.) * speed / 1.45)
+		a.play(gaits("HeavyWalking"), .22, (-1. if back else 1.) * speed / 1.45)
 	else:
-		var n := P.anim("HeavyRunning")
+		var n := gaits("HeavyRunning")
 		a.play(n, .20, speed / (4.2 if n[0] == "L" else 5.6))
 ## The same list a real player's phone sends, so the others can draw it.
 func pose() -> Array:
-	return [position.x, position.y, position.z, yaw, a.real, a.ap.speed_scale, a.count, 0., 0., 0., hp, top, dead, dodge, pot, crouch, int(Game.S.armour), int(Game.S.weapon), level]
+	return [position.x, position.y, position.z, yaw, a.real, a.ap.speed_scale, a.count, 0., 0., 0., hp, top, dead, dodge, pot, crouch, int(Game.S.armour), int(Game.S.weapon), level, hero]

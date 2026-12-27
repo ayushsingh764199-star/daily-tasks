@@ -9,6 +9,7 @@ var dd := false
 var stuck := 0.
 var lp := Vector2.ZERO
 var side := 0.
+var want := "kael"
 func _initialize():
 	change_scene_to_file("res://main.tscn")
 	run()
@@ -24,8 +25,9 @@ func run():
 	s.level = int(a[2])
 	if s.step >= g.at("ch01_1"): s.pos = [2, -100]
 	if s.step >= g.at("ch01_5"): s.pos = [0, -172]
-	if a.size() > 4: s.weapon = int(a[4]); s.armour = int(a[5])
+	if a.size() > 5: s.weapon = int(a[4]); s.armour = int(a[5])
 	for x in a: if x.begins_with("x="): for z in Trials.HARD: Trials.HARD[z] = float(x.substr(2))
+	for x in a: if x.begins_with("hero="): s.hero = x.substr(5); want = s.hero
 	for x in a: if x.begins_with("temper="): s.temper = int(x.substr(7))
 	s.pots.health_small = maxi(s.pots.health_small, 3)
 	for x in a: if x.begins_with("mates="): s.mates = int(x.substr(6))
@@ -98,7 +100,7 @@ func think():
 		g.film.skip(); return
 	if g.state == "paused":
 		if g.ui.open == "power": var x = g.deep; print("  floor %d done at %ds hp %d/%d" % [x.floor_, t, g.P.hp, g.stat().hp]); g.ui.close(); x.take(x.offer[0]); return
-		if not press("Enter") and not press("pick_kael") and not (g.ui.open == "inn" and press("Rest")) and not (g.ui.open == "forge" and g.S.gold >= 80 and press("Mend")):
+		if not press("Enter") and not press("take_" + want) and not press("pick_" + want) and not (g.ui.open == "inn" and press("Rest")) and not (g.ui.open == "forge" and g.S.gold >= 80 and press("Mend")):
 			g.ui.close()
 		return
 	if g.state == "fish": g.ui.fish_end()
@@ -173,7 +175,12 @@ func think():
 	if not T and g.q().kind == "arm" and g.S.gold < 80 and g.S.job == null: g.take_job("h1")
 	if T and d < 2.4 and g.S.weapon < 0: P.attack(); return
 	if T and d < 2.4:
-		if g.opened(1) and P.cd[1] <= 0 and P.mana > 30:
+		if P.hero != "kael":
+			for i in [3, 0, 1, 2]:
+				if P.move.is_empty() and g.opened(i) and P.cd[i] <= 0 and P.mana > 30 and randf() < .3 and Heroes.skills()[i].id not in ["icestep", "wildstep", "feint"]:
+					P.skill(i); return
+			P.attack()
+		elif g.opened(1) and P.cd[1] <= 0 and P.mana > 30:
 			P.skill(1)
 		elif g.opened(3) and P.cd[3] <= 0 and P.mana > 40 and B:
 			P.skill(3)
