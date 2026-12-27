@@ -25,6 +25,9 @@ func run():
 	s.level = int(a[2])
 	if s.step >= g.at("ch01_1"): s.pos = [2, -100]
 	if s.step >= g.at("ch01_5"): s.pos = [0, -172]
+	if s.step >= g.at("ch01_6"): s.pos = [12, -6]; s.gems = ["emerald"]; s.horse = s.step > g.at("ch02_0")
+	if s.step >= g.at("ch02_1"): s.pos = [-2000, 60]; s.lit = [25, 26]
+	if s.step >= g.at("ch02_4b"): s.pos = [-2000, -230]
 	if a.size() > 5: s.weapon = int(a[4]); s.armour = int(a[5])
 	for x in a: if x.begins_with("x="): for z in Trials.HARD: Trials.HARD[z] = float(x.substr(2))
 	for x in a: if x.begins_with("hero="): s.hero = x.substr(5); want = s.hero
@@ -35,12 +38,12 @@ func run():
 	if "veil" in a: var v = Veil.new(); g.add_child(v); v.enter(1)
 	var duel := ""
 	for x in a: if x.begins_with("duel="): duel = x.substr(5)
-	if duel in ["garrick", "orsa", "aldric", "morthael"]: # a story villain, again and again
+	if duel in ["garrick", "orsa", "aldric", "morthael", "tobin", "odile", "lucan", "vespera"]: # a story villain, again and again
 		await physics_frame; var won := 0; var N := 8; for x in a: if x.begins_with("n="): N = int(x.substr(2))
 		for n in N:
-			g.S.step = g.at({"garrick": "prologue_4c", "orsa": "ch01_2b", "aldric": "ch01_4b", "morthael": "ch01_5"}[duel]); g.setup(); g.S.level = int(a[2]); g.S.xp = 0; g.falls = [-1, 0]; g.S.hold = false; g.S.met = [duel]; g.S.pots.health_small = 5; g.P.dead = 0; g.P.hp = g.stat().hp; g.party.rally(true); g.P.mana = 80; g.S.ledger = []; g.fight = {}
-			if duel == "morthael": g.start_boss()
-			else: g.meet_mini(duel, {"garrick": Vector2(-8.95, -33.5), "orsa": Vector2(-6, -134), "aldric": Vector2(0, -175)}[duel], 0., int({"garrick": 5, "orsa": 8, "aldric": 11}[duel]))
+			g.S.step = g.at({"garrick": "prologue_4c", "orsa": "ch01_2b", "aldric": "ch01_4b", "morthael": "ch01_5", "tobin": "ch02_1b", "odile": "ch02_2b", "lucan": "ch02_4b", "vespera": "ch02_5"}[duel]); g.setup(); g.S.level = int(a[2]); g.S.xp = 0; g.falls = [-1, 0]; g.S.hold = false; g.S.met = [duel]; g.S.pots.health_small = 5; g.P.dead = 0; g.P.hp = g.stat().hp; g.party.rally(true); g.P.mana = 80; g.S.ledger = []; g.fight = {}
+			if duel in ["morthael", "vespera"]: g.start_boss()
+			else: g.meet_mini(duel, Vector2(Trials.READY[duel].at[0], Trials.READY[duel].at[1]), 0., Trials.READY[duel].lv)
 			var t1 := 0.; var left := 1.
 			while t1 < 400 and g.heroes().any(func(h): return h.dead <= 0) and (g.mini or g.boss): # a fallen hero can be helped up
 				await physics_frame; t1 += 1 / 60.; t += 1 / 60.; think(); var v = g.mini if g.mini else g.boss
@@ -73,7 +76,7 @@ func run():
 			await physics_frame
 		print("hides ", g.S.hides, " trophies ", g.S.trophies); quit(); return
 	var end := float(a[3])
-	while t < end and g.S.step < g.at("ch01_6"):
+	while t < end and g.S.step < g.at("ch01_6" if a.size() < 2 or int(a[1]) < g.at("ch01_6") else "end"):
 		await physics_frame
 		t += 1 / 60.
 		think()
@@ -99,6 +102,7 @@ func think():
 	if g.state == "film":
 		g.film.skip(); return
 	if g.state == "paused":
+		if g.ui.open == "vow": press("vow%d" % Valley.VOW[Valley.line][3]); return
 		if g.ui.open == "power": var x = g.deep; print("  floor %d done at %ds hp %d/%d" % [x.floor_, t, g.P.hp, g.stat().hp]); g.ui.close(); x.take(x.offer[0]); return
 		if not press("Enter") and not press("take_" + want) and not press("pick_" + want) and not (g.ui.open == "inn" and press("Rest")) and not (g.ui.open == "forge" and g.S.gold >= 80 and press("Mend")):
 			g.ui.close()
@@ -134,6 +138,7 @@ func think():
 	var bd := 1e9
 	var B = g.boss
 	for f in g.targets():
+		if f is Vespera.Bell and not f.real: continue
 		var d: float = f.global_position.distance_to(P.position) - (6. if f.is_in_group("seal") else 0.)
 		if B and B.sealed() and not f.is_in_group("seal"): continue
 		if f.awake and d < bd and (d < 12 or B):
@@ -167,7 +172,7 @@ func think():
 		P.roll()
 		return
 	var n: Dictionary = g.nearest()
-	if not T and not n.is_empty() and n.label not in ["Greet", "Fish", "Go in"] and (d < 2.6 or n.label == "Cleanse the grave"):
+	if not T and not n.is_empty() and n.label not in ["Greet", "Fish", "Go in", "Ride back to Hearthcross"] and not (n.label.begins_with("Ride to") and Valley.here(g.D.QUEST[g.S.step].get("at", [[0]])[0][0] if g.q().get("at", [0])[0] is Array else g.q().get("at", [0])[0]) == false and g.q().id != "ch02_1") and (d < 2.6 or n.label in ["Cleanse the grave", "Put out the vow candle"]):
 		n.go.call()
 		return
 	if d > (1.6 if T else .8):

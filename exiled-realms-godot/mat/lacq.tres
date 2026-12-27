@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://mat/build.gdshader" id="1_chw0i"]
+[ext_resource type="Texture2D" path="res://tex/timber_a.png" id="2_tja46"]
+[ext_resource type="Texture2D" path="res://tex/timber_n.png" id="3_t627o"]
+[ext_resource type="Texture2D" path="res://tex/timber_orm.png" id="4_uctu8"]
+[ext_resource type="Texture2D" path="res://tex/stain.png" id="5_g1ngd"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_chw0i")
+shader_parameter/albedo = ExtResource("2_tja46")
+shader_parameter/bump = ExtResource("3_t627o")
+shader_parameter/orm = ExtResource("4_uctu8")
+shader_parameter/stain = ExtResource("5_g1ngd")
+shader_parameter/tint = Color(1.2517648, 0.4247059, 0.32784313, 1.9)
+shader_parameter/grime = 0.35
+shader_parameter/moss = 0.05
+shader_parameter/deep = 1.2

@@ -1,7 +1,7 @@
 class_name Epilogue
 ## What happens after: the hooks that make you want to see what comes next, and the film at the end of every realm where everybody bows.
 ## Each plays once and can be skipped. Nothing here changes the story of the kit; it only looks ahead to it.
-const HAS := {"prologue_4c": "garrick", "prologue_5": "grass", "ch01_2b": "orsa", "ch01_4b": "aldric", "ch01_6": "forest"}
+static var HAS := {"prologue_4c": "garrick", "prologue_5": "grass", "ch01_2b": "orsa", "ch01_4b": "aldric", "ch01_6": "forest"}
 static func v(x, y, z) -> Vector3: return Vector3(x, y, z)
 static func play(id: String):
 	if HAS[id] == "garrick" and Quests.fin("w18"): # he has already brought the girls home
@@ -13,6 +13,11 @@ static func film(k: String) -> Array:
 		"orsa": return orsa()
 		"aldric": return aldric()
 		"grass": return grass()
+	match k:
+		"tobin": return Reel.tobin()
+		"vow": return Reel.vow()
+		"lucan": return Reel.lucan()
+		"valley": return Reel.valley()
 	return forest()
 static func all() -> Array:
 	return HAS.values()
@@ -91,4 +96,4 @@ static func forest() -> Array:
 		{"t": 4., "alone": true, "a": [v(.95, 1.5, q + 1.7), v(0, 1.68, q + 3.4)], "b": [v(.6, 1.58, q + 2.3), v(0, 1.72, q + 3.4)], "text": "At ease.\nGo home, all of you.", "look": [1., .2, 0., 1.], "by": "Kael", "on": "k", "do": func(f): f.clear(); f.glow(.5, q + 1.4, 2.4, "#9fc4ff", 2.4, 7.); f.tag.k = f.put(me(), 0, q + 3.4, PI, "h_stand", 1.075, blade())},
 		{"t": 5., "alone": true, "a": [v(1.6, 1.3, q + 7.4), v(0, 1.8, q + 3)], "b": [v(1.2, 1.6, q + 6.6), v(0, 2.2, q + 3)], "text": "Then it began to snow.\nBut it was not cold, and it was not snow.", "look": [.6, 0., 0., .7], "song": "", "sound": "whisper", "do": func(f): f.petals(0, q + 3)},
 		{"t": 5.4, "alone": true, "a": [v(0, 1.4, q + 9), v(0, 1.6, q - 8)], "b": [v(0, 1.7, q + 4), v(0, 1.8, q - 8)], "text": "You are late, knight.\nI have kept eight chairs.", "look": [.7, 0., .25, .8], "song": "boss1", "sound": "bell", "by": "Vespera", "do": func(f): f.clear(); f.petals(0, q)},
-		{"t": 4.6, "alone": true, "a": [v(0, 1.7, q + 4), v(0, 1.8, q - 8)], "b": [v(0, 1.8, q + 2.6), v(0, 1.8, q - 8)], "text": "", "title": ["The Mourning Bride", "Chapter 2 comes in a later update"], "look": [.7, 0., .5, .9], "do": func(f): f.petals(0, q - 2)}]
+		{"t": 4.6, "alone": true, "a": [v(0, 1.7, q + 4), v(0, 1.8, q - 8)], "b": [v(0, 1.8, q + 2.6), v(0, 1.8, q - 8)], "text": "", "title": ["The Mourning Bride", "Chapter 2"], "look": [.7, 0., .5, .9], "do": func(f): f.petals(0, q - 2)}]

@@ -1,6 +1,7 @@
 class_name Guide
 ## Everything that tells the player what to do: first-time hints, the guide page and the side quest page.
 const TIPS := {
+	"valley": ["Bramble", "Whistle with the horse button, tap it again to ride. Waystones here work like the ones at home.", "horse"],
 	"swim": ["In the water", "Walk to swim. Down goes under, Up comes back. Watch your breath: the green bar turns blue.", "fish"],
 	"climb": ["Climbing", "Jump at a wall to catch it. Hold forward to climb, and he pulls himself up at the top.", "stone"],
 	"move": ["Moving", "Left thumb: walk. Push far to run. Right thumb: look around.", "guide"],
@@ -132,7 +133,7 @@ static func side(u: Ui, v: VBoxContainer):
 		2:
 			var w := sel.get_slice("@", 0)
 			var i := int(sel.get_slice("@", 1))
-			var c: Array = Wilds.CAMPS[i]
+			var c: Array = Wilds.camps_[i]
 			var p := Vector3(c[0], 0, c[1])
 			word.call(Spoils.chief(i), 40, Ui.INK, true)
 			line.call("map", "His camp is near %s, %d m away." % [Spoils.where(i), far(p)])
@@ -233,7 +234,7 @@ static func next() -> Array:
 		a.append(["ask", "Take a side quest", "They give gold, experience and better items.", "See who needs help", func(): tab = 1; sel = ""; u.screen("side")])
 	if S.spoil.size():
 		var c: Array = S.spoil.duplicate()
-		c.sort_custom(func(x, y): return Wilds.CAMPS[int(x[1])][2] < Wilds.CAMPS[int(y[1])][2])
+		c.sort_custom(func(x, y): return Wilds.camps_[int(x[1])][2] < Wilds.camps_[int(y[1])][2])
 		a.append(["skull", "Beat " + Spoils.chief(int(c[0][1])), "He carries %s, near %s." % [Spoils.title(c[0][0]), Spoils.where(int(c[0][1]))], "Open", func(): tab = 2; sel = c[0][0] + "@" + str(c[0][1]); u.screen("side")])
 	return a
 const BOOK := [

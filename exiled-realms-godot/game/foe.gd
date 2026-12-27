@@ -1,6 +1,6 @@
 class_name Foe extends CharacterBody3D
 ## An ordinary enemy. LimboAI's state machine decides what it does: wander, chase, wind up, strike, reel or die.
-const KIND := {
+static var KIND := {
 	"raider": {"hp": 150, "per": 22, "dmg": 42, "pd": 9, "sp": 3.5, "reach": 2.0, "wind": .78, "h": 2.15, "name": "Raider", "idle": "LightIdle", "walk": "LightWalking", "run": "LightRunning", "ready": ["SlashCharge", 0., 1.6], "hit": ["SlashRelease", .36, 1.25]},
 	"revenant": {"hp": 210, "per": 26, "dmg": 52, "pd": 9, "sp": 3.0, "reach": 2.15, "wind": .92, "h": 2.35, "name": "Thorn Revenant", "idle": "HurtIdle", "walk": "LightWalking", "run": "LightRunning", "ready": ["Slash1", .0, .42], "hit": ["Slash1", .47, 1.2]},
 	"wisp": {"hp": 110, "per": 16, "dmg": 40, "pd": 8, "sp": 2.6, "reach": 9.0, "wind": 1.0, "h": 2.4, "name": "Grave Wisp", "idle": "k_Idle", "walk": "k_Idle", "run": "k_Idle", "ready": ["k_Spellcast_Long", 0., 1.1], "hit": ["k_Spellcast_Shoot", .20, 1.0]},
@@ -110,8 +110,8 @@ func setup(k: String, x: float, z: float, lv: int, on := false) -> Foe:
 	h = c.h
 	awake = on
 	summoned = on
-	fl = k == "wisp"
-	shootr = k in ["wisp", "archer"]
+	fl = k in ["wisp", "echo"]
+	shootr = k in ["wisp", "archer", "echo"]
 	cool = randf_range(.4, 1.4)
 	return self
 func _ready():
@@ -149,7 +149,7 @@ func _ready():
 	hsm.initial_state = st.chase if awake else st.idle
 	hsm.initialize(self)
 	hsm.set_active(true)
-	if awake and type in ["revenant", "wisp"]: # these rise out of the ground
+	if awake and type in ["revenant", "wisp", "echo", "hollow"]: # these rise out of the ground
 		Game.fx.burst(position + Vector3.UP * .6, 18, "#6affb0", 2.5, 1.5, .12)
 		act("Spawn", 0, 1.2, 0, true)
 		cool = 1.6
@@ -215,7 +215,7 @@ func fall():
 	collision_mask = 0
 	remove_from_group("foe")
 	act("Die1", .08, 1.15, 0, true)
-	Game.fx.play("die" if self is Mini else "whisper" if type in ["revenant", "wisp"] else "hit")
+	Game.fx.play("die" if self is Mini else "whisper" if type in ["revenant", "wisp", "echo", "hollow"] else "hit")
 	var tw := create_tween()
 	tw.tween_interval(1.7)
 	tw.tween_property(a, "position:y", -1.6, 1.4)
@@ -439,12 +439,12 @@ func in_dead():
 		Game.I.spoils.from(self)
 	Game.I.add_xp(worth())
 	Game.I.killed(self)
-	if type in ["revenant", "wisp"]:
+	if type in ["revenant", "wisp", "echo", "hollow"]:
 		Game.fx.play("whisper")
 func do_dead(dt: float):
 	t += dt
 	if randf() < .3:
-		Game.fx.burst(position + Vector3.UP * .4, 2, "#5a4a3a" if type not in ["revenant", "wisp"] else "#7dffb0", .8, 1.5, .1, .8, -1.5)
+		Game.fx.burst(position + Vector3.UP * .4, 2, "#5a4a3a" if type not in ["revenant", "wisp", "echo", "hollow"] else "#f4c8d8" if type in ["echo", "hollow"] else "#7dffb0", .8, 1.5, .1, .8, -1.5)
 	if t > 1.6:
 		a.position.y -= dt * .8
 	if t > 3.0:

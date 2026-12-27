@@ -9,7 +9,7 @@ var lit: StandardMaterial3D
 var lamp_c: Color
 var bell_t := 0.
 var bells := 0
-var inns := [null, null]
+var inns := [null, null, null] # Hearthcross, Lantern Hollow, Moonpetal
 var most := 99
 var stable := Vector3.ZERO
 const DAY := 24. / 960. # one day lasts sixteen minutes
@@ -91,7 +91,7 @@ func people():
 	# someone at every door
 	for i in homes.size():
 		var h: Array = homes[i]
-		var far: bool = h[0].z < -60
+		var far: bool = Game.woods(h[0])
 		var q: float = h[1] + rng.randf_range(-.5, .5)
 		var p: Vector3 = h[0] + Vector3(sin(q), 0, cos(q)) * rng.randf_range(1.6, 2.6)
 		var job: String = ["w_sweep", "w_fold", "w_draw", "w_stand", "w_dig", "k_Sit_Floor_Idle"][i % 6]
@@ -197,7 +197,13 @@ func tick(dt: float):
 			bells -= 1
 			Game.fx.play("bell")
 	neighbours()
-	for i in folk.size():
-		var f: Folk = folk[i]
+	var k := 0
+	for f: Folk in folk:
+		if Valley.here(f.home.x) != Game.west:
+			f.visible = false
+			continue
+		f.visible = true
+		var i := k
+		k += 1
 		f.off = i >= most and not f.guard and not f.talking
 		f.tick(dt)

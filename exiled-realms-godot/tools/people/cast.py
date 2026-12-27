@@ -114,6 +114,25 @@ def who2(n):
         for i in range(9): a=rng.uniform(-2.6,2.6); branch(p,[np.sin(a)*.13,rng.uniform(1.1,1.42),np.cos(a)*.10],[np.sin(a),.7,np.cos(a)],rng.uniform(.16,.34),.014,'chest','3a3026',depth=2,seed=i,kids=2)
         for i in range(4): branch(p,p.eye[0]*[0,1,0]+[rng.uniform(-.07,.07),.10,-.02],[rng.uniform(-.8,.8),1,-.4],.17,.010,'head','3a3026',depth=2,seed=20+i,kids=2)
         sword(p,grip(p),'haR',.92,.045,'6a645c','43392d',rust=1)
+    elif n in('z1','z2','z3','z4'):
+        k=int(n[1]); p=Person(old=[.7,.4,.5,.9][k-1],fat=[-.7,-1,1.1,-.8][k-1],muscle=[-.5,-.3,.6,.4][k-1],curl=(.3,.35),shape={'*cheek/cheek-inner-incr':1,'*cheek/cheek-volume-decr':1 if k!=3 else 0,'*eyes/eye-push1-in':.7,'mouth/mouth-scale-vert-incr':[.6,1,.8,.5][k-1],'nose/nose-volume-decr':.7})
+        p.face(['middleage_caucasian_male','young_caucasian_male','middleage_caucasian_male','old_caucasian_male'][k-1],'grey',0,'000000',[None,'short01',None,None][k-1],'1a1714',tone=[(.44,.58,.44),(.46,.52,.52),(.50,.58,.38),(.34,.36,.48)][k-1],arms=True)
+        g_=cv2.GaussianBlur(np.random.default_rng(k).normal(size=(1024,1024)).astype('f4'),(0,0),9); g_/=g_.std(); g2=cv2.GaussianBlur(np.random.default_rng(k+9).normal(size=(1024,1024)).astype('f4'),(0,0),3); g2/=g2.std(); a=p.atlas[...,:3].astype('f4'); eye=np.zeros((1024,1024),bool); eye[860:,790:]=True
+        m=np.clip((g_-.6)*1.3,0,1)[...,None]*.8; m2=np.clip((g_+g2*.6-1.9)*2,0,1)[...,None]*.8; b=a*(1-m)+a*np.array([.45,.55,.50])*m; b=b*(1-m2)+np.array([14,13,34],'f4')*m2; b[eye]=a[eye]; p.atlas[...,:3]=np.clip(b,0,255).astype(np.uint8)
+        for e in p.eye: p.blob(e+[0,0,.007],(.0125,.0095,.009),'head',['d8e08a','ffb050','c8f070','c07aff'][k-1],glow=[.30,.42,.34,.66][k-1],rough=1)
+        dress(p,['5a5140','3d3f42','56463a','26232e'][k-1],'linen',['37342c','2c2d30','2f2a26','1d1b24'][k-1],['2a231c','1f1c1a','2a211a','17151b'][k-1],sl=[-.5,-.65,-.7,-.4][k-1],tail=[.25,.10,.18,.6][k-1],belt=[None,'2a231d','3a2a1e','2a2430'][k-1]); rags(p,['4a4335','34363a','4a3b30','211e2a'][k-1],[12,9,12,20][k-1],(.75,1.28),(.2,.5),k+3)
+        for i in range([5,4,7,3][k-1]): t_=rng.uniform(-1.4,1.4); y_=rng.uniform(1.02,1.36); r_=np.interp(t_%(2*np.pi),np.arange(72)/72*2*np.pi,p.hullr(min(y_,1.3))); p.blob([np.sin(t_)*(r_+.012),y_,np.cos(t_)*(r_+.012)],(.030,.022,.012),'chest','3a0f0d','leather',rough=.35)
+        if k==1: p.cloak(.62,1.2,'433c30','linen',.4,seed=4)
+        if k==2:
+            for S in 'LR': bracer(p,S,'5a5246','linen',.3,.9,.024)
+        if k==3:
+            p.shell(lambda V,d:np.isin(d,[RI['chest'],RI['hips']])&(V[:,1]>.98)&(V[:,1]<1.30)&(V[:,2]>.02),.020,5,'3a2a1f','leather',hang=1,rough=.7); chain(p,[-.17,1.34,.10],[.17,1.02,.16],[('chest',1.)],.016,.10,'4a453e')
+            for S in 'LR': p.blob(p.j['ua'+S]+[0,.02,-.03],(.10,.085,.10),[('ua'+S,.5),('chest',.5)],'3e4232','leather',rough=.8)
+        if k==4:
+            p.shell(lambda V,d:np.isin(d,[RI['chest'],RI['hips'],RI['uaR']])&(V[:,1]>1.0)&(V[:,1]<p.j['head'][1]-.03),.020,5,'34323c','mail',hang=.8,rough=.7,metal=.7,noise=.003); pauldron(p,'L','3a3844',rough=.6,metal=.8,r=(.12,.09,.13)); tassets(p,'3a3844'); p.cloak(.35,2.3,'1e1a28','wool',.35,seed=11); p.hood('1b1824','wool',.03); p.mantle(1.27,'1b1824','wool',.05,.02,.02)
+            chain(p,[-.18,1.36,.08],[.16,1.05,.17],[('chest',1.)],.018,.14,'4a4654'); chain(p,[.19,1.36,.08],[-.14,.98,.17],[('chest',1.)],.018,.16,'4a4654')
+            for i in range(7): a_=-2.2+i*.72; p.blob([np.sin(a_)*.16,1.38+.02*(i%2),np.cos(a_)*.12-.02],(.013,.06,.013),'chest','9a6aff',glow=.5,rough=1)
+            for S in 'LR': bracer(p,S,'3a3844','steel',.3,.94,.028,rough=.6,metal=.8); bracer(p,S,'3a3844','steel',.1,.75,.036,'sh',rough=.6,metal=.8)
     elif n=='wisp':
         p=Person('female',old=.6,fat=-1,curl=(.25,.25)); p.face('old_caucasian_female','grey',0,'000000',None,tone=(.45,.60,.68)); p.S=[q for q in p.S if q['V'][:,1].max()<1.6]
         dress(p,'33424c','linen','20282e','1b2126',tail=.20,belt=None); p.S=[q for q in p.S if not (q['V'][:,1].max()<.5)]; p.hood('2c3a44','wool',.045); p.mantle(1.18,'2c3a44','wool',.16,.02,.02); p.cloak(.10,3.4,'2a3740','wool',.45,flare=.24); rags(p,'45606e',22,(.5,1.25),(.4,.8),9,'linen')

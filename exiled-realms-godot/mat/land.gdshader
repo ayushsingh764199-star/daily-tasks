@@ -2,19 +2,19 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 // The whole land from three pictures: height, how much of ground layers 1-4 (forest, rock, cobbles, earth; the rest is meadow), and tint.
 // Every square uses the same flat mesh, lifted here. The far version sinks out of sight close to the camera.
-uniform sampler2D hm : filter_nearest, repeat_disable; uniform sampler2D wm : filter_linear_mipmap, repeat_disable; uniform sampler2D tm : filter_linear_mipmap, repeat_disable; uniform float far_land = 0.0; global uniform vec3 eye; global uniform float dusk;
+uniform sampler2D hm : filter_nearest, repeat_disable; uniform sampler2D wm : filter_linear_mipmap, repeat_disable; uniform sampler2D tm : filter_linear_mipmap, repeat_disable; uniform float far_land = 0.0; uniform vec2 org = vec2(384.0, 512.0); global uniform vec3 eye; global uniform float dusk;
 uniform sampler2D a0 : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D a1 : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D a2 : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D a3 : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D a4 : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D n0 : repeat_enable, filter_linear_mipmap; uniform sampler2D n1 : repeat_enable, filter_linear_mipmap; uniform sampler2D n2 : repeat_enable, filter_linear_mipmap; uniform sampler2D n3 : repeat_enable, filter_linear_mipmap; uniform sampler2D n4 : repeat_enable, filter_linear_mipmap;
 uniform sampler2D stain : repeat_enable, filter_linear_mipmap;
 varying vec2 p;
 float ht(ivec2 c) { return texelFetch(hm, clamp(c, ivec2(0), ivec2(767)), 0).r; }
 void vertex() {
-	p = (MODEL_MATRIX * vec4(VERTEX.x, 0.0, VERTEX.z, 1.0)).xz; ivec2 c = ivec2(round(p)) + ivec2(384, 512); int o = far_land > .5 ? 3 : 1;
+	p = (MODEL_MATRIX * vec4(VERTEX.x, 0.0, VERTEX.z, 1.0)).xz; ivec2 c = ivec2(round(p + org)); int o = far_land > .5 ? 3 : 1;
 	NORMAL = normalize(vec3(ht(c - ivec2(o, 0)) - ht(c + ivec2(o, 0)), 2.0 * float(o), ht(c - ivec2(0, o)) - ht(c + ivec2(0, o))));
 	VERTEX.y = ht(c) + VERTEX.y; if (far_land > .5) VERTEX.y -= .4 + 9.0 * (1.0 - smoothstep(130.0, 168.0, distance(p, eye.xz)));
 }
 void fragment() {
-	vec2 mu = (p + vec2(384.5, 512.5)) / 768.0; vec4 w = texture(wm, mu); vec3 tint = texture(tm, mu).rgb; float w0 = clamp(1.0 - w.x - w.y - w.z - w.w, 0.0, 1.0); vec2 dx = dFdx(p), dy = dFdy(p); vec3 c = vec3(0.0); vec4 n = vec4(0.0); float s = 0.0; float far = smoothstep(12.0, 55.0, length(VERTEX));
+	vec2 mu = (p + org + .5) / 768.0; vec4 w = texture(wm, mu); vec3 tint = texture(tm, mu).rgb; float w0 = clamp(1.0 - w.x - w.y - w.z - w.w, 0.0, 1.0); vec2 dx = dFdx(p), dy = dFdy(p); vec3 c = vec3(0.0); vec4 n = vec4(0.0); float s = 0.0; float far = smoothstep(12.0, 55.0, length(VERTEX));
 	vec3 m = texture(stain, p * .031).rgb; float f = texture(stain, p * .23 + .3).b; mat2 R = mat2(vec2(.8, .6), vec2(-.6, .8));
 	// close pictures repeat, so a turned and larger copy takes over with distance
 	if (w0 > .01) { const float k = .36; vec4 a = mix(textureGrad(a0, p * k, dx * k, dy * k), texture(a0, R * p * .083), .30 + .55 * far); float q = w0 * w0 * (a.a + .15); c += a.rgb * mix(vec3(.80, .95, .72), vec3(1.10, 1.06, .92), m.r) * q; n += textureGrad(n0, p * k, dx * k, dy * k) * q; s += q; }

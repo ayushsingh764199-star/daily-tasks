@@ -11,10 +11,11 @@ var mt := 0.
 var gold_m: StandardMaterial3D
 func _ready():
 	name = "Quests"
-	for l in [Side.GRASS, Side.WOOD]:
+	for l in [Side.GRASS, Side.WOOD, Vale.SIDE]:
 		for q in l:
 			q = q.duplicate()
-			q.wood = l == Side.WOOD
+			q.wood = l != Side.GRASS
+			q.vale = l == Vale.SIDE
 			all[q.id] = q
 			if not givers.has(q.by):
 				givers[q.by] = []
@@ -42,12 +43,14 @@ func step(id: String) -> Dictionary:
 func can(id: String) -> bool:
 	var q: Dictionary = all[id]
 	var S := Game.S
-	if on(id) or fin(id) or S.step < Game.I.at("ch01_1" if q.wood else "prologue_2") or S.level < q.lv - 3:
+	if on(id) or fin(id) or S.step < Game.I.at("ch02_1" if q.get("vale") else "ch01_1" if q.wood else "prologue_2") or S.level < q.lv - 3:
 		return false
 	if q.get("need") == "horse" and not S.horse:
 		return false
+	if q.has("need_step") and S.step <= Game.I.at(q.need_step):
+		return false
 	for a in q.get("after", []):
-		if (a == "boss" and S.gems.is_empty()) or (a != "boss" and not fin(a)):
+		if (a == "boss" and S.gems.is_empty()) or (a == "bride" and not Vale.after()) or (not a in ["boss", "bride"] and not fin(a)):
 			return false
 	return true
 ## The quest this person would talk about now: ready to finish, part of a step, or a new one.
@@ -130,6 +133,10 @@ func finish(id: String):
 		S.track = "main"
 		for o in S.sq:
 			S.track = o
+	if id == "v06" and not int(S.craft.get("barding", 0)): # Pip's thank you
+		S.craft.barding = 1
+		Game.I.horse.dress()
+		it += "Pip has made Bramble a coat of quilted armour. "
 	Game.I.add_xp(q.xp)
 	Game.ui.toast(q.t, "Finished. " + line + "." + ("\n" + it if it else ""), 5.5)
 	Game.fx.play("level")
@@ -245,14 +252,14 @@ func all_start():
 		if id.begins_with("b"):
 			all[id] = Bounty.make(id, Game.S.sq[id].get("lv", 2))
 	for id in Game.S.sq.keys():
-		if all.has(id):
+		if all.has(id) and (not all[id].get("vale") or is_instance_valid(Valley.I)):
 			start(id)
 	# what was made stays
 	for p in Game.I.props.duplicate():
 		if p.o.has("made"):
 			Game.I.unprop(p)
 	for id in all:
-		if all[id].get("bounty"):
+		if all[id].get("bounty") or (all[id].get("vale") and not is_instance_valid(Valley.I)):
 			continue
 		var n: int = all[id].steps.size() if fin(id) else at(id) if on(id) else 0
 		for i in n:

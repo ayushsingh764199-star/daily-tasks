@@ -201,7 +201,7 @@ func sweep():
 # --- who carries what ---
 const CHIEF := {"raider": ["raider3", ["Red Osgar", "Split-Ear Dunn", "Mad Hesk", "Captain Rusk", "Old Knuckle", "Bly the Tall", "Iron Marrow", "Scar Wendel"]], "revenant": ["revenant", ["The Root Warden", "Elder Thorn", "Hollow Bastian", "The Quiet Sexton", "Grave-Reeve Holm", "The Nailed Man"]], "wisp": ["wisp", ["The Pale Lantern", "Cold Marguerite", "The Weeping Light", "Last Candle"]]}
 static func kind(i: int) -> String:
-	for k in Wilds.CAMPS[i][3]:
+	for k in Wilds.camps_[i][3]:
 		if CHIEF.has(k):
 			return k
 	return ""
@@ -214,7 +214,7 @@ static func camp_of(w: String) -> int:
 			return int(q[1])
 	return -1
 static func where(i: int) -> String:
-	var c: Array = Wilds.CAMPS[i]
+	var c: Array = Wilds.camps_[i]
 	var b := ""
 	var bd := 1e9
 	for s in Game.I.wilds.sites:
@@ -231,10 +231,10 @@ func owe(w: String) -> String:
 	var i := camp_of(w) if rare(w) else -1
 	if i < 0:
 		var best := 1e9
-		for k in Wilds.CAMPS.size():
-			if kind(k) == "":
+		for k in Wilds.camps_.size():
+			if kind(k) == "" or Valley.here(Wilds.camps_[k][0]) != Valley.in_():
 				continue
-			var c: Array = Wilds.CAMPS[k]
+			var c: Array = Wilds.camps_[k]
 			var s: float = absf(float(c[2]) - S.level) * 40 + Vector2(c[0] - Game.P.position.x, c[1] - Game.P.position.z).length() * .5 + S.spoil.filter(func(q): return int(q[1]) == k).size() * 400
 			if s < best:
 				best = s

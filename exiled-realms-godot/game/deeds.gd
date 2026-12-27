@@ -2,10 +2,10 @@ class_name Deeds
 ## Small goals that reward looking around. id, title, words, how many, gift
 const LIST := [
 	["talk", "Good neighbour", "Talk to 20 people", 20, "c:thimble"], ["talk2", "Everybody’s friend", "Talk to 50 people", 50, "h:snow"],
-	["places", "Wanderer", "Find 10 places", 10, "p:3"], ["places2", "No road left", "Find all 25 places", 25, "h:night"],
-	["stones", "The long way home", "Wake 8 waystones", 8, "o:2"], ["chests", "Lid lifter", "Open 12 chests", 12, "c:coin"], ["chests2", "Nothing left to open", "Open all 30 chests", 30, "t:venom"],
-	["candles", "A light for each", "Light 12 grave candles", 12, "c:glass"], ["candles2", "Nobody in the dark", "Light all 24 grave candles", 24, "c:root"],
-	["quests", "Somebody who helps", "Finish 5 side quests", 5, "p:3"], ["quests2", "The one people ask for", "Finish 20 side quests", 20, "o:4"], ["quests3", "They tell the children about you", "Finish all 40 side quests", 40, "t:gold"],
+	["places", "Wanderer", "Find 10 places", 10, "p:3"], ["places2", "No road left", "Find 25 places", 25, "h:night"],
+	["stones", "The long way home", "Wake 8 waystones", 8, "o:2"], ["chests", "Lid lifter", "Open 12 chests", 12, "c:coin"], ["chests2", "Nothing left to open", "Open 30 chests", 30, "t:venom"],
+	["candles", "A light for each", "Light 12 grave candles", 12, "c:glass"], ["candles2", "Nobody in the dark", "Light 24 grave candles", 24, "c:root"],
+	["quests", "Somebody who helps", "Finish 5 side quests", 5, "p:3"], ["quests2", "The one people ask for", "Finish 20 side quests", 20, "o:4"], ["quests3", "They tell the children about you", "Finish 40 side quests", 40, "t:gold"],
 	["wolves", "Not today, wolf", "Beat 12 wolves", 12, "c:tooth"], ["foes", "Four hundred", "Beat 400 enemies", 400, "t:blood"], ["elite", "Names on a list", "Beat 6 named enemies", 6, "c:eye"],
 	["deer", "Quiet feet", "Hunt 10 deer", 10, "o:2"], ["legend1", "Bigger than the stories", "Beat a legendary animal", 1, "o:3"], ["legend7", "The last of the legends", "Beat all 7 legendary animals", 7, "h:ghost"],
 	["fish", "Patience", "Catch 10 fish", 10, "p:2"], ["fish2", "It looked back", "Catch every kind of fish", 10, "o:3"], ["combo", "Unbroken", "Land 25 hits without being hit", 25, "t:frost"], ["ride", "Hooves", "Ride 5 kilometres", 5000, "h:copper"], ["bounty", "Paid by the piece", "Finish 10 bounties", 10, "o:3"], ["bounty2", "They know your name", "Finish 100 bounties", 100, "h:snow"], ["veil", "Deeper", "Reach floor 25 of the Veil", 25, "t:ghost"], ["veil2", "The bottom", "Reach floor 100 of the Veil", 100, "c:eye"], ["photo", "Hold still", "Take a photo", 1, "p:1"]]

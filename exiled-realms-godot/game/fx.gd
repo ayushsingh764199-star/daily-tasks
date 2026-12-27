@@ -139,7 +139,7 @@ func ready_blood():
 		stains.append({"m": n, "t": 99., "life": 1.})
 ## What runs in its veins: zombies and the thorn dead bleed green. Spirits, stone and the Grave God do not bleed.
 static func veins(f) -> String:
-	if f.is_in_group("boss") or f.is_in_group("seal") or not f is Foe or f.type == "wisp":
+	if f.is_in_group("boss") or f.is_in_group("seal") or not f is Foe or f.type in ["wisp", "echo", "hollow"]:
 		return ""
 	return "green" if f.c.get("dead") or f.type == "revenant" or f is Hunts and f.id == "wright" else "red"
 func wound(f, dir: Vector3, co: float):

@@ -9,7 +9,7 @@ const HERO := {
 	"lyra": "One morning Lyra’s forest had no sound in it. No birds, no deer, no wind. She had raised an orphan fawn by hand that spring, and its small tracks were the last ones in the mud.\n\nShe followed them for two days to the edge of the world. The fawn was there. It had waited for her. It looked back once, the way it did when it wanted her to hurry, and stepped through.",
 	"ravenna": "Ravenna washed the dead that nobody came for, and gave each one a name so they would not go alone. The mirror in her cellar began to whisper those names back to her.\n\nShe was not afraid of it. Then one night it said a name she had only spoken once, over the smallest grave she ever dug. It was her daughter’s. She walked into the glass without putting on her coat.",
 	"celestia": "In the plague of nightmares, Celestia found a light that could lift a bad dream out of a person. It had to go somewhere, so it went into her. She carried two hundred and eleven of them.\n\nThe last was the old healer who had raised her. Celestia had not slept for nine days. She closed her eyes for one moment. When she opened them, his bed was empty and there were footprints of light going into the dark."}
-const FOE := [
+static var FOE := [
 	["garrick", "Garrick Vane", "The Man Who Held the Gate", "For nineteen winters Garrick Vane was captain of the Hearthcross gate. One night raiders took his two daughters and asked for the key. The village voted. They kept the gate shut.\n\nHe stood on the inside with the key in his hand and listened to them call for him until morning. In spring he walked out, found the raiders, and killed their chief. Then he had nowhere to go. So he took the dead man’s place."],
 	["orsa", "Orsa", "The Bell-Widow", "Orsa rang the bell of Lantern Hollow, so travellers could find their way home through the fog. One evening her husband and her little boy went out for firewood.\n\nShe rang for three days and three nights. The fog ate every note. On the fourth night something in the trees finally answered. It had her son’s voice. She has followed it ever since, and she knows it isn’t him, and she goes anyway."],
 	["aldric", "Ser Aldric", "The Rootbound Knight", "Twelve knights swore to guard the ossuary until the last of them was asleep. Aldric was the youngest. He buried the others one by one, and carved each name himself.\n\nThen he was alone, and there was nobody left to bury him or to tell him that he could stop. The roots grew over him while he stood there. He is still waiting to be told."],
@@ -22,7 +22,7 @@ const FOE := [
 	["abaddon", "Abaddon", "The Blind Beast", "He lost his eyes defending a mountain pass, and the people he saved ran from what was left of his face. Every footstep hurts him now. He only wants it to be quiet."],
 	["unborn", "The Unborn God", "The Void That Watches", "Aurevon tried to make a world and stopped halfway. What was left could think, but it had no hands, no voice and no name. It watches people because it wants to know what being held is like."],
 	["aurevon", "Aurevon", "The Architect of Exile", "He watched a thousand worlds die, and he remembers every one. So he built a place where nothing would ever end. He truly believes that he is saving you."]]
-const LINES := {
+static var LINES := {
 	"garrick": {"in": "You kept your gate, Hearthcross. Now watch it open.", "half": "Louder! I want them to hear it inside!", "end": "Lock it behind you… the girls hate the cold."},
 	"orsa": {"in": "Hush. If you stop moving, I can hear them.", "half": "He’s close. He’s calling. Can’t you hear him?", "end": "There. That’s his laugh. That’s really him."},
 	"aldric": {"in": "None pass. Not until I am told that I may rest.", "half": "I remember every name. Every one.", "end": "Is it morning? Then… I may sleep."}}
@@ -51,7 +51,7 @@ static func opening() -> Array:
 		{"t": 3.6, "alone": true, "a": [g + v(.6, .5, -1.6), g + v(0, 9, 6)], "b": [g + v(.6, .5, -1.6), g + v(0, 14, 6)], "text": "Then the sun went black.", "look": [1., 1., 1., 1.], "sound": "bell", "white": true},
 		{"t": 7.5, "a": [v(1.1, .5, 18.6), v(.1, .2, 16.2)], "b": [v(2.0, 1.3, 20.2), v(-.3, .9, 11)], "text": "He woke under another sky.\nNo army. No armour. No sword. Only his helm, and a broken oath.", "look": [0., 0., 0., 0.], "song": "meadow", "do": func(f): f.clear(); f.put("kael0", .2, 16.4, 2.4, "Die1", 1.075, "", 99.)},
 		{"t": 6., "a": [v(26, 17, 46), v(-2, 2, 4)], "b": [v(20, 13, 38), v(-3, 3, 2)], "text": "", "title": ["The Exiled Realms", "Hearthcross, at dawn"], "look": [0., 0., 0., 0.]}]
-const STAGE := {"garrick": [0., 0., 0., 1.], "orsa": [1., 0., .1, 0.], "aldric": [1., .35, 0., 0.]}
+static var STAGE := {"garrick": [0., 0., 0., 1.], "orsa": [1., 0., .1, 0.], "aldric": [1., .35, 0., 0.]}
 ## The villain's own story, told by the villain, on the way to the fight.
 static func meet(k: String, p: Vector3, yaw: float) -> Array:
 	var at := func(f: float, s: float, h: float) -> Vector3: return Vector3(p.x + sin(yaw) * f + cos(yaw) * s, h, p.z + cos(yaw) * f - sin(yaw) * s)

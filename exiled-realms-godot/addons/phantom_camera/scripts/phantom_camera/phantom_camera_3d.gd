@@ -1701,7 +1701,7 @@ func _smooth_damp(target_axis: float, self_axis: float, index: int, current_velo
 		## To prevent overshooting
 		if (_target_axis - self_axis > 0.0) == (output > _target_axis):
 			output = _target_axis
-			set_velocity.call(index, (output - _target_axis) / delta)
+			set_velocity.call(index, 0.0) # output equals the target here; dividing by a zero delta gave NaN after a teleport
 
 		return output
 

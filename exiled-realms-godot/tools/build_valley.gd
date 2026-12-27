@@ -1,0 +1,49 @@
+extends Node3D
+## Turns what tools/make/valley.py and blossom.py wrote into the files the game loads: world/valley/*. Run once: godot res://tools/build_valley.tscn
+const V := "/home/claude/vraw/"
+const W := "res://world/valley/"
+var B: PackedByteArray
+func v3(a) -> PackedVector3Array:
+	var f := B.slice(a[0], a[0] + a[1] * 4).to_float32_array(); var o := PackedVector3Array(); o.resize(f.size() / 3)
+	for i in o.size(): o[i] = Vector3(f[i * 3], f[i * 3 + 1], f[i * 3 + 2])
+	return o
+func v2(a) -> PackedVector2Array:
+	var f := B.slice(a[0], a[0] + a[1] * 4).to_float32_array(); var o := PackedVector2Array(); o.resize(f.size() / 2)
+	for i in o.size(): o[i] = Vector2(f[i * 2], f[i * 2 + 1])
+	return o
+func grey(a) -> PackedColorArray:
+	var f := B.slice(a[0], a[0] + a[1] * 4).to_float32_array(); var o := PackedColorArray(); o.resize(f.size())
+	for i in o.size(): o[i] = Color(f[i], f[i], f[i])
+	return o
+func mesh(P, N, U, C, I, lods := true) -> Mesh:
+	var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = P; A[Mesh.ARRAY_NORMAL] = N; A[Mesh.ARRAY_TEX_UV] = U; A[Mesh.ARRAY_COLOR] = C; A[Mesh.ARRAY_INDEX] = I
+	var st := SurfaceTool.new(); st.create_from_arrays(A); st.index(); st.generate_tangents()
+	if not lods: return st.commit()
+	var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays()); im.generate_lods(45, 0, []); return im.get_mesh()
+func mat(k: String) -> Material:
+	var made := {"jplast": ["plaster", "#f2e6d2", .16, .03], "lacq": ["timber", "#a8392c", .35, .05], "jroof": ["droof", "#7f97a6", .5, .4]}
+	var p := "res://mat/%s.tres" % k
+	if made.has(k):
+		var m: ShaderMaterial = load("res://mat/%s.tres" % made[k][0]).duplicate(); m.set_shader_parameter("tint", Color(made[k][1]) * {"lacq": 1.9, "jplast": 1.35}.get(k, 1.5)); m.set_shader_parameter("grime", made[k][2]); m.set_shader_parameter("moss", made[k][3]); ResourceSaver.save(m, p); return load(p)
+	if k in ["dark", "silver", "moonw"]:
+		var m := StandardMaterial3D.new(); m.albedo_color = Color({"dark": "#1d1917", "silver": "#b9c4cc", "moonw": "#dfe8f4"}[k]); m.roughness = {"dark": .7, "silver": .08, "moonw": 1.}[k]; m.metallic = 1. if k == "silver" else 0.
+		if k == "moonw": m.emission_enabled = true; m.emission = Color("#9fb6d8"); m.emission_energy_multiplier = 1.4
+		ResourceSaver.save(m, p); return load(p)
+	return load("res://mat/%s.tres" % {"cloth_r": "red", "cloth_b": "cloth", "lattice": "timber"}.get(k, k))
+func _ready():
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(W)); var J = JSON.parse_string(FileAccess.get_file_as_string(V + "mesh.json")); B = FileAccess.get_file_as_bytes(V + "mesh.bin")
+	var root := Node3D.new(); root.name = "Valley"; var mats := {}
+	for o in J.meshes:
+		if not mats.has(o.mat): mats[o.mat] = mat(o.mat)
+		var mi := MeshInstance3D.new(); mi.name = o.mat; mi.mesh = mesh(v3(o.P), v3(o.N), v2(o.U), grey(o.A), B.slice(o.I[0], o.I[0] + o.I[1] * 4).to_int32_array()); mi.material_override = mats[o.mat]; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if o.mat in ["lit", "flame", "moonw", "gold", "iron", "silver", "lattice"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; root.add_child(mi, true); mi.owner = root
+		if o.mat in ["gold", "iron", "flame", "cloth_r", "cloth_b"]: mi.visibility_range_end = 110.
+		if o.mat == "lattice": mi.visibility_range_end = 55.
+	var ps := PackedScene.new(); ps.pack(root); print("valley ", ResourceSaver.save(ps, W + "valley.scn", ResourceSaver.FLAG_COMPRESS))
+	for q in [["heights", 768, Image.FORMAT_RF], ["layers", 768, Image.FORMAT_RGBA8], ["tint", 768, Image.FORMAT_RGBA8], ["tops", 3072, Image.FORMAT_R8]]: ResourceSaver.save(Image.create_from_data(q[1], q[1], false, q[2], FileAccess.get_file_as_bytes(V + q[0] + ".bin")), W + q[0] + ".res", ResourceSaver.FLAG_COMPRESS)
+	var pl := FileAccess.get_file_as_bytes(V + "plants.bin"); var wd := 4096; pl.resize(ceili(pl.size() / float(wd)) * wd); ResourceSaver.save(Image.create_from_data(wd, pl.size() / wd, false, Image.FORMAT_R8, pl), W + "plants.res", ResourceSaver.FLAG_COMPRESS)
+	B = FileAccess.get_file_as_bytes(V + "trees.bin"); var lm: ShaderMaterial = load("res://mat/leaf.tres").duplicate(); lm.set_shader_parameter("tex", load("res://tex/blossom.png")); ResourceSaver.save(lm, "res://mat/blossom.tres"); lm = load("res://mat/blossom.tres"); var i := 0
+	for t in JSON.parse_string(FileAccess.get_file_as_string(V + "trees.json")):
+		var a: ArrayMesh = mesh(v3(t.P), v3(t.N), v2(t.U), grey(t.A), B.slice(t.I[0], t.I[0] + t.I[1] * 4).to_int32_array()); a.surface_set_material(0, load("res://mat/treebark.tres")); ResourceSaver.save(a, W + "tree_b%d_trunk.res" % i, ResourceSaver.FLAG_COMPRESS)
+		var f := B.slice(t.LC[0], t.LC[0] + t.LC[1] * 4).to_float32_array(); var c := PackedColorArray(); for k in f.size() / 4: c.append(Color(f[k * 4], f[k * 4 + 1], f[k * 4 + 2], f[k * 4 + 3]))
+		a = mesh(v3(t.LP), v3(t.LN), v2(t.LU), c, B.slice(t.LI[0], t.LI[0] + t.LI[1] * 4).to_int32_array(), false); a.surface_set_material(0, lm); ResourceSaver.save(a, W + "tree_b%d_leaves.res" % i, ResourceSaver.FLAG_COMPRESS); i += 1
+	get_tree().quit()

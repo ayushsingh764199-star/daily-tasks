@@ -1,5 +1,18 @@
 # Changes
 
+## 0.12.0
+- **The third realm: Cherry Blossom Valley.** A new open land beside the first one, as large as it: blossom trees, a stream with Ren's bridge, three mirror ponds, a hidden lake, a shrine with red gates, three lookouts and Moonveil Cathedral. It has its own map and its own music.
+- **Moonpetal**, a village of 22 houses and a shrine, all with doors that open. 37 people live there, with their own lives, worries and words. An inn, a shop and a forge. At night the wedding guests come over the bridge.
+- **Chapter 2, The Unfinished Vow.** Eleven steps: Maeve and the torn ribbon, the mirror that tells the truth, Asha's story, the lost ring, the vow stone. Everybody in the valley wakes up every morning on the same wedding day.
+- **Three villains on the way**, each with a film told in their own voice: Tobin Wray, the Last Guest; Odile, the Dressmaker; Lucan, the Groom Who Let Go.
+- **Vespera, the Mourning Bride.** False brides that no petals fall on, a mirror shield with six bells of which three are true, and a last part in the dark where only her silver footprints show. She leaves the Moonstone of Promise.
+- **Bramble is yours** at the start of Chapter 2. His armour can now be seen: quilted, steel, and silver with blossom cloth.
+- **20 new side quests**, 20 charms, 16 chests, 12 candles, 10 waystones, 12 places to find, and new enemies: Veil Echoes and Hollow Attendants.
+- At the end of the realm everybody bows, and something behind the mountains starts to ring.
+- 400 new spoken lines.
+- Fixed: the picture could flash for one frame after travelling, going through a door or being sent back.
+- Fixed: the pictures on the seven new heroes and the zombies were not packed for phones. They now use less memory and do not shimmer far away.
+
 ## 0.11.0
 - **All eight heroes can be played.** Draven, Ragnar, Azrael, Seraphina, Lyra, Ravenna and Celestia join Kael, each with their own body, face, clothes and weapon. Choose at the end of the prologue, and change whenever you like on the Hero page. Level, gear and gold stay the same.
 - **Each fights in their own way.** Hooked knives, a hammer, a floating relic, a frost sword, a living bow, a scythe and rings of light. Each has their own blows, four special attacks and one gift that always works, with the names from the design kit.

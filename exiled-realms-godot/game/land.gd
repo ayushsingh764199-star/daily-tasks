@@ -8,8 +8,13 @@ const T := 32 # one ground square
 const G := 16 # one square of plants
 const W := 32 # one square of trees
 
-static var hh: PackedFloat32Array
-static var layers: PackedByteArray
+static var maps := {} # heights of the first land (0) and of Cherry Blossom Valley (1)
+const FAR := -2000. # the valley lies this far to the west, so the two lands never meet
+var hh: PackedFloat32Array
+var layers: PackedByteArray
+var valley := false
+var ox := 384. # where this land begins
+var dir := "res://world/"
 var ground := []
 var flat := []
 var lo := PackedFloat32Array()
@@ -31,20 +36,26 @@ var cell := Vector2i(999, 999)
 var body: RID
 var shapes := []
 static func h(x: float, z: float) -> float:
-	var a := clampf(x + OX, 0, N - 1.01)
+	var v := x < -900.
+	var m: PackedFloat32Array = maps.get(int(v), maps[0])
+	var a := clampf(x + OX - (FAR if v else 0.), 0, N - 1.01)
 	var b := clampf(z + OZ, 0, N - 1.01)
 	var i := int(a)
 	var k := int(b) * N + i
 	var u := a - i
-	return lerpf(lerpf(hh[k], hh[k + 1], u), lerpf(hh[k + N], hh[k + N + 1], u), b - int(b))
+	return lerpf(lerpf(m[k], m[k + 1], u), lerpf(m[k + N], m[k + N + 1], u), b - int(b))
 func open(data: Dictionary):
-	name = "Land"
+	name = "Valley" if valley else "Land"
+	if valley:
+		ox = OX - FAR
+		dir = "res://world/valley/"
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var hi_: Image = load("res://world/heights.res")
+	var hi_: Image = load(dir + "heights.res")
 	hh = hi_.get_data().to_float32_array()
-	var wi: Image = load("res://world/layers.res")
+	maps[int(valley)] = hh
+	var wi: Image = load(dir + "layers.res")
 	layers = wi.get_data()
-	var ti: Image = load("res://world/tint.res")
+	var ti: Image = load(dir + "tint.res")
 	var tint := ImageTexture.create_from_image(ti)
 	wi = wi.duplicate()
 	wi.generate_mipmaps()
@@ -56,6 +67,9 @@ func open(data: Dictionary):
 	var m := []
 	for k in ["land", "land_far"]:
 		var q: ShaderMaterial = load("res://mat/%s.tres" % k)
+		if valley:
+			q = q.duplicate()
+		q.set_shader_parameter("org", Vector2(ox, OZ))
 		q.set_shader_parameter("hm", ht)
 		q.set_shader_parameter("wm", wt)
 		q.set_shader_parameter("tm", tt)
@@ -90,15 +104,15 @@ func open(data: Dictionary):
 			mi.mesh = wide
 			mi.material_override = m[1]
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.position = Vector3(i * 128 - OX, 0, j * 128 - OZ)
+			mi.position = Vector3(i * 128 - ox, 0, j * 128 - OZ)
 			mi.custom_aabb = AABB(Vector3(0, -16, 0), Vector3(128, 140, 128))
 			add_child(mi)
 	water(tint)
 	walls(data)
-	Walls.open(data)
+	Walls.open(data, valley)
 	for l in 3:
 		tuft.append(load("res://world/tuft%d.res" % l))
-	plants = (load("res://world/plants.res") as Image).get_data()
+	plants = (load(dir + "plants.res") as Image).get_data()
 	start.resize(2305)
 	var k := 0
 	for i in 2304:
@@ -142,6 +156,7 @@ func water(tint: Texture2D):
 	m.shader = load("res://mat/water.gdshader")
 	m.set_shader_parameter("n1", load("res://tex/rock_n.png"))
 	m.set_shader_parameter("tm", tint)
+	m.set_shader_parameter("org", Vector2(ox, OZ))
 	const C := 8
 	for by in N / 64:
 		for bx in N / 64:
@@ -157,7 +172,7 @@ func water(tint: Texture2D):
 					if low > -.5:
 						continue
 					any = true
-					var p := Vector3(bx * 64 + x * C - OX, -.55, by * 64 + y * C - OZ)
+					var p := Vector3(bx * 64 + x * C - ox, -.55, by * 64 + y * C - OZ)
 					for q in [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]:
 						st.set_normal(Vector3.UP)
 						st.set_tangent(Plane(1, 0, 0, 1))
@@ -180,14 +195,14 @@ func walls(data: Dictionary):
 	hs.map_depth = N
 	hs.map_data = hh
 	cs.shape = hs
-	sb.position = Vector3(N / 2 - .5 - OX, 0, N / 2 - .5 - OZ)
+	sb.position = Vector3(N / 2 - .5 - ox, 0, N / 2 - .5 - OZ)
 	sb.add_child(cs)
 	add_child(sb)
 	var round_ := {}
 	var S := PhysicsServer3D
 	var bodies := {} # one body for each large square keeps every search short
 	for s in data.solids:
-		if absf(s[0]) > 372:
+		if absf(s[0] + ox - OX) > 372:
 			continue
 		var key := Vector2i(floori(s[0] / 48.), floori(s[1] / 48.))
 		if not bodies.has(key):
@@ -220,11 +235,11 @@ func _exit_tree():
 	shapes = []
 ## Trees: the real ones within 66 metres, a painted picture of each one beyond that.
 func forest(data: Dictionary):
-	for k in ["g0", "g1", "g2", "d0", "d1", "d2", "d3", "d4"]:
-		kinds.append([load("res://world/tree_%s_trunk.res" % k), load("res://world/tree_%s_leaves.res" % k)])
+	for k in ["valley/tree_b0", "valley/tree_b1", "valley/tree_b2", "tree_g0", "tree_g1", "tree_d0", "tree_d2", "tree_d4"] if valley else ["tree_g0", "tree_g1", "tree_g2", "tree_d0", "tree_d1", "tree_d2", "tree_d3", "tree_d4"]:
+		kinds.append([load("res://world/%s_trunk.res" % k), load("res://world/%s_leaves.res" % k)])
 	var m := ShaderMaterial.new()
 	m.shader = load("res://mat/fartree.gdshader")
-	m.set_shader_parameter("tex", load("res://tex/fartrees.png"))
+	m.set_shader_parameter("tex", load("res://tex/fartrees%s.png" % ("_v" if valley else "")))
 	var q := QuadMesh.new()
 	q.size = Vector2(1, 1)
 	q.center_offset = Vector3(0, .5, 0)
@@ -282,7 +297,7 @@ func follow(p: Vector3, all := false):
 		all = true
 	last = p
 	RenderingServer.global_shader_parameter_set("eye", p)
-	var c := Vector2i(floori((p.x + OX) / 8), floori((p.z + OZ) / 8))
+	var c := Vector2i(floori((p.x + ox) / 8), floori((p.z + OZ) / 8))
 	if c != at:
 		at = c
 		tiles(p)
@@ -290,7 +305,7 @@ func follow(p: Vector3, all := false):
 	mow(p, all)
 func tiles(p: Vector3):
 	var n := N / T
-	var ci := floori((p.x + OX) / T)
+	var ci := floori((p.x + ox) / T)
 	var cj := floori((p.z + OZ) / T)
 	var k := 0
 	for dj in range(-6, 7):
@@ -299,7 +314,7 @@ func tiles(p: Vector3):
 			k += 1
 			var i := ci + di
 			var j := cj + dj
-			var x := i * T - OX
+			var x := i * T - ox
 			var z := j * T - OZ
 			var d := Vector2(clampf(p.x, x, x + T) - p.x, clampf(p.z, z, z + T) - p.z).length()
 			if i < 0 or j < 0 or i >= n or j >= n or d > 172:
@@ -312,7 +327,7 @@ func tiles(p: Vector3):
 			mi.custom_aabb = AABB(Vector3(0, a, 0), Vector3(T, hi[j * n + i] - a, T))
 func stand(p: Vector3, _all: bool):
 	var want := {}
-	var R := 74.
+	var R := 62. if valley else 74. # cherry crowns are heavier
 	for j in range(floori((p.z - R) / W), floori((p.z + R) / W) + 1):
 		for i in range(floori((p.x - R) / W), floori((p.x + R) / W) + 1):
 			var c := Vector2i(i, j)
@@ -339,7 +354,7 @@ func stand(p: Vector3, _all: bool):
 		woods[c] = g
 func mow(p: Vector3, all: bool):
 	var R := near_g * 3.8
-	var c := Vector2i(floori((p.x + OX) / G), floori((p.z + OZ) / G))
+	var c := Vector2i(floori((p.x + ox) / G), floori((p.z + OZ) / G))
 	lock.lock()
 	var fin := done
 	done = []
@@ -373,7 +388,7 @@ func mow(p: Vector3, all: bool):
 			g.multimesh.visible_instance_count = -1 if l < 2 else g.multimesh.instance_count / 2
 		g.visible = d < R + 6
 func centre(k: Vector2i) -> Vector2:
-	return Vector2(k.x * G + G / 2 - OX, k.y * G + G / 2 - OZ)
+	return Vector2(k.x * G + G / 2 - ox, k.y * G + G / 2 - OZ)
 func plant(k: Vector2i, b: PackedFloat32Array):
 	if jobs.has(k):
 		WorkerThreadPool.wait_for_task_completion(jobs[k])
@@ -405,7 +420,7 @@ func grow(k: Vector2i) -> PackedFloat32Array:
 	var n := start[k.y * 48 + k.x + 1] - a
 	var o := PackedFloat32Array()
 	o.resize(n * 16)
-	var x0 := float(k.x * G - OX)
+	var x0 := float(k.x * G - ox)
 	var z0 := float(k.y * G - OZ)
 	for i in n:
 		var p := 9216 + (a + i) * 8

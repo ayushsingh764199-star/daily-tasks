@@ -12,7 +12,13 @@ var g := 0.
 func _ready():
 	a = Actor.new("horse")
 	add_child(a)
+## His armour is what has been made for him: none, quilted, steel, or silver with a cloth of blossom.
 func dress():
+	var k := "horse%d" % mini(3, int(Game.S.craft.get("barding", 0))) if int(Game.S.craft.get("barding", 0)) else "horse"
+	if a.kind != k:
+		a.queue_free()
+		a = Actor.new(k)
+		add_child(a)
 	var c: Array = Side.COATS[Game.S.coat]
 	var t: Color = Color(c[1]) * (c[2] if c.size() > 2 else 1.)
 	t.a = 1
@@ -23,7 +29,7 @@ func call_in():
 	if position.distance_to(P.position) > 26 or not visible:
 		for q in [PI, 2.6, -2.6, 2.1, -2.1, 1.5]:
 			var w: float = Game.I.cam_yaw + q
-			var x := clampf(P.position.x + sin(w) * 20, -330, 330)
+			var x := clampf(P.position.x + sin(w) * 20, Valley.X - 330 if Valley.in_() else -330., Valley.X + 330 if Valley.in_() else 330.)
 			var z := clampf(P.position.z + cos(w) * 20, -460, 204)
 			if Game.wet(x, z) > .5:
 				continue

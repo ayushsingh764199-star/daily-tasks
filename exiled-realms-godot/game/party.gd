@@ -468,7 +468,7 @@ func gather(f: Callable):
 		Game.I.respawn()
 @rpc("authority", "reliable") func line_(who: String, t: String):
 	if guest() and t.length() < 160:
-		Game.I.voice(Game.I.mini if Game.I.mini and is_instance_valid(Game.I.mini) and Game.I.mini.c.name == who else Game.I.boss if who == "Morthael" else null, who, t, false)
+		Game.I.voice(Game.I.mini if Game.I.mini and is_instance_valid(Game.I.mini) and Game.I.mini.c.name == who else Game.I.boss if who in ["Morthael", "Vespera"] else null, who, t, false)
 @rpc("authority", "reliable") func mini_end(k: String, p: Vector3):
 	if guest() and Mini.WHO.has(k):
 		Game.I.mini_won(k, p)

@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://mat/build.gdshader" id="1_0ofp4"]
+[ext_resource type="Texture2D" path="res://tex/droof_a.png" id="2_16gsf"]
+[ext_resource type="Texture2D" path="res://tex/droof_n.png" id="3_k4xud"]
+[ext_resource type="Texture2D" path="res://tex/droof_orm.png" id="4_bvmgt"]
+[ext_resource type="Texture2D" path="res://tex/stain.png" id="5_scp64"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_0ofp4")
+shader_parameter/albedo = ExtResource("2_16gsf")
+shader_parameter/bump = ExtResource("3_k4xud")
+shader_parameter/orm = ExtResource("4_bvmgt")
+shader_parameter/stain = ExtResource("5_scp64")
+shader_parameter/tint = Color(0.7470588, 0.88823533, 0.9764706, 1.5)
+shader_parameter/grime = 0.5
+shader_parameter/moss = 0.4
+shader_parameter/deep = 1.2

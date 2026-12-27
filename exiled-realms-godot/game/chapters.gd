@@ -1,6 +1,6 @@
 class_name Chapters
 ## The story as a list: chapters, their objectives, and a tick for everything that is done.
-const SAY := { # shorter names for the list, where the text on the screen is a scene of its own
+static var SAY := { # shorter names for the list, where the text on the screen is a scene of its own
 	"prologue_3c": "Hear Sergeant Holt’s story in the Vane house", "prologue_4b": "Rest at Rowan’s inn", "prologue_4c": "Defend Hearthcross in the night raid", "prologue_4d": "Talk to Iona by the stables",
 	"ch01_1": "Find Silas in Lantern Hollow", "ch01_2a": "Hear Mara’s story in Orsa’s house", "ch01_2b": "Follow the bell in the fog", "ch01_3": "Light the three right lanterns", "ch01_4": "Bring the lost traveller to the ossuary gate", "ch01_4b": "Get past the knight at the ossuary gate", "ch01_5": "Defeat Morthael, the Grave God", "ch01_6": "Go home and tell Rowan"}
 static var open := {} # finished chapters the player has unfolded
@@ -38,7 +38,7 @@ static func parts(q: Dictionary) -> Array:
 					l.append([Game.D.TALK[w].name, w in S.prog])
 		"collect":
 			for i in q.at.size():
-				l.append([(Game.D.STONES[i][0] if q.set == "grave_inscriptions" and i in S.prog else ["First", "Second", "Third"][i] + (" stone" if q.set == "grave_inscriptions" else " piece")), i in S.prog])
+				l.append([(Game.D.STONES[i][0] if q.set == "grave_inscriptions" and i in S.prog else ["First", "Second", "Third"][i] + (" stone" if q.set == "grave_inscriptions" else " place" if q.set == "ring" else " piece")), i in S.prog])
 		"lanterns":
 			for i in 3:
 				l.append([["First", "Second", "Third"][i] + " lantern", i < S.prog.size()])

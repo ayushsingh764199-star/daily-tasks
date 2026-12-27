@@ -8,6 +8,9 @@
 - **Morthael's health is the kit's number**, 2,500 + 230 per level.
 - **Companions cost less than friends.** With real friends a villain has twice the health for two players and hits 25% harder, as the owner asked. With companions only it is 1.6 times and 10%. With the friends' numbers, one companion made the fights harder than playing alone.
 - **Companions are the other seven heroes** (0.11.0). Kael takes the place of the hero you play.
+- **The valley's day that never ends** (0.12.0). The kit says Vespera's grief "repeats a day that never ended". The builder took it literally: the whole village lives the same wedding day. Tobin, Odile and Lucan are new and not in the kit; Lucan is the groom her backstory needs. Vespera's own facts, words, arena, phases, clue and reward are the kit's.
+- **The way to the valley is Bramble**, from Iona's stable, and waystones after that. The kit joins the two lands by road.
+- **The valley is a second land in the same world**, 2,000 metres to the west, and is only loaded when somebody goes there.
 - **Levels, gear and gold are shared by all eight heroes**, so changing hero never costs progress. The kit gives each hero their own six weapons; the weapon tier you own shows as that hero's weapon.
 - **The story still speaks of Kael** in the films and talks, whichever hero is played. The kit gives the other heroes their own reasons for the journey; their personal quests are not built yet.
 - **Armour changes numbers but not looks for the seven new heroes.** Kael has three stages of dress. The kit's 240 pieces come in a later part.

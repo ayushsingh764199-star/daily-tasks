@@ -580,8 +580,8 @@ func paint_mini():
 		var v := Vector2(sin(i * TAU / 40), cos(i * TAU / 40)) * 82
 		pts.append(c + v)
 		var w := v.rotated(-an) / k
-		uvs.append(Vector2((Game.here().x + w.x - Pages.X0) / Pages.W, (Game.here().z + w.y - Pages.Z0) / Pages.H))
-	mini.draw_colored_polygon(pts, Color(.80, .80, .80), uvs, land_tex)
+		uvs.append(Vector2((Game.here().x + w.x - Pages.off() - Pages.X0) / Pages.W, (Game.here().z + w.y - Pages.Z0) / Pages.H))
+	mini.draw_colored_polygon(pts, Color(.80, .80, .80), uvs, Pages.sheet(self))
 	var dot := func(p3: Vector3, col: Color, r: float, edge: bool):
 		var p: Vector2 = pt.call(p3.x, p3.z)
 		if p.length() > 74:
@@ -606,7 +606,7 @@ func paint_mini():
 		if p.o.has("side"):
 			dot.call(p.pos, Color("#8ad0ff"), 6, false)
 	for q in Game.S.spoil:
-		var c2: Array = Wilds.CAMPS[int(q[1])]
+		var c2: Array = Wilds.camps_[int(q[1])]
 		var p: Vector2 = pt.call(c2[0], c2[1])
 		if p.length() < 72:
 			mini.draw_texture_rect(tx("skull"), Rect2(c + p - Vector2(12, 12), Vector2(24, 24)), false)
@@ -1001,7 +1001,7 @@ func tick(dt: float):
 		mb = Game.I.legend
 	bossbox.visible = Game.I.state == "play" and ((b != null and not b.over) or mb != null)
 	if b:
-		boss_n.text = "Morthael, the Grave God"
+		boss_n.text = "Vespera, the Mourning Bride" if b is Vespera else "Morthael, the Grave God"
 		bars.boss.value = b.hp / b.top
 		boss_s.text = b.status()
 	elif mb:
@@ -1487,11 +1487,11 @@ func screen(n: String):
 				row.call("%s: %d of %d" % [cr[0], cn, cr[5]], "%s. %s each time.%s" % [cr[1], each, "" if cn >= cr[5] else "\nNeeds %d %s and %d gold." % [cc[0], Spoils.FUR[cr[2]][0].to_lower() + ("s" if cr[2] != "moon" else ""), cc[1]]], cb, INK, "hide")
 			var spare: int = S.hides.wolf + S.hides.boar + S.hides.deer
 			if spare:
-				row.call("Sell all hides", "Bram pays 12 gold for each.", button("Sell for %d gold" % (spare * 12), func(): S.gold += spare * 12; S.hides.wolf = 0; S.hides.boar = 0; S.hides.deer = 0; screen("forge")), INK, "coin")
+				row.call("Sell all hides", "12 gold for each.", button("Sell for %d gold" % (spare * 12), func(): S.gold += spare * 12; S.hides.wolf = 0; S.hides.boar = 0; S.hides.deer = 0; screen("forge")), INK, "coin")
 		"inn":
-			head.call("Rowan’s inn" if inn == 0 else "The Last Lantern inn")
+			head.call(["Rowan’s inn", "The Last Lantern inn", "The Guest Lodge of Moonpetal"][inn])
 			money.call()
-			text.call(["A low fire, a long table, and Rowan pretending not to count the empty chairs." if inn == 0 else "Mara keeps the fire lit all night. Nobody asks her who it is for."][0], 30, DIM)
+			text.call(["A low fire, a long table, and Rowan pretending not to count the empty chairs.", "Mara keeps the fire lit all night. Nobody asks her who it is for.", "Clean sheets, eight cups on the table, and soup that Nell has been keeping warm for years."][inn], 30, DIM)
 			var sl := HBoxContainer.new()
 			sl.add_theme_constant_override("separation", 14)
 			v.add_child(sl)
@@ -1501,7 +1501,7 @@ func screen(n: String):
 				sl.add_child(rb)
 			else:
 				sl.add_child(button("Sleep until morning", func(): close(); Game.I.sleep(false), true))
-				if inn == 0:
+				if inn != 1:
 					sl.add_child(button("Sleep until night", func(): close(); Game.I.sleep(true)))
 			Trials.inn(self, v)
 			Pages.bounties(self, v)
@@ -1585,9 +1585,12 @@ func screen(n: String):
 				c.add_child(d)
 				g.add_child(c)
 		"ready":
-			head.call("The Gravewood Ossuary", false)
-			text.call("Something very old is standing in the fog. It has been waiting.", 36)
-			text.call("Recommended level 15. You are level %d, with %d health potions." % [S.level, S.pots.health_small])
+			var hers: bool = Game.I.guardian() == "vespera"
+			head.call("Moonveil Cathedral" if hers else "The Gravewood Ossuary", false)
+			text.call("The petals have stopped in the air. Somebody in there is singing, a little flat." if hers else "Something very old is standing in the fog. It has been waiting.", 36)
+			text.call("Recommended level %d. You are level %d, with %d health potions." % [22 if hers else 15, S.level, S.pots.health_small])
+			if hers:
+				text.call("Watch the petals. They only fall on what is real: the true bride, and the true bells.", 30, GOLD)
 			text.call("You’re healed, and you go in with at least 5 potions. Red shapes on the ground show where a hit will land. Move out before they fill. After his slam, his chest opens.")
 			var h := HBoxContainer.new()
 			h.add_theme_constant_override("separation", 14)
@@ -1596,6 +1599,9 @@ func screen(n: String):
 			var fb := button("Enter", func(): shut(); Game.I.start_boss(), true)
 			fb.name = "Enter"
 			h.add_child(fb)
+		"vow":
+			head.call("The vow stone", true)
+			Valley.vow(self, v)
 		"fallen":
 			head.call("%s was too strong this time" % Trials.full(Trials.last), false)
 			Trials.fallen(self, v)
@@ -1605,6 +1611,13 @@ func screen(n: String):
 			ticks = ticks.slice(0, 1) if ticking else [] # the page says it all
 			Chapters.ended(self, v)
 		"victory":
+			if Game.I.god == "vespera":
+				head.call("Vespera rests", false)
+				text.call("You carry the Moonstone of Promise. When you hold it to the light, you see a doorway, and a tall man standing in it. He looks sorry.", 36)
+				text.call("2510 experience, 1105 gold, 2 blue diamonds and 5 forge ore.", 30, GOLD)
+				text.call("It is getting dark in the valley, for the first time in eleven years. Go back to Maeve.")
+				v.add_child(button("Keep playing", func(): close(); Game.I.setup(); Game.I.roam(), true))
+				return
 			head.call("Morthael rests", false)
 			text.call("You carry the Emerald of Remembrance. When you hold it to your helm, it says names. One of them is Aurevon.", 36)
 			text.call("%d experience, %d gold, 2 blue diamonds and 3 forge ore." % [int(D.BOSS.reward.xp), int(D.BOSS.reward.gold)], 30, GOLD)
@@ -1845,7 +1858,7 @@ func talk(id: String):
 	var T: Dictionary = Game.D.TALK[id]
 	var q := Game.I.q()
 	var first: bool = not id in S.met
-	var L: Array = (T.first if first else Words.KEEP[id][Words.stage()] if Words.KEEP.has(id) else T.again).duplicate()
+	var L: Array = (T.first if first else Words.KEEP[id][Vale.stage() if Vale.TALK.has(id) else Words.stage()] if Words.KEEP.has(id) else T.again).duplicate()
 	var after := []
 	if first:
 		S.met.append(id)
@@ -1856,6 +1869,13 @@ func talk(id: String):
 	if id == "iona" and q.id == "prologue_4d":
 		L = ["I watched you last night. You stood in that gate the way he used to.", "This is Bramble. He belonged to Garrick’s youngest. He’s the only horse in this village that still looks north.", "He won’t carry anybody yet. He has to see you come back from the forest first. When you reach the third realm, he’ll be waiting."]
 		after.append(func(): toast("Bramble", "He will be yours in the third realm.", 5))
+	if id == "iona" and q.id == "ch02_0":
+		L = ["Petals. In my stable. There isn’t a tree like that for a hundred miles.", "They blow in from the west, over the old pass. My grandmother said there’s a valley behind it where it’s always spring. She said it like a warning.", "Bramble’s been standing at the west rail since dawn. He won’t eat. He’s got his saddle in his TEETH, sir. I think he’s decided.", "Take him. He’s yours now. He knows the way. I don’t know how, but he knows the way."]
+		after.append(func(): S.horse = true; Game.I.horse.position = Game.P.position + Vector3(2, 0, 1); Game.fx.play("gem"); toast("Bramble is yours", "Whistle, and he comes. Tap the horse button to ride.", 5))
+		after.append(func(): Valley.ride_over())
+	if id == "maeve" and q.id == "ch02_6":
+		L = ["It’s getting dark. I thought something was wrong with my eyes.", "You found him? …He was outside the DOOR? All that time? …Oh, you stupid boy. You stupid, stupid boy.", "Did she smile? Tell me that she smiled.", "…Listen. That’s Corwen. That’s the midnight bell. And I’m still here. I’m still ME. Oh. Oh, everybody’s coming out. Look."]
+		after.append(func(): if Chapters.finished(Chapters.all()[2]): screen("chapter"))
 	if id == "rowan" and q.id == "ch01_6":
 		L = ["You came back. I’d laid you a place. I didn’t dare look at it.", "Quiet? All of them? …She hummed, sir. All the way up the road, going away. She always hummed when she was packing.", "I put my hand up, the night we voted. I’ve never said it to anybody who’d been outside. I put mine up first.", "Sit. Eat. And then there’s this. It came on the wind this morning, with petals all round it. A piece of wedding ribbon, torn. It’s got a name on it.", "Vespera. And under that, in very small letters: ‘please don’t let them open the doors’."]
 		after.append(func(): if Chapters.finished(Chapters.all()[1]): screen("chapter"))
@@ -1956,9 +1976,9 @@ func meet(f: Folk):
 	var n: String = f.soul[1]
 	var times := int(Game.S.known.get(n, 0))
 	Game.fx.play("talk")
-	var hello: String = f.soul[10] if times else (Tale.GREET2 if f.home.z < -60 else Tale.GREET)[absi(hash(n)) % (Tale.GREET2.size() if f.home.z < -60 else Tale.GREET.size())]
+	var hello: String = f.soul[10] if times else (Vale.AFTER if Vale.after() else Vale.GREET)[absi(hash(n)) % 8] if Valley.here(f.home.x) else (Tale.GREET2 if Game.woods(f.home) else Tale.GREET)[absi(hash(n)) % (Tale.GREET2.size() if Game.woods(f.home) else Tale.GREET.size())]
 	var stage := Words.stage()
-	if times and stage > int(Game.S.seen.get(n, 0)) and not f.kid: # something has happened since last time
+	if times and stage > int(Game.S.seen.get(n, 0)) and not f.kid and not Valley.here(f.home.x): # something has happened since last time
 		var L: Array = Souls.AGAIN[stage]
 		hello = L[absi(hash(n)) % L.size()]
 	Game.S.seen[n] = stage
@@ -1989,17 +2009,17 @@ func topics(f: Folk, words: String, used: Array):
 	if not "mind" in used:
 		b.add_child(button("What’s on your mind?", func(): Game.fx.play("talk"); worry(f, used + ["mind"])))
 	var st := Words.stage()
-	if f.home.z < -60 and st == 0:
+	if Game.woods(f.home) and st == 0:
 		st = 1
 	if not f.kid and not "about" in used:
-		b.add_child(button("About " + Words.NAME[st], about.bind(f, st, used + ["about"])))
+		b.add_child(button(("About the bride" if not Vale.after() else "About the day after") if Valley.here(f.home.x) else "About " + Words.NAME[st], about.bind(f, st, used + ["about"])))
 	if not "news" in used and ("who" in used or "mind" in used or "about" in used): # never more answers than a hand has fingers
 		b.add_child(button("Any news?", func(): Game.fx.play("talk"); topics(f, Souls.news().pick_random(), used + ["news"])))
 	b.add_child(button("Goodbye", talk_done, a.is_empty()))
 ## What they know about the one who stands in the way: they say it, Kael asks, they answer.
 func about(f: Folk, st: int, used: Array):
 	var s: Array = f.soul
-	var L: Array = Words.TOPIC[st]
+	var L: Array = Vale.TOPIC[int(Vale.after())] if Valley.here(f.home.x) else Words.TOPIC[st]
 	var q: Array = L[absi(hash(s[1] + "about")) % L.size()]
 	var b := talk_panel(s[1], s[2], q[0])
 	Game.fx.play("talk")
@@ -2291,9 +2311,9 @@ func lines(id: String, T: Dictionary, L: Array, i: int, after: Array, ask: Array
 	else:
 		if ask[0]:
 			b.add_child(button("Any work?", func(): L.append(sd.ask); lines(id, T, L, L.size() - 1, after, ask, sd, first)))
-		if id in ["rowan", "mara"]:
+		if id in ["rowan", "mara", "asha"]:
 			b.add_child(button("Shop", visit.bind(done, "shop")))
-		if id == "bram":
+		if id in ["bram", "ren"]:
 			b.add_child(button("Forge", visit.bind(done, "forge")))
 		if id in ["rowan", "mara"]:
 			b.add_child(button("Inn", func(): inn = 0 if id == "rowan" else 1; visit(done, "inn")))

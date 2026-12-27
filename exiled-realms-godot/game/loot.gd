@@ -59,6 +59,8 @@ static func craft(k: String):
 	Game.S.hides[h] -= c[0]
 	Game.S.gold -= c[1]
 	Game.S.craft[k] = int(Game.S.craft.get(k, 0)) + 1
+	if k == "barding":
+		Game.I.horse.dress()
 	Game.fx.play("level")
 	Game.I.save()
 static func slots() -> int:

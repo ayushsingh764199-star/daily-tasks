@@ -11,7 +11,7 @@ static func stage() -> int:
 	return 0
 const NAME := ["Garrick", "Orsa", "Aldric", "Morthael", "the quiet"]
 ## What a villager knows: their words, what Kael says, and what they say back.
-const TOPIC := [[
+static var TOPIC := [[
 	["Garrick Vane taught my boy to whistle. I hear it some nights, from the wrong side of the wall.", "He is not that man now.", "Isn’t he? He whistles the same."],
 	["You want to know who put their hand up, the night we voted? All of us. That’s the answer. All of us did.", "Would you do it again?", "Don’t ask me that. …Not today."],
 	["He never raised his voice, Garrick. Not once in nineteen years. I think that’s what frightens me most about the shouting.", "What does he shout?", "Their names. Elin. Wynn. Over and over, till it’s light."],
@@ -40,7 +40,7 @@ const TOPIC := [[
 	["The children are playing a new game. One’s a god and one’s a knight. The knight says ‘let go’, and the god says ‘you first’.", "Who wins?", "They both sit down. It’s a very odd game."],
 	["I’ve taken the bolt off my door. It’s only a small thing.", "It is not small.", "No. It isn’t, is it."]]]
 ## The people of the story: what they say when you come back, stage by stage.
-const KEEP := {
+static var KEEP := {
 	"rowan": [["You’ve eaten? You haven’t eaten. Sit where I can see you. There’s work on the board, when you’re ready."], ["I heard you were out there on your own. In the gate.", "I voted too, you know. I was the first hand up. I’ve been cooking for this village ever since, and it doesn’t come out. It never comes out."], ["It’s quiet up north, they say. My wife used to say quiet is only a noise you haven’t met yet.", "She’d have liked you. She collected difficult people."], ["You’re going in there, aren’t you. After him.", "My Anna’s in there. I’m not asking you for anything. I just wanted somebody to know which one she is. She hums."], ["I laid a place for her last night. Habit. And I heard humming, going away up the road. Not sad. Just… going.", "I made the stew properly today. I remembered. Thyme."]],
 	"bram": [["Ore and gold. That’s all a blade ever asks for."], ["You cut down Garrick Vane with a thing I made. I’d like to say I’m proud.", "He taught me to hold a hammer. So I’m not proud. But it was good steel, and it was quick. Thank you for it being quick."], ["Listen. A blade like yours doesn’t break from being hit. It breaks when the man holding it lets go inside.", "You don’t have to tell me about it. I’m only the smith. But it’s warmer tonight than it was."], ["Give it here. No, give it. If you’re going to argue with a god, you’ll do it with an edge.", "There. My father used to say, never sharpen a sword angry. I’ve sharpened this one frightened. It’s better."], ["It’s gone cold! The blade. First time since you walked in.", "Not dead cold. Resting cold. I didn’t know they could do that."]],
 	"iona": [["The horses hear you coming a mile off. You walk like a man carrying a door."], ["Bramble ate this morning. First time he’s eaten facing north.", "He’s waiting. Not for me."], ["Horses don’t lie about people. They can’t see the point of it.", "Mine were asleep on their feet when you walked past just now. All of them. That’s what they think of you."], ["If it goes badly in there, whistle. He’ll break the door down. He’s done it before."], ["All of them turned round this morning. Every horse. Noses to the north, ears up, like something smelled of grass.", "The third realm, sir. When you get there, he’ll be saddled."]],
@@ -48,7 +48,7 @@ const KEEP := {
 	"silas": [["The forest keeps the names you forget."], ["Forty years I’ve dug here. I used to say goodnight to them. Then they started saying it back.", "Read the stones first. Then we’ll talk about lamps."], ["You laid her down gently. I’ll put her next to an empty plot. A big one, and a small one. They’ll find it."], ["Eleven graves on the hill, all in one hand, and lovely work, too. I’ll carve the twelfth. He’s waited long enough for somebody else to do it.", "There’s only one left in there now. Say good evening to him first. He was always very polite."], ["I dug a grave today and it stayed dug. Do you know how long it’s been since a hole stayed where I put it?", "I had a little sit in it. Just to see. Very peaceful."]],
 	"traveler": [["Don’t leave me behind."], ["Don’t leave me behind."], ["Don’t leave me behind."], ["I can hear my mother in there. She’s telling me to wear a scarf."], ["I found the road! It was behind me. It was always just behind me."]]}
 ## Scenes inside the two empty houses. "" is Kael.
-const VISIT := {
+static var VISIT := {
 	"vane": {"at": [7.75, 20.02], "name": "The Vane house", "who": ["f12", "Sergeant Holt Brannick"], "act": "Look at the two small beds",
 		"lines": [["Sergeant Holt Brannick", "This was Captain Vane’s house. I air it on Sundays. I couldn’t tell you why."], ["Sergeant Holt Brannick", "Two beds. That one was Elin’s. The little one was Wynn’s. He carved the horses on them himself. You can see where he got better at it."], ["", "Where are they?"], ["Sergeant Holt Brannick", "Raiders took them off the north road. They wanted the gate key for them. We held a vote, and we kept it shut."], ["Sergeant Holt Brannick", "He stood on the inside with the key in his hand, and he listened. All night. In the spring he walked out, and nobody stopped him."], ["Sergeant Holt Brannick", "The raiders have a new captain now, sir. One who knows this wall better than any of us."], ["", "He is coming home."], ["Sergeant Holt Brannick", "Aye. He trained me. I don’t think I can stand in that gate when he comes. God forgive me, I think I’d open it."]],
 		"pick": [["Then I will stand there.", "…I hoped you’d say it. I hated myself for hoping it. Get some rest, sir. It’ll be soon."], ["You would not be wrong to.", "Don’t. Don’t be kind to me. Just be there, sir. Please."]]},
@@ -63,13 +63,13 @@ static func thing(trade: String, n: int) -> String:
 			return THING[k]
 	return [THING[""], "Someone has marked the wall for every night the village got through. The marks go right round the room.", "A small wooden horse, with three legs. The fourth lies next to it, and a pot of glue, long dry.", "A chair faces the window. The floor in front of it is worn pale.", "A shelf of cups, all different. One has a chip in it, and it stands at the front."][n % 5]
 ## Shouted in the middle of a fight. Each comes out of the villain's own mouth.
-const BARK := {
+static var BARK := {
 	"garrick": {"taunt": ["Nineteen winters I stood there. You’ve stood one night.", "They voted. Ask them. Ask them who put their hand up.", "Come on, gatekeeper. Open it. You’re good at that.", "You let yours in. I kept mine out. Look at the pair of us."], "hit": ["That’s how a shut gate feels.", "Stay down. It’s easier."], "low": ["Elin. Wynn. Cover your ears."], "drink": ["Drink up. It won’t help. It never helped me."], "win": ["Shut it. Shut the gate. It’s over."]},
 	"orsa": {"taunt": ["Come home. Your supper’s getting cold.", "Nine miles. You could hear it for nine miles.", "Don’t tread there. Those are his footprints.", "Is that you? Is that you, love?"], "hit": ["Hush. Hush. Nearly home."], "low": ["Ring. Please ring. Please."], "drink": ["Don’t be long, love. It’s getting dark."], "win": ["There. Sleep. I’ll keep ringing."]},
 	"aldric": {"taunt": ["I have dug eleven graves. I can dig another.", "Say the oath. Say it, and pass.", "Were you sent? Are you the one they sent?", "I do not tire. I wish that I could tire."], "hit": ["Kneel, brother. It is easier, kneeling."], "low": ["My hands are so tired. Why will they not stop?"], "drink": ["We had no water, at the end. We stood anyway."], "win": ["I will carve your name well."]},
 	"morthael": {"taunt": ["I know your name. I have known it since you opened the gate.", "Lie down. I will sit with you.", "Four hundred lived. I am holding the others.", "Every one of them was loved. Every one. Why should I let go?", "You are tired, Kael. I can hear how tired."], "hit": ["There. That was the hard part."], "low": ["So many names. I can not… I can not hold them all."], "drink": ["Do not drink. It only makes it longer."], "win": ["Hush now. I have you."]}}
 ## What the hero says back, once, in the middle of it.
-const REPLY := {"garrick": "They were wrong to shut it. So are you.", "orsa": "They are waiting for you. Not here.", "aldric": "You kept your oath. It is finished.", "morthael": "Then let me carry some of them."}
+static var REPLY := {"garrick": "They were wrong to shut it. So are you.", "orsa": "They are waiting for you. Not here.", "aldric": "You kept your oath. It is finished.", "morthael": "Then let me carry some of them."}
 ## --- a villain finds words in the middle of a fight ---
 static var next_ := 6.
 static var spoken := {} # what has been said in this fight
@@ -102,13 +102,13 @@ static func struck(): # he has just hit the hero
 	if G.mini and is_instance_valid(G.mini) and G.mini.hp > 0:
 		bark(G.mini, G.mini.type, "hit")
 	elif G.boss and not G.boss.over:
-		bark(G.boss, "morthael", "hit")
+		bark(G.boss, G.god, "hit")
 static func bark(v: Node3D, k: String, what: String, now := false):
 	var l: Array = BARK[k][what].filter(func(x): return x != last or BARK[k][what].size() < 2)
 	if Voice.talking() and not now:
 		return
 	last = l.pick_random()
 	next_ = randf_range(9., 15.)
-	Game.I.voice(v, "Morthael" if k == "morthael" else v.c.name, last)
+	Game.I.voice(v, full(k), last)
 static func full(k: String) -> String:
-	return "Morthael" if k == "morthael" else Mini.WHO[k].name
+	return "Morthael" if k == "morthael" else "Vespera" if k == "vespera" else Mini.WHO[k].name

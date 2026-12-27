@@ -14,6 +14,17 @@ const TALES := [ # people met on the road
 	["f08", "Old man with a cart", "Wheel’s come off. I’m not crying, it’s dusty. Would you lift that side?", "lift"],
 	["f05", "Woman with a lantern", "I’m looking for my brother. He has a scar here. …No? Well. I’ve asked four thousand people. You’re the first who stopped.", "talk"],
 	["f10", "Gambler", "Heads you win thirty, tails I do. It’s a fair coin. It’s a FAIRLY fair coin.", "coin"]]
+## Both lands in one list, so that numbers in old saves stay true.
+static var chests_: Array = CHESTS + Vale.CHESTS
+static var candles_: Array = CANDLES + Vale.CANDLES
+static var camps_: Array = CAMPS + Vale.CAMPS
+static var deer_: Array = DEER + Vale.DEER
+## Is this place in a land that is not open yet?
+static func shut(x: float) -> bool:
+	return Valley.here(x) and not is_instance_valid(Valley.I)
+## Keep a place inside the edges of the land you are in.
+static func inside(x: float, z: float) -> bool:
+	return absf(x - (Valley.X if Valley.here(x) else 0.)) <= 318 and z <= 196 and z >= -448
 var camps := {}
 var deer := {}
 var herd_z := {} # the walking dead near the hero: {"p": Vector2, "f": []}
@@ -91,15 +102,19 @@ func begin():
 	stone_glow = {}
 	for i in Game.data.shrines.size():
 		var s: Array = Game.data.shrines[i]
+		if shut(s[0]):
+			continue
 		var g := Node3D.new()
 		var b: MeshInstance3D = Game.I.shape(Quests.ball(.15), Boss.glow("#ff9a4a", 4) if i in Game.S.lit else Quests.flat("#2a2622"), Vector3(0, .82, 0))
 		g.add_child(b)
 		Game.I.prop(s[0], s[1], "Rest at the waystone" if i in Game.S.lit else "Wake the waystone", stone.bind(i), {"wild": 1, "node": g, "mark": false, "stone": i})
 		stone_glow[i] = b
-	for i in CHESTS.size():
-		chest(i)
-	for i in CANDLES.size():
-		candle(i)
+	for i in chests_.size():
+		if not shut(chests_[i][0]):
+			chest(i)
+	for i in candles_.size():
+		if not shut(candles_[i][0]):
+			candle(i)
 func near_stone(i: int) -> String:
 	var s: Array = Game.data.shrines[i]
 	var b := ""
@@ -109,7 +124,7 @@ func near_stone(i: int) -> String:
 		if e < d:
 			d = e
 			b = q.n
-	return "Hearthcross" if i == 0 else "Lantern Hollow" if i == 1 else b
+	return "Moonpetal" if i == 26 else "Hearthcross" if i == 0 else "Lantern Hollow" if i == 1 else b
 func stone(p: Dictionary, i: int):
 	if i in Game.S.lit:
 		Game.ui.stone = i
@@ -158,7 +173,7 @@ func chest(i: int):
 	lid.add_child(Game.I.shape(Quests.bx(.12, .16, .05), ir, Vector3(0, -.02, .58)))
 	if open_:
 		lid.rotation.x = -1.5
-	var p := Game.I.prop(CHESTS[i][0], CHESTS[i][1], null if open_ else "Open the chest", Callable(), {"wild": 1, "node": g, "mark": false})
+	var p := Game.I.prop(chests_[i][0], chests_[i][1], null if open_ else "Open the chest", Callable(), {"wild": 1, "node": g, "mark": false})
 	g.rotation.y = i * 1.7
 	p.use = func(_p):
 		p.label = null
@@ -167,7 +182,7 @@ func chest(i: int):
 		tw.tween_property(lid, "rotation:x", -1.5, .5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		Game.fx.play("pick")
 		Game.fx.burst(p.pos + Vector3.UP * .5, 26, "#ffd27a", 2.4, 2, .08, 1, 1)
-		var far: bool = CHESTS[i][1] < -70
+		var far: bool = chests_[i][1] < -70 or Valley.here(chests_[i][0])
 		var gold := roundi((randi_range(40, 90) if far else randi_range(18, 45)) * Game.boon("gold"))
 		Game.S.gold += gold
 		var more := ""
@@ -182,7 +197,7 @@ func chest(i: int):
 		Game.I.save()
 func candle(i: int):
 	var on: bool = i in Game.S.candles or float(i) in Game.S.candles
-	var p: Dictionary = Game.I.quests.thing("candle", CANDLES[i], {}, on)
+	var p: Dictionary = Game.I.quests.thing("candle", candles_[i], {}, on)
 	p.g.add_child(Game.I.shape(Quests.bx(.6, .9, .18), load("res://mat/dstone.tres"), Vector3(0, .35, -.35)))
 	p.o.erase("made")
 	p.o.erase("sq")
@@ -196,7 +211,7 @@ func candle(i: int):
 		candle(i)
 		Game.fx.play("ember")
 		Game.I.add_xp(15 + 2 * int(Game.S.level))
-		Game.ui.say(["Somebody carved ‘sorry’ here, very small.", "No name. Only a drawing of a horse.", "‘Here lies my best friend. He owes me a hat.’", "The stone is warm.", "‘She was seven. She was very loud.’", "Two names. One date.", "‘Do not be sad. I was ninety-four.’", "Fresh flowers. Nobody lives near here."][i % 8] + "  %d of %d." % [Game.S.candles.size(), CANDLES.size()], 5)
+		Game.ui.say(["Somebody carved ‘sorry’ here, very small.", "No name. Only a drawing of a horse.", "‘Here lies my best friend. He owes me a hat.’", "The stone is warm.", "‘She was seven. She was very loud.’", "Two names. One date.", "‘Do not be sad. I was ninety-four.’", "Fresh flowers. Nobody lives near here."][i % 8] + "  %d of %d." % [Game.S.candles.size(), candles_.size()], 5)
 		Deeds.check()
 		Game.I.save()
 func clear():
@@ -254,8 +269,8 @@ func tick(dt: float):
 	if G.party.guest() or G.boss or G.mini or not G.fight.is_empty() or Game.S.step < G.at("prologue_2"):
 		return
 	# camps wake up when you come near and are left alone when you go
-	for i in CAMPS.size():
-		var c: Array = CAMPS[i]
+	for i in camps_.size():
+		var c: Array = camps_[i]
 		var d := here.distance_to(Vector2(c[0], c[1]))
 		if camps.has(i):
 			if d > 120:
@@ -290,8 +305,8 @@ func tick(dt: float):
 				camps[i].f.append(f)
 	night(here)
 	# deer, and the legendary animals
-	for i in DEER.size():
-		var c: Array = DEER[i]
+	for i in deer_.size():
+		var c: Array = deer_[i]
 		var d := here.distance_to(Vector2(c[0], c[1]))
 		if deer.has(i):
 			if d > 130:
@@ -400,9 +415,9 @@ func night(here: Vector2):
 func edge(here: Vector2, a: float, b: float) -> Vector2:
 	for k in 14:
 		var p := here + Vector2.from_angle(randf() * TAU) * randf_range(a, b)
-		if absf(p.x) > 318 or p.y > 196 or p.y < -448 or Game.wet(p.x, p.y) > .05 or absf(Game.H(p.x, p.y) - Game.P.position.y) > 9:
+		if not inside(p.x, p.y) or Game.wet(p.x, p.y) > .05 or absf(Game.H(p.x, p.y) - Game.P.position.y) > 9:
 			continue
-		if Vector2(p.x, p.y - 4).length() < 62 or Vector2(p.x, p.y + 112).length() < 44 or p.distance_to(Game.AR) < 44:
+		if Valley.town(Vector3(p.x, 0, p.y)) or Vector2(p.x, p.y - 4).length() < 62 or Vector2(p.x, p.y + 112).length() < 44 or p.distance_to(Game.AR) < 44:
 			continue
 		return p
 	return Vector2.INF
@@ -414,7 +429,7 @@ func raise_herd(p: Vector2, n := 0, hunt := false):
 	for i in n:
 		var k := "z3" if i == 0 and S.level >= 7 else "z2" if i % 3 == 1 and S.level >= 5 else "z1"
 		var o := Vector2.from_angle(i * 2.4) * (1.2 + i * .62)
-		var f := Game.I.spawn(k, p.x + o.x, p.y + o.y, Game.I.foe_level((6 if p.y > -70 else 12) if not hunt else 60))
+		var f := Game.I.spawn(k, p.x + o.x, p.y + o.y, Game.I.foe_level((17 if Valley.here(p.x) else 6 if p.y > -70 else 12) if not hunt else 60))
 		if hunt:
 			f.awake = true
 			Game.fx.burst(f.position, 12, "#6a5a48", 2.4, 1.4, .18, .8, 5)
@@ -441,7 +456,7 @@ func meet():
 		var a := P.yaw + randf_range(-.8, .8)
 		var x := P.position.x + sin(a) * 34
 		var z := P.position.z + cos(a) * 34
-		if absf(x) > 320 or z > 200 or z < -455 or Game.wet(x, z) > .05 or absf(Game.H(x, z) - P.position.y) > 7:
+		if not inside(x, z) or Game.wet(x, z) > .05 or absf(Game.H(x, z) - P.position.y) > 7:
 			continue
 		var w: Array = TALES.pick_random()
 		var f := Folk.new().setup(w[0], x, z, a + PI, {"job": "w_stand", "story": true})
@@ -471,7 +486,7 @@ func chat(w: Array, f: Folk, p: Dictionary):
 			U.scene(f, w[1], [[w[1], w[2]]], [], func(_k):
 				for i in 3:
 					var a := Game.P.yaw + PI + (i - 1) * .5
-					Game.I.spawn("wolf" if Game.P.position.z > -60 else "revenant", Game.P.position.x + sin(a) * 15, Game.P.position.z + cos(a) * 15, Game.I.foe_level(5 if Game.P.position.z > -60 else 10), true)
+					Game.I.spawn(("wolf" if Game.P.position.z > -60 else "revenant") if not Valley.in_() else "hollow", Game.P.position.x + sin(a) * 15, Game.P.position.z + cos(a) * 15, Game.I.foe_level(17 if Valley.in_() else 5 if Game.P.position.z > -60 else 10), true)
 				p.label = "Talk to the traveller"
 				p.use = func(_q): if Game.I.foes().any(func(x): return x.awake and x.hp > 0): U.say("“They’re still here!”", 2) else: p.label = null; pay.call(35 + 6 * int(S.level), 60 + 8 * int(S.level), "“I’d nothing to steal, you know. I just didn’t want to be alone when it happened.” She gives you what she has."))
 		"lift":

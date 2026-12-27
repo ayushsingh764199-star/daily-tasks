@@ -1,6 +1,6 @@
 class_name Mini extends Foe
 ## The three villains you meet before Morthael. Each has their own blows, a second half, and last words.
-const WHO := {
+static var WHO := {
 	"garrick": {"hp": 1650, "per": 200, "dmg": 92, "pd": 11, "sp": 3.6, "reach": 2.6, "wind": 1., "h": 2.3, "s": 1.12, "name": "Garrick Vane", "title": "The Man Who Held the Gate", "idle": "HeavyIdle", "walk": "HeavyWalking", "run": "HeavyRunning", "gold": 160, "xp": 260,
 		"moves": [{"k": "fan", "max": 3.6, "r": 3.5, "w": 1.1, "wind": .95, "ready": ["Heavy1", 0., .75], "hit": ["Heavy1", .55, 1.3], "rec": .7}, {"k": "fan", "max": 3.8, "r": 3.3, "w": 3.1, "wind": 1.15, "ready": ["HeavyCharge", 0., .8], "hit": ["HeavySpin", .40, 1.3], "rec": .9, "m": 1.1}, {"k": "dash", "min": 4., "max": 11., "r": 9., "w": .16, "wind": 1.05, "ready": ["HeavyCharge", 0., .9], "hit": ["HeavyRelease", .2, 1.3], "rec": .75, "m": 1.25},
 			{"k": "fan", "max": 4.4, "r": 4.4, "w": .40, "wind": .62, "ready": ["SlashCharge", 0., 1.4], "hit": ["Stab1", .2, 1.5], "rec": .5, "m": .85},

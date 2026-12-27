@@ -449,6 +449,8 @@ func hear(d: Array):
 		graves[i].visible = d[13][i]
 func status() -> String:
 	return "His heart is open" if exposed > 0 else "Protected by root seals" if sealed() else "Cleanse the marked graves" if phase == 3 and graves.any(func(g): return g.visible) else ""
+func grave_word() -> String:
+	return "Cleanse the grave"
 func shift(ph: int):
 	later.clear()
 	phase = ph

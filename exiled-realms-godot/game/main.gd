@@ -9,7 +9,8 @@ static var D := {}
 static var land: Land
 static var data := {}
 const ME := "kael" # who this phone plays; other phones will have their own name here
-const AR := Vector2(0, -205)
+static var AR := Vector2(0, -205) # where the guardian of this realm waits
+static var west := false # is the camera in Cherry Blossom Valley?
 const EDGE := {"x": 332., "s": 206., "n": 462.}
 static func wet(x: float, z: float) -> float: # how deep the water is here
 	return maxf(0., -.55 - H(x, z))
@@ -17,7 +18,7 @@ static func wet(x: float, z: float) -> float: # how deep the water is here
 static func here() -> Vector3:
 	return I.home.door if I.home else P.position
 static func in_town(p: Vector3) -> bool:
-	return absf(p.x) < 52 and p.z > -39 and p.z < 47
+	return absf(p.x) < 52 and p.z > -39 and p.z < 47 or Valley.town(p)
 const FRESH := {"v": 4, "level": 1, "xp": 0, "gold": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "weapon": -2, "armour": 0, "horse": false, "time": 6.5, "job": null, "jobs": [], "known": {}, "picks": {}, "hold": false, "hero": "kael", "seen": {}, "ore": 0, "pots": {"health_small": 2, "mana_small": 0}, "stock": {"health_small": 12, "mana_small": 10, "rare_ore": 4}, "step": 0, "prog": [], "side": {}, "met": [], "ledger": [], "gems": [], "pos": [0, 15], "diff": "Normal",
 	"sq": {}, "sqd": [], "track": "main", "charms": [], "worn": [], "trails": ["ember"], "trail": "ember", "coats": ["bay"], "coat": "bay", "relics": [], "found": [], "lit": [], "chests": [], "candles": [], "deeds": [], "fish": {}, "count": {}, "day": 1, "bdone": [], "veil": 0, "temper": 0, "exile": 0,
 	"realm": 1, "hides": {"wolf": 0, "boar": 0, "deer": 0, "bone": 0, "moon": 0}, "craft": {}, "trophies": [], "legend": {}, "spoil": [], "ground": [], "tips": [], "mates": 0}
@@ -78,8 +79,11 @@ var testing := false
 var plain := 1.
 static func H(x: float, z: float) -> float:
 	return 0. if x > 900. else Land.h(x, z) # everything out there is indoors
+## Dark woods: the forest of Lantern Hollow, not the valley.
+static func woods(p: Vector3) -> bool:
+	return p.z < -60 and p.x > -900.
 static func forest(z: float) -> float:
-	return smoothstep(52., 92., -z)
+	return 0. if west else smoothstep(52., 92., -z)
 static func road(z: float) -> float:
 	return 9 * sin(z * .042) * smoothstep(16., 40., -z) * (1 - smoothstep(150., 182., -z))
 # --- numbers ---
@@ -258,6 +262,9 @@ func _ready():
 	testing = "--test" in OS.get_cmdline_user_args()
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://game/data.json"))
 	D = data.D
+	Vale.join()
+	data.shrines.append_array(Vale.SHRINES)
+	data.sites.append_array(Vale.SITES)
 	if FileAccess.file_exists("user://settings.json"):
 		var c = JSON.parse_string(FileAccess.get_file_as_string("user://settings.json"))
 		if c is Dictionary:
@@ -447,17 +454,20 @@ const LOOKS := [ # meadow at dawn, forest at night, the ossuary under the moon
 	{"top": "#3a76c0", "mid": "#a5c6e6", "low": "#ffdfb4", "sun_c": "#ffd59a", "sun": "#ffcf94", "e": 1.9, "dir": Vector3(-.70, .44, -.40), "amb": 1.45, "fog": "#dccfb8", "dens": .0032, "hd": .010, "exp": .80, "cl": .62, "cc": "#fff6e8", "st": 0., "rim": "#ffe9c8", "disc": 1., "moon": 0.},
 	{"top": "#0b1530", "mid": "#2a3a55", "low": "#50667f", "sun_c": "#cfe0ff", "sun": "#a9c6ff", "e": 1.35, "dir": Vector3(.40, .62, -.55), "amb": 3.4, "fog": "#3c5676", "dens": .0125, "hd": .055, "exp": 1.05, "cl": .75, "cc": "#2b3a58", "st": .8, "rim": "#a9ccff", "disc": 0., "moon": 0.},
 	{"top": "#06080e", "mid": "#141c2b", "low": "#2f3d4c", "sun_c": "#e2ecff", "sun": "#cfdcf5", "e": 1.7, "dir": Vector3(.05, .42, -.75), "amb": 2.7, "fog": "#243040", "dens": .0085, "hd": .030, "exp": 1.1, "cl": .8, "cc": "#1d2943", "st": .7, "rim": "#b9d4ff", "disc": 0., "moon": 1.},
-	{"top": "#0a1430", "mid": "#24365c", "low": "#4a5f86", "sun_c": "#d6e4ff", "sun": "#9dbcf5", "e": .85, "dir": Vector3(-.45, .55, -.55), "amb": 2.7, "fog": "#2c3f60", "dens": .0046, "hd": .016, "exp": 1.0, "cl": .45, "cc": "#24324f", "st": 1., "rim": "#a9ccff", "disc": 0., "moon": 1.}]
+	{"top": "#0a1430", "mid": "#24365c", "low": "#4a5f86", "sun_c": "#d6e4ff", "sun": "#9dbcf5", "e": .85, "dir": Vector3(-.45, .55, -.55), "amb": 2.7, "fog": "#2c3f60", "dens": .0046, "hd": .016, "exp": 1.0, "cl": .45, "cc": "#24324f", "st": 1., "rim": "#a9ccff", "disc": 0., "moon": 1.},
+	# the valley, a soft spring afternoon
+	{"top": "#4f83bd", "mid": "#b9cbe2", "low": "#ffdfe0", "sun_c": "#ffe2bd", "sun": "#ffdcb4", "e": 1.95, "dir": Vector3(-.58, .52, .42), "amb": 1.5, "fog": "#e6d2d4", "dens": .0036, "hd": .012, "exp": .82, "cl": .55, "cc": "#fff4f2", "st": 0., "rim": "#ffe6dc", "disc": 1., "moon": 0.}]
 func look(f: float, a: float, dk: float, n := 0.):
+	var D0: Dictionary = LOOKS[4 if west else 0]
 	var c := func(k):
-		return Color(LOOKS[0][k]).lerp(Color(LOOKS[3][k]), n).lerp(Color(LOOKS[1][k]), f).lerp(Color(LOOKS[2][k]), a)
+		return Color(D0[k]).lerp(Color(LOOKS[3][k]), n).lerp(Color(LOOKS[1][k]), f).lerp(Color(LOOKS[2][k]), a)
 	var m := func(k):
-		return lerpf(lerpf(lerpf(LOOKS[0][k], LOOKS[3][k], n), LOOKS[1][k], f), LOOKS[2][k], a)
+		return lerpf(lerpf(lerpf(D0[k], LOOKS[3][k], n), LOOKS[1][k], f), LOOKS[2][k], a)
 	for k in [["top", "top"], ["mid", "mid"], ["low", "low"], ["sun_c", "sun_c"], ["cloud", "cc"]]:
 		sky.set_shader_parameter(k[0], c.call(k[1]))
 	for k in [["clouds", "cl"], ["stars", "st"], ["disc", "disc"], ["moon", "moon"]]:
 		sky.set_shader_parameter(k[0], m.call(k[1]))
-	var d: Vector3 = LOOKS[0].dir.lerp(LOOKS[3].dir, n).lerp(LOOKS[1].dir, f).lerp(LOOKS[2].dir, a).normalized()
+	var d: Vector3 = D0.dir.lerp(LOOKS[3].dir, n).lerp(LOOKS[1].dir, f).lerp(LOOKS[2].dir, a).normalized()
 	sun.look_at_from_position(d * 10, Vector3.ZERO)
 	sun.light_color = c.call("sun")
 	sun.light_energy = m.call("e") * (1 - .45 * dk)
@@ -590,6 +600,8 @@ func begin(s: Dictionary):
 	S = s
 	for f in foes():
 		f.gone()
+	if Valley.here(S.pos[0]):
+		Valley.open()
 	P.position = Vector3(S.pos[0], H(S.pos[0], S.pos[1]), S.pos[1])
 	P.hp = stat().hp
 	P.mana = stat().mana
@@ -601,7 +613,7 @@ func begin(s: Dictionary):
 	pc.teleport_position()
 	for i in sockets.size():
 		if i < S.gems.size():
-			sockets[i].material_override = Boss.glow("#5affa0", 3)
+			sockets[i].material_override = Boss.glow(["#5affa0", "#cfe4ff"][i % 2], 3)
 	P.unride()
 	Heroes.clear()
 	P.wearing = ""
@@ -630,9 +642,23 @@ func begin(s: Dictionary):
 	if S.step == 0:
 		ui.toast("Into the Exiled Realms", "Hearthcross, at dawn", 4.5)
 		pass
+## The land around the camera: the first one, or the valley.
+func grounds(p: Vector3, all := false):
+	west = Valley.here(p.x)
+	if boss == null and deep == null:
+		AR = Valley.HALL if west else Vector2(0, -205)
+	if west:
+		Valley.open().show_(true)
+		Valley.I.follow(p, all)
+	else:
+		if is_instance_valid(Valley.I):
+			Valley.I.show_(false)
+		land.follow(p, all)
 ## Put the hero somewhere else at once.
 func go_to(p: Vector3, yw := 0.):
 	leave_home()
+	if Valley.here(p.x):
+		Valley.open()
 	P.unride()
 	for f in foes():
 		if f.summoned:
@@ -646,7 +672,7 @@ func go_to(p: Vector3, yw := 0.):
 	P.reset_physics_interpolation()
 	focus.position = P.position + Vector3.UP * 1.6
 	pc.teleport_position()
-	land.follow(P.position, true)
+	grounds(P.position, true)
 	save()
 func foes() -> Array:
 	return get_tree().get_nodes_in_group("foe").filter(func(f): return not f.is_queued_for_deletion())
@@ -743,7 +769,8 @@ func bound(b: Node3D):
 		home.bound(b)
 		b.set_meta("ok", b.position)
 		return
-	b.position.x = clampf(b.position.x, -EDGE.x, EDGE.x)
+	var ex := Valley.X if Valley.here(b.position.x) else 0.
+	b.position.x = clampf(b.position.x, ex - EDGE.x, ex + EDGE.x)
 	b.position.z = clampf(b.position.z, -EDGE.n, EDGE.s)
 	# too steep to climb, or water too deep to stand in
 	var o: Vector3 = b.get_meta("ok", b.position)
@@ -783,12 +810,12 @@ func shake(v: float):
 var falls := [-1, 0] # the villain's step of the story, and how often he won there
 func respawn():
 	leave_home()
-	var by := "morthael" if boss else mini.type if mini else ""
+	var by: String = god if boss else mini.type if mini else ""
 	if mini or boss:
 		Trials.last = by
 		if by == "garrick" and not Trials.beaten(by):
 			S.hold = true
-		voice(null, Words.full("morthael" if boss else mini.type), Words.BARK["morthael" if boss else mini.type].win[0], false)
+		voice(null, Words.full(by), Words.BARK[by].win[0], false)
 		falls = [S.step, falls[1] + 1 if falls[0] == S.step else 1]
 	P.dead = 0
 	P.hp = stat().hp
@@ -806,7 +833,8 @@ func respawn():
 		P.a.play(P.anim("HeavyIdle"), .1)
 		deep.leave()
 		P.position = Vector3(0, H(0, 12), 12)
-	var to := Vector2(0, 14)
+	var far_ := Valley.here(P.position.x)
+	var to := Vector2(Valley.X, 58) if far_ else Vector2(0, 14)
 	var bd := Vector2(P.position.x, P.position.z).distance_to(to)
 	for i in S.lit:
 		var q: Array = data.shrines[i]
@@ -818,18 +846,18 @@ func respawn():
 		end_boss()
 		Foe.tokens = 0
 		setup()
-		to = Vector2(1.5, -176)
+		to = Vector2(1.5, -176) if god == "morthael" else Vector2(Valley.X + 1.5, -272)
 	elif not fight.is_empty() or mini:
 		fight = {}
 		if mini:
 			mini.gone()
 			mini = null
-			if P.position.z < -60:
+			if woods(P.position):
 				to = Vector2(2, -106)
 		life.alarm = false
 		raid_t = -3
 		setup()
-	elif forest(P.position.z) > .5 and bd > Vector2(P.position.x, P.position.z).distance_to(Vector2(2, -106)):
+	elif not far_ and forest(P.position.z) > .5 and bd > Vector2(P.position.x, P.position.z).distance_to(Vector2(2, -106)):
 		to = Vector2(2, -106)
 	P.position = Vector3(to.x, H(to.x, to.y), to.y)
 	P.reset_physics_interpolation()
@@ -851,7 +879,7 @@ func respawn():
 	if by != "" and not testing and not party.guest():
 		ui.screen("fallen")
 func music():
-	fx.sing("boss%d" % maxi(1, boss.phase) if boss else "boss1" if mini else "fight" if not fight.is_empty() or deep or quests.live.values().any(func(L): return L.w >= 0 and L.foes.size() > 2) else "forest" if forest(P.position.z) > .5 else "meadow")
+	fx.sing("bride" if boss is Vespera else "boss%d" % maxi(1, boss.phase) if boss else "boss1" if mini else "fight" if not fight.is_empty() or deep or quests.live.values().any(func(L): return L.w >= 0 and L.foes.size() > 2) else "forest" if forest(P.position.z) > .5 else "valley" if Valley.in_() else "meadow")
 # --- every step ---
 func _physics_process(dt: float):
 	if state == "load" or (state == "paused" and not party.live()): # with friends, the world never stops
@@ -896,7 +924,8 @@ func _physics_process(dt: float):
 		talk_step(dt)
 	if state != "menu":
 		for f in folk.values() + crowd:
-			f.tick(dt)
+			if Valley.here(f.position.x) == west or f.follow:
+				f.tick(dt)
 		life.tick(dt)
 		if home:
 			home.tick(dt)
@@ -946,7 +975,7 @@ func _physics_process(dt: float):
 func _process(dt: float):
 	if state == "title" and intro:
 		intro.tick(minf(dt, .1))
-		land.follow(cam.global_position)
+		grounds(cam.global_position)
 	if state in ["load", "title"] or P == null:
 		return
 	if state != "paused":
@@ -976,7 +1005,7 @@ func _process(dt: float):
 		var r := lerpf(8.5, 12., smoothstep(2., 6., t))
 		cine.position = Vector3(AR.x + sin(a) * r, H(AR.x, AR.y) + lerpf(1.1, 1.9, smoothstep(0., 6., t)), boss.position.z + cos(a) * r)
 		cine.look_at(Vector3(boss.position.x, lerpf(1., 4.9, smoothstep(.8, 4., t)), boss.position.z))
-	land.follow(home.door if home else cam.global_position)
+	grounds(home.door if home else cam.global_position)
 	ui.tick(dt)
 	steady(dt)
 func steady(dt: float): # on Auto, draw slightly fewer pixels if the phone can't keep up
@@ -1087,7 +1116,7 @@ func setup():
 		return
 	var wood: Material = load("res://mat/dstone.tres")
 	var stone: Material = load("res://mat/stone.tres")
-	if a.kind == "collect":
+	if a.kind == "collect" and (not Valley.here(a.at[0][0]) or is_instance_valid(Valley.I)):
 		for i in a.at.size():
 			if i in S.prog:
 				continue
@@ -1113,7 +1142,7 @@ func setup():
 				gm.radial_segments = 4
 				gm.rings = 1
 				n.add_child(shape(gm, Boss.glow("#ff8a4a", 3), Vector3(0, .66, 0)))
-			prop(a.at[i][0], a.at[i][1], "Read the stone" if st else "Pick up", collect.bind(i, st), {"q": 1, "y": 2.2 if st else 1.3, "node": n})
+			prop(a.at[i][0], a.at[i][1], "Read the stone" if st else "Look closer" if a.set == "ring" else "Pick up", collect.bind(i, st), {"q": 1, "y": 2.2 if st else 1.3, "node": n})
 	if a.kind == "use":
 		prop(a.at[0][0], a.at[0][1], a.act, func(p): unprop(p); fx.play("gem"); fx.play("ember"); fx.burst(Vector3(0, 3, 4), 60, "#ffb86a", 5, 2, .2, 1.4, -1); ui.say("A broken circle, with eight empty sockets. Eight stones are missing.", 6); advance(), {"q": 1, "y": 1.6})
 	if a.kind == "fight":
@@ -1141,7 +1170,7 @@ func setup():
 			if Vector2(h[0].x - v[0], h[0].z - v[1]).length() < 1.2:
 				prop(h[0].x + sin(h[1]) * .7, h[0].z + cos(h[1]) * .7, null, Callable(), {"q": 1})
 				props[-1].goal = true
-	if a.kind == "mini":
+	if a.kind == "mini" and (not Valley.here(a.at[0]) or is_instance_valid(Valley.I)):
 		prop(a.at[0], a.at[1], null, Callable(), {"q": 1})
 		props[-1].goal = true
 	var tv: Folk = folk.traveler
@@ -1152,7 +1181,13 @@ func setup():
 		tv.reset_physics_interpolation()
 	if a.kind == "boss":
 		escort = null
-		prop(0, -181, "Enter the ossuary", func(_p): save(); ui.screen("ready"), {"q": 1, "y": 2.4, "c": "#ff6a4a"})
+		var A: Array = a.get("at", [0., -181.])
+		if not Valley.here(A[0]) or is_instance_valid(Valley.I):
+			prop(A[0], A[1], "Enter the cathedral" if a.get("boss") == "vespera" else "Enter the ossuary", func(_p): save(); ui.screen("ready"), {"q": 1, "y": 2.4, "c": "#ff6a4a"})
+	if a.id.begins_with("ch02") or S.step > at("ch02_0"):
+		Valley.roads()
+	if is_instance_valid(Valley.I):
+		Valley.I.setup(a)
 func lit(g: Node3D):
 	var c := CylinderMesh.new()
 	c.top_radius = .15
@@ -1173,6 +1208,8 @@ func collect(p: Dictionary, i: int, st: bool):
 	if st:
 		ui.say("%s. %s" % D.STONES[i], 6)
 		ui.toast("The sign of the " + D.STONES[i][0], "Remember it", 3)
+	elif q().set == "ring": # the real one is always the last
+		ui.say(Vale.RING[mini(S.prog.size() - 1, 2)], 6)
 	else:
 		ui.say("Beacon piece %d of %d." % [S.prog.size(), q().at.size()], 2.5)
 	if S.prog.size() >= q().at.size():
@@ -1231,6 +1268,10 @@ func wave():
 			x = -8.95 + (i - (l.size() - 1) / 2.) * 1.5
 			z = -57. - (i % 2) * 2.5
 			via = [Vector3(-8.95, 0, -43), Vector3(-8.95, 0, -36), Vector3(road(-27), 0, -27), Vector3(0, 0, -15)]
+			if fight.get("west"): # over the bridge, dressed for a wedding
+				x = Valley.X + (i - (l.size() - 1) / 2.) * 1.3
+				z = -62. - (i % 2) * 2.5
+				via = [Vector3(Valley.X, 0, -50), Vector3(Valley.X, 0, -24), Vector3(Valley.X, 0, 8)]
 		else: # out of the trees on both sides of the road
 			var s := 1. if (i + fight.w) % 2 else -1.
 			x = fight.at.x + s * randf_range(19, 23)
@@ -1244,8 +1285,13 @@ func start_raid():
 	fight = {"w": 0, "t": 0., "gate": true, "at": Vector2(0, -8), "lv": 4 if q().kind == "raid" else maxi(5, S.level), "waves": [["raider", "raider", "raider"], ["raider", "raider", "raider", "raider"]]}
 	life.alarm = true
 	life.ring(5)
-	ui.toast("Night raid", "Raiders at the gate. Protect Hearthcross.", 4)
-	ui.say("The bell! Everyone inside! Raiders at the north gate!", 5)
+	if Valley.in_():
+		fight.merge({"west": true, "at": Vector2(Valley.X, 10), "waves": [["hollow", "echo", "hollow"], ["hollow", "hollow", "echo", "hollow"]]}, true)
+		ui.toast("The guests are coming", "They are on the bridge. Protect Moonpetal.", 4)
+		ui.say("The midnight bell! Inside, everyone! It isn’t time yet! It isn’t time!", 5)
+	else:
+		ui.toast("Night raid", "Raiders at the gate. Protect Hearthcross.", 4)
+		ui.say("The bell! Everyone inside! Raiders at the north gate!", 5)
 	wave()
 	music()
 func raid_done():
@@ -1257,7 +1303,7 @@ func raid_done():
 	S.gold += g
 	S.dia += 1
 	add_xp(90 + 12 * int(S.level))
-	ui.toast("Hearthcross is safe", "The village thanks you with %d gold and a blue diamond" % g, 4)
+	ui.toast("Moonpetal is safe" if Valley.in_() else "Hearthcross is safe", "The village thanks you with %d gold and a blue diamond" % g, 4)
 	fx.play("gem")
 	roam()
 	music()
@@ -1276,6 +1322,8 @@ func meet_mini(k: String, p: Vector2, yw: float, lv: int):
 	for f in foes():
 		f.gone()
 	Foe.tokens = 0
+	if Valley.here(p.x):
+		Valley.open()
 	mini = Mini.new().born(k, p.x, p.y, lv, yw) # his strength is his own: every upgrade you earn counts
 	add_child(mini)
 	mini.reset_physics_interpolation()
@@ -1317,7 +1365,7 @@ func meet_mini(k: String, p: Vector2, yw: float, lv: int):
 		party.gather(go)
 	else:
 		S.met.append(k)
-		Film.run(Tale.meet(k, Vector3(p.x, 0, p.y), yw), party.gather.bind(go), mini.a)
+		Film.run(Reel.meet(k, Vector3(p.x, 0, p.y), yw) if Vale.WHO.has(k) else Tale.meet(k, Vector3(p.x, 0, p.y), yw), party.gather.bind(go), mini.a)
 func helpers(k: String):
 	if party.guest():
 		return
@@ -1325,6 +1373,10 @@ func helpers(k: String):
 		for i in 2:
 			var f := spawn("raider", -8.95 + i * 2, -50, foe_level(3), true)
 			f.via = [Vector3(-8.95, 0, -43), Vector3(-8.95, 0, -36)]
+	if k in ["tobin", "odile"]:
+		for i in 2:
+			var w := cam_yaw + PI / 2 + PI * i
+			spawn("hollow" if k == "tobin" else "echo", mini.position.x + sin(w) * 10, mini.position.z + cos(w) * 10, foe_level(15), true)
 	if k == "orsa":
 		for i in 2:
 			var w := cam_yaw + PI / 2 + PI * i
@@ -1349,10 +1401,10 @@ func mini_down(m: Mini):
 	fx.sing("")
 	voice(m, m.c.name, Tale.LINES[k].end, false)
 	grant("mini:" + k, {"gold": m.c.gold, "diamonds": 1, "xp": m.c.xp})
-	var gift: String = {"garrick": "c:gate", "orsa": "c:bellwidow", "aldric": "c:rootknight"}[k]
+	var gift: String = Vale.GIFT[k]
 	if not gift.get_slice(":", 1) in S.charms:
 		spoils.put(gift, m.position)
-	for w in ["p:1", "o:1"]:
+	for w in ["p:1", "o:1"] + (["f:moon:2"] if Vale.WHO.has(k) else []):
 		spoils.put(w, m.position)
 	fx.play("gem")
 	await get_tree().create_timer(3.6 if not testing else .3).timeout
@@ -1375,10 +1427,10 @@ func mini_won(k: String, at_: Vector3):
 	fx.sing("")
 	voice(null, c.name, Tale.LINES[k].end, false)
 	grant("mini:" + k, {"gold": c.gold, "diamonds": 1, "xp": c.xp})
-	var gift: String = {"garrick": "c:gate", "orsa": "c:bellwidow", "aldric": "c:rootknight"}[k]
+	var gift: String = Vale.GIFT[k]
 	if not gift.get_slice(":", 1) in S.charms:
 		spoils.put(gift, at_)
-	for w in ["p:1", "o:1"]:
+	for w in ["p:1", "o:1"] + (["f:moon:2"] if Vale.WHO.has(k) else []):
 		spoils.put(w, at_)
 	ui.toast(c.name + " rests", "%d gold, 1 blue diamond and %d experience" % [c.gold, c.xp], 4)
 	music()
@@ -1503,7 +1555,7 @@ func go_in(i: int):
 	h.door = Vector3(n[0].x + sin(n[1]) * 1.5, 0, n[0].z + cos(n[1]) * 1.5)
 	h.out = n[1]
 	var inn_ := -1
-	for q in 2:
+	for q in 3:
 		if life.inns[q] and life.inns[q][0] == n[0]:
 			inn_ = q
 	var k := "inn" if inn_ >= 0 else Home.which(n[0])
@@ -1513,7 +1565,7 @@ func go_in(i: int):
 			trade = f.soul[2]
 	add_child(h)
 	home = h
-	h.build(i, k, trade, n[0].z < -60)
+	h.build(i, k, trade, woods(n[0]))
 	h.reset_physics_interpolation()
 	var c := h.position
 	if party.on:
@@ -1651,7 +1703,7 @@ func call_horse():
 	elif not horse.coming:
 		horse.call_in()
 func guest_steps(_dt: float):
-	var z := 1 if forest(P.position.z) > .5 else 0
+	var z := 2 if Valley.in_() else 1 if forest(P.position.z) > .5 else 0
 	if z != zone and boss == null and mini == null:
 		zone = z
 		music()
@@ -1674,7 +1726,7 @@ func steps(dt: float):
 			fight.w += 1
 			var gate: bool = fight.gate
 			if fight.w < fight.waves.size():
-				ui.say("More of them, at the gate!" if gate else "More of them, from the trees!", 2.5)
+				ui.say(("More of them, on the bridge!" if fight.get("west") else "More of them, at the gate!") if gate else "More of them, from the trees!", 2.5)
 				wave()
 			elif gate:
 				fight = {}
@@ -1715,10 +1767,10 @@ func steps(dt: float):
 			escort = null
 			ui.say("Traveller: “The gate. Whatever is in there, it knew my mother’s name.”", 5)
 			advance()
-	var z := 1 if forest(P.position.z) > .5 else 0
+	var z := 2 if Valley.in_() else 1 if forest(P.position.z) > .5 else 0
 	if z != zone and boss == null and mini == null and fight.is_empty():
 		if zone >= 0:
-			ui.toast("Haunted Forest" if z else "Open Grassland", "Recommended level 8 and up" if z else "")
+			ui.toast(["Open Grassland", "Haunted Forest", "Cherry Blossom Valley"][z], ["", "Recommended level 8 and up", "Recommended level 16 and up"][z])
 	if z != zone and boss == null and fight.is_empty():
 		zone = z
 		music()
@@ -1759,7 +1811,7 @@ func nearest() -> Dictionary:
 	if boss and boss.phase == 3 and not boss.over:
 		for g in boss.graves:
 			if g.visible and Vector2(g.position.x - P.position.x, g.position.z - P.position.z).length() < 2.9:
-				b = {"label": "Cleanse the grave", "go": boss.cleanse.bind(g) if not party.guest() else func(): party.cleanse.rpc_id(1, boss.graves.find(g))}
+				b = {"label": boss.grave_word(), "go": boss.cleanse.bind(g) if not party.guest() else func(): party.cleanse.rpc_id(1, boss.graves.find(g))}
 	return b
 func goals() -> Array:
 	if deep:
@@ -1780,7 +1832,7 @@ func story_goals() -> Array:
 	if a.kind == "talk":
 		for w in a.who:
 			if not w in S.prog:
-				c.append(folk[w].position)
+				c.append(folk[w].position if folk.has(w) else Valley.GATE)
 	if a.kind == "arm":
 		c.append(folk.bram.position)
 	if a.kind == "raid" and (mini or not S.hold): # while he waits at the gate, the mark is on him alone
@@ -1798,6 +1850,11 @@ func story_goals() -> Array:
 	c.sort_custom(func(x, y): return x.distance_squared_to(P.position) < y.distance_squared_to(P.position))
 	return gate_way(c)
 func gate_way(c: Array) -> Array:
+	# in the other land: the way there first
+	if not c.is_empty() and Valley.here(c[0].x) != Valley.in_():
+		return [Valley.GATE if Valley.in_() else folk.iona.position]
+	if Valley.in_():
+		return c
 	# the palisade is in the way: point at the gate first
 	if not c.is_empty() and c[0].z < -42 and in_town(P.position) and absf(P.position.x + 8.95) + absf(P.position.z + 39.5) > 3:
 		c.push_front(Vector3(-8.95, 0, -37.5 if absf(P.position.x + 8.95) > 1.6 else -43.))
@@ -1864,14 +1921,22 @@ func end_talk():
 	if cine.priority != 0:
 		cine.priority = 0
 	state = "play"
+## Which guardian is meant: the one of a rematch, or the one of the story.
+func guardian() -> String:
+	return Trials.again.k if Trials.again.get("k") in ["morthael", "vespera"] else q().get("boss", "morthael")
+var god := "morthael"
 func start_boss(filmed := false):
 	leave_home()
-	if not filmed and not testing and not "morthael" in S.met:
-		S.met.append("morthael")
+	god = guardian()
+	if god == "vespera":
+		Valley.open()
+	AR = Valley.HALL if god == "vespera" else Vector2(0, -205)
+	if not filmed and not testing and not god in S.met:
+		S.met.append(god)
 		if party.host:
 			party.boss_.rpc()
 		P.position = Vector3(AR.x, H(AR.x, AR.y + 13), AR.y + 13)
-		Film.run(Tale.grave(), party.gather.bind(start_boss.bind(true)))
+		Film.run(Reel.bride() if god == "vespera" else Tale.grave(), party.gather.bind(start_boss.bind(true)))
 		return
 	if not filmed and party.on and not testing:
 		if party.host:
@@ -1911,7 +1976,7 @@ func start_boss(filmed := false):
 	cine.tween_resource.duration = .01
 	state = "cine"
 	Words.quiet_()
-	boss = Boss.new()
+	boss = Vespera.new() if god == "vespera" else Boss.new()
 	boss.remote = party.guest()
 	add_child(boss)
 	cine.priority = 30
@@ -1933,25 +1998,32 @@ func end_boss():
 		f.gone()
 func finish_boss():
 	end_boss()
-	if Trials.again.get("k") == "morthael":
-		go_to(Vector3(1.5, 0, -176))
+	if Trials.again.get("k") == god:
+		go_to(Vector3(1.5, 0, -176) if god == "morthael" else Vector3(Valley.X + 1.5, 0, -272))
 		Trials.won()
 		return
-	var r: Dictionary = D.BOSS.reward.duplicate()
-	r.ore = 3
-	if not "emerald" in S.gems:
-		S.gems.append("emerald")
-	grant("boss:morthael", r)
-	S.step = at("ch01_6")
+	var bride: bool = god == "vespera"
+	var r: Dictionary = {"xp": 2510., "gold": 1105., "diamonds": 2.} if bride else D.BOSS.reward.duplicate()
+	r.ore = 5 if bride else 3
+	var gem := "moonstone" if bride else "emerald"
+	if not gem in S.gems:
+		S.gems.append(gem)
+	grant("boss:" + god, r)
+	var was := at("ch02_5" if bride else "ch01_5")
+	S.step = was + 1
 	S.prog = []
-	Chapters.tell(D.QUEST[at("ch01_5")], at("ch01_5"))
-	if party.guest() and int(party.mine.get("step", -1)) == at("ch01_5"):
+	Chapters.tell(D.QUEST[was], was)
+	if bride and not "bride" in S.charms:
+		spoils.put("c:bride", Vector3(AR.x, 0, AR.y))
+		S.time = 18.4 # the first evening in eleven years
+	if party.guest() and int(party.mine.get("step", -1)) == was:
 		party.mine.step = S.step
 		party.mine.prog = []
 	P.inv = 1
 	P.hp = stat().hp
 	fx.play("gem")
-	sockets[0].material_override = Boss.glow("#5affa0", 3)
+	for i in S.gems.size():
+		sockets[i].material_override = Boss.glow(["#5affa0", "#cfe4ff"][i % 2], 3)
 	save()
 	music()
 	await get_tree().create_timer(.9).timeout

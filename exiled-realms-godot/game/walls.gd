@@ -6,13 +6,17 @@ const STEP := .45 # as high as a foot goes without climbing
 static var near := {} # square -> which solids touch it
 static var all := [] # [x, z, r] or [x, z, 0, hx, hz, cos, sin]
 static var tops: PackedByteArray
+static var tops_v: PackedByteArray # the valley
 static var stacks: Array[Vector3] = [] # chimneys: where, and how high
 static var hit := Vector3.ZERO # which way the last wall pushed
-static func open(data: Dictionary):
-	near = {}
-	all = []
-	tops = (load("res://world/tops.res") as Image).get_data()
-	stacks.clear()
+static func open(data: Dictionary, valley := false):
+	if valley:
+		tops_v = (load("res://world/valley/tops.res") as Image).get_data()
+	else:
+		near = {}
+		all = []
+		tops = (load("res://world/tops.res") as Image).get_data()
+		stacks.clear()
 	for q in data.places:
 		if q[0] == "smoke":
 			stacks.append(Vector3(q[1], top(q[1], q[3]), q[3]))
@@ -29,11 +33,12 @@ static func open(data: Dictionary):
 				near[k].append(i)
 ## Height of the highest thing here, in metres above the ground. 0 = bare ground.
 static func top(x: float, z: float) -> float:
-	var i := int((x + 384.) * 4.)
+	var v := x < -900.
+	var i := int((x + (2384. if v else 384.)) * 4.)
 	var j := int((z + 512.) * 4.)
-	if i < 0 or j < 0 or i >= 3072 or j >= 3072 or tops.is_empty():
+	if i < 0 or j < 0 or i >= 3072 or j >= 3072 or (tops_v if v else tops).is_empty():
 		return 0.
-	return tops[j * 3072 + i] * .1
+	return (tops_v if v else tops)[j * 3072 + i] * .1
 ## Where the feet come to rest at this place, for somebody whose feet are this high.
 static func floor_(p: Vector3, feet: float) -> float:
 	var t := 0.

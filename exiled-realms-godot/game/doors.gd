@@ -4,6 +4,16 @@ class_name Doors extends Node3D
 const PAINT := Color("#1b3b38")
 var list := [] # [x, y, z, yaw] in the order of Life.homes
 var tag: Label3D
+var wood_: Material
+var fire_: Material
+var halo_: Material
+## The doors of a land that is opened later.
+func more(l: Array):
+	var n := list.size()
+	list.append_array(l)
+	many(leaf(), wood_, 70., n)
+	many(flames(), fire_, 110., n)
+	many(glows(), halo_, 60., n)
 var near_ := -1
 var t := 0.
 func _ready():
@@ -13,10 +23,12 @@ func _ready():
 	wood.vertex_color_use_as_albedo = true
 	wood.vertex_color_is_srgb = true
 	wood.roughness = .78
+	wood_ = wood
 	many(leaf(), wood, 70.)
 	var fire := StandardMaterial3D.new()
 	fire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fire.albedo_color = Color(2.2, 1.35, .5)
+	fire_ = fire
 	many(flames(), fire, 110.)
 	var g := GradientTexture2D.new()
 	g.fill = GradientTexture2D.FILL_RADIAL
@@ -31,6 +43,7 @@ func _ready():
 	halo.albedo_texture = g
 	halo.albedo_color = Color(.95, .5, .16, .55)
 	halo.disable_fog = true
+	halo_ = halo
 	many(glows(), halo, 60.)
 	tag = Label3D.new()
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -43,11 +56,11 @@ func _ready():
 func at(i: int) -> Transform3D:
 	var d: Array = list[i]
 	return Transform3D(Basis(Vector3.UP, d[3]), Vector3(d[0], d[1], d[2]))
-func many(m: Mesh, mat: Material, far: float):
+func many(m: Mesh, mat: Material, far: float, from := 0):
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = m
-	var all := range(list.size()).filter(func(i): return list[i].size() == 4)
+	var all := range(from, list.size()).filter(func(i): return list[i].size() == 4)
 	# two groups, one for each village, so the far one is not drawn
 	for part in [all.filter(func(i): return list[i][2] < -60), all.filter(func(i): return list[i][2] >= -60)]:
 		if part.is_empty():
@@ -116,9 +129,11 @@ func glows() -> Mesh:
 	return st.commit()
 static func title(i: int) -> String:
 	var h: Array = Game.life.homes[i]
-	for q in 2:
+	for q in 3:
 		if Game.life.inns[q] and Game.life.inns[q][0] == h[0]:
-			return ["Rowan’s inn", "The inn of Lantern Hollow"][q]
+			return ["Rowan’s inn", "The inn of Lantern Hollow", "The Guest Lodge of Moonpetal"][q]
+	if Valley.here(h[0].x) and h[0].z < -130:
+		return "Moonblossom Shrine" if absf(h[0].x - Valley.X) < 2. else "A pilgrim’s hut"
 	var k := Home.which(h[0])
 	if k != "":
 		return Words.VISIT[k].name
