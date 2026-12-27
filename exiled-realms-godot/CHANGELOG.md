@@ -1,5 +1,11 @@
 # Changes
 
+## 0.10.1
+- **Falling really hurts now.** Walking, rolling or being thrown off a roof or a cliff all count. Before, most roofs were just inside the safe height, and rolling off an edge made the hero slide down without a fall. A normal jump is safe; from about 2 metres every metre costs 9% of your health.
+- **Chimneys, posts and pillars cannot be climbed.**
+- **Smooth lists.** Stories, quests, the guide, settings and every other list follow the finger exactly, also when it starts on a button or a card, and glide on afterwards. A drag never presses a button. The map no longer moves at double speed under the finger.
+- The world is not drawn behind a full page, so menus are smoother and the phone stays cooler.
+
 ## 0.10.0
 - **Jump and climb only with the jump button.** Nobody climbs by walking into things any more. Press jump at a wall to climb it, up to about 5 metres; higher walls cannot be climbed. Climbing costs much more stamina, and there is a short breath between jumps.
 - **Falling hurts.** Three metres are safe. After that every metre costs 8% of your health, and about 16 metres kills. Water breaks the fall.

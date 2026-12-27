@@ -1108,8 +1108,13 @@ func loading(k: float, t: String):
 		v.add_child(load_l)
 	load_b.value = k
 	load_l.text = t
+## Behind a page the world is not drawn: the phone stays cool and the page moves smoothly.
+func still(on: bool):
+	get_viewport().disable_3d = on
+	Engine.max_fps = 120 if on else int(Game.I.cfg.fps)
 func shut():
 	if panel:
+		still(false)
 		panel.queue_free()
 		panel = null
 	open = ""
@@ -1298,7 +1303,8 @@ func screen(n: String):
 	var S := Game.S
 	var D := Game.D
 	panel = full(ColorRect.new())
-	panel.color = Color("#0c0c0ff0")
+	panel.color = Color("#0c0c0f")
+	still(true)
 	var top_: String = UNDER.get(n, n)
 	var tab: bool = TABS.any(func(t): return t[0] == top_) and not S.is_empty() and Game.I.state != "title"
 	root.add_child(panel)
@@ -1323,7 +1329,7 @@ func screen(n: String):
 		var cl := button("Close", close)
 		cl.custom_minimum_size = Vector2(120, 74)
 		bar.add_child(cl)
-	var sc := ScrollContainer.new()
+	var sc := Glide.new()
 	full(sc)
 	if tab:
 		sc.offset_top = 104 + safe.y
@@ -1789,12 +1795,19 @@ func hero_view() -> Control:
 	hero_a.play("w_stand", 0)
 	if Game.S.weapon > -2:
 		hero_a.arm("stick" if Game.S.weapon < 0 else ["w0", "w1", "w2"][clampi(Game.S.weapon, 0, 2)])
-	c.gui_input.connect(func(e): if (e is InputEventScreenDrag or (e is InputEventMouseMotion and e.button_mask)) and hero_a: hero_yaw += e.relative.x * .01; hero_a.rotation.y = hero_yaw)
+	c.gui_input.connect(func(e): if e is InputEventMouseMotion and e.button_mask and hero_a: hero_yaw += e.relative.x * .01; hero_a.rotation.y = hero_yaw)
+	c.add_to_group("own_drag")
 	return c
 func keep_scroll(y: int):
-	await get_tree().process_frame
-	if panel:
-		panel.get_child(0).scroll_vertical = y
+	var p := panel
+	if p == null:
+		return
+	for sc in p.get_children().filter(func(n): return n is Glide):
+		sc.modulate.a = 0.
+		await get_tree().process_frame
+		if is_instance_valid(sc):
+			sc.put(y)
+			sc.modulate.a = 1.
 # --- talking ---
 func talk(id: String):
 	var S := Game.S
@@ -2154,7 +2167,7 @@ func photo_start():
 	root.add_child(c)
 	photo = {"c": c, "yaw": Game.P.yaw + .5, "up": .12, "r": 4.2, "look": 0, "hide": false}
 	c.gui_input.connect(func(e):
-		if (e is InputEventMouseMotion and e.button_mask) or e is InputEventScreenDrag:
+		if e is InputEventMouseMotion and e.button_mask:
 			photo.yaw -= e.relative.x * .005
 			photo.up = clampf(photo.up + e.relative.y * .004, -.15, 1.3))
 	var h := HBoxContainer.new()

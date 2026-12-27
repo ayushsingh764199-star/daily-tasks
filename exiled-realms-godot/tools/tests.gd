@@ -345,13 +345,32 @@ func limits(g):
 	for i in 60 * 4:
 		var before: float = P.stam; P.jump(); jumps += int(P.stam < before - 10); await physics_frame
 	ok(jumps >= 2 and jumps <= 6, "jumping without end is not possible (%d in 4 s)" % jumps); await w.call(60)
-	ok(Player.CLIMB == 5. and Player.fall_part(3.) == 0. and absf(Player.fall_part(8.2) - .4) < .001, "three metres are safe, higher hurts more")
+	ok(Player.CLIMB == 5. and Player.fall_part(2.) == 0. and absf(Player.fall_part(7.2) - .45) < .001, "a jump is safe, higher hurts more")
 	var lost := []
-	for z in [2.5, 5., 9., 20.]:
+	for z in [2., 4., 9., 20.]:
 		await put.call(Vector3(-160, 0, 95), 0.); for f in g.foes(): f.gone()
-		P.inv = 0; P.air = true; P.jy = z; P.peak = z; P.vy = 0.; for i in 170: await physics_frame; if not P.air: break
+		P.inv = 0; P.air = true; P.jy = z; P.peak = P.position.y + z; P.vy = 0.; for i in 170: await physics_frame; if not P.air: break
 		lost.append(snappedf(1. - P.hp / g.stat().hp, .01))
 	ok(lost[0] == 0 and lost[1] > .1 and lost[1] < .2 and lost[2] > lost[1] * 2 and lost[3] == 1. and P.dead > 0, "a fall hurts by its height %s" % str(lost)); P.dead = 0; P.hp = g.stat().hp
+	# off a real roof: walking, and rolling
+	for roll in [false, true]:
+		await put.call(W1[0] + side * 1.0, face); P.jy = Walls.top(W1[0].x - side.x * .8, W1[0].z - side.z * .8); P.position -= side * 1.8; P.jy = Walls.top(P.position.x, P.position.z); P.floor_ = P.jy; P.inv = 0; var up_: float = P.jy; P.yaw = face + PI; g.cam_yaw = face + PI; await w.call(2)
+		if roll: P.inp = Vector2(0, 1); P.roll()
+		for i in 160: P.inp = Vector2(0, 1); await physics_frame; if P.jy < .1 and not P.air and i > 10: break
+		var part: float = 1. - P.hp / g.stat().hp; print("off the roof ", "rolling" if roll else "walking", " from ", snappedf(up_, .1), " m: ", snappedf(part, .01)); ok(up_ > 2.5 and part > .02 and part < .6, "%s off a roof hurts" % ("rolling" if roll else "walking"))
+	# chimneys and posts
+	var thin := 0; var stacks := 0
+	for p in g.data.places:
+		if p[0] != "smoke": continue
+		var t := Walls.top(p[1], p[3]); if t < 4.: continue
+		stacks += 1; var held := false
+		for k in 8:
+			var d := Vector3(sin(k * TAU / 8), 0, cos(k * TAU / 8)); var c := Vector3(p[1], 0, p[3]) - d * 1.5
+			P.settle(); P.dead = 0; P.hp = g.stat().hp; P.stam = 100.; P.position = Vector3(c.x, G.H(c.x, c.z), c.z); P.jy = t - 2.; P.yaw = atan2(d.x, d.z); g.cam_yaw = P.yaw; P.inp = Vector2(0, 1)
+			var L := Walls.ledge(P.position, d, P.jy, 1.15); if L.is_empty() or L.top < t - .6: continue
+			if P.ahead(): held = true
+		thin += int(not held)
+	print("chimneys that cannot be climbed: ", thin, " of ", stacks); ok(stacks > 20 and thin == stacks, "nobody climbs a chimney (%d of %d)" % [thin, stacks]); P.settle(); P.hp = g.stat().hp
 	# waystones: from one that is awake to another that is awake
 	await put.call(Vector3(0, 0, 0), 0.); g.S.lit = [0, 3]; var at_: Vector3 = P.position; g.wilds.travel(3); ok(P.position.distance_to(at_) < 1., "no travel away from a waystone")
 	var q: Array = g.data.shrines[0]; g.go_to(Vector3(q[0] + 1.5, 0, q[1])); await w.call(3); ok(g.wilds.beside() == 0, "he stands at the first one"); g.wilds.travel(5); ok(P.position.distance_to(Vector3(q[0], P.position.y, q[1])) < 3., "never to one he has not touched")
@@ -370,6 +389,22 @@ func limits(g):
 		opened += int(g.home != null); if g.home == null: print("door ", i, " ", Doors.title(i), " ", P.position)
 		P.inp = Vector2.ZERO; g.leave_home(); await w.call(2)
 	ok(opened == g.life.homes.size(), "walking into the door opens it: %d of %d" % [opened, g.life.homes.size()])
+	# lists follow the finger
+	g.P.dead = 0; g.state = "play"; g.ui.screen("journal"); g.ui.screen("tales"); await w.call(6); await process_frame; var gl = g.ui.panel.get_children().filter(func(n): return n is Glide)[0]; ok(gl.top_() > 300, "the stories are a long list (%d)" % gl.top_()); ok(root.disable_3d, "the world is not drawn behind a page")
+	var fire := [0]; for b in gl.find_children("*", "Button", true, false): b.pressed.connect(func(): fire[0] += 1)
+	var btn = gl.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and gl.get_global_rect().encloses(b.get_global_rect())); var p0: Vector2 = btn[0].get_global_rect().get_center() if btn.size() else gl.get_global_rect().get_center()
+	var fin := func(p: Vector2, on: int):
+		var e: InputEventMouse
+		if on == 2: e = InputEventMouseMotion.new(); e.button_mask = MOUSE_BUTTON_MASK_LEFT
+		else: e = InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = on == 1
+		e.position = p; e.global_position = p; root.push_input(e, true)
+	fin.call(p0, 1)
+	for i in 12: fin.call(p0 - Vector2(0, 14. * (i + 1)), 2); await process_frame; OS.delay_msec(8)
+	ok(absf(gl.scroll_vertical - (14. * 11 - 0.)) < 16., "the list follows the finger exactly (%d)" % gl.scroll_vertical); var y1: int = gl.scroll_vertical; fin.call(p0 - Vector2(0, 168), 0); await w.call(20)
+	ok(gl.scroll_vertical > y1 + 20, "and glides on (%d)" % (gl.scroll_vertical - y1)); ok(fire[0] == 0, "a drag presses nothing"); await w.call(240); ok(gl.vel == 0., "until it rests")
+	gl.put(0); await w.call(3)
+	if btn.size(): fin.call(p0, 1); await w.call(2); fin.call(p0, 0); await w.call(3); ok(fire[0] == 1, "a tap still presses the button")
+	g.ui.close_all(); await w.call(2); ok(not root.disable_3d and Engine.max_fps == int(g.cfg.fps), "the world is drawn again"); g.state = "play"
 	# films
 	for k in Epilogue.all():
 		var ended := [false]; var F = Film.run(Epilogue.film(k), func(): ended[0] = true); for z in 60 * 90: await physics_frame; if ended[0]: break

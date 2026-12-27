@@ -47,11 +47,12 @@ static func map(u: Ui, v: VBoxContainer):
 				bar.visible = true
 				Game.fx.play("pick")
 				m.queue_redraw()
-		if (e is InputEventMouseMotion and e.button_mask) or e is InputEventScreenDrag:
+		if e is InputEventMouseMotion and e.button_mask:
 			pan -= e.relative / zoom
 			pan = pan.clamp(Vector2(-340, -470), Vector2(340, 214))
 			m.queue_redraw()
 			m.accept_event())
+	m.add_to_group("own_drag")
 	var side := VBoxContainer.new()
 	side.custom_minimum_size.x = 400
 	side.add_theme_constant_override("separation", 10)

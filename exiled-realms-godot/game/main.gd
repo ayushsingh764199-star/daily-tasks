@@ -386,7 +386,7 @@ func set_vol():
 	AudioServer.set_bus_volume_db(3, linear_to_db(maxf(.0001, cfg.voc)))
 func apply_gfx():
 	var g: String = cfg.gfx
-	Engine.max_fps = int(cfg.fps)
+	Engine.max_fps = 120 if ui and ui.panel else int(cfg.fps)
 	var v := get_viewport()
 	v.scaling_3d_scale = {"Low": .6, "Medium": .75, "Auto": .77, "High": 1.}[g]
 	v.msaa_3d = Viewport.MSAA_DISABLED if g == "Low" else Viewport.MSAA_2X
@@ -974,7 +974,7 @@ func _process(dt: float):
 	ui.tick(dt)
 	steady(dt)
 func steady(dt: float): # on Auto, draw slightly fewer pixels if the phone can't keep up
-	if cfg.gfx != "Auto" or testing:
+	if cfg.gfx != "Auto" or testing or ui.panel:
 		return
 	slow = lerpf(slow, dt, .05)
 	scale_t += dt

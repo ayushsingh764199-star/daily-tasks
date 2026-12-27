@@ -6,11 +6,16 @@ const STEP := .45 # as high as a foot goes without climbing
 static var near := {} # square -> which solids touch it
 static var all := [] # [x, z, r] or [x, z, 0, hx, hz, cos, sin]
 static var tops: PackedByteArray
+static var stacks: Array[Vector3] = [] # chimneys: where, and how high
 static var hit := Vector3.ZERO # which way the last wall pushed
 static func open(data: Dictionary):
 	near = {}
 	all = []
 	tops = (load("res://world/tops.res") as Image).get_data()
+	stacks.clear()
+	for q in data.places:
+		if q[0] == "smoke":
+			stacks.append(Vector3(q[1], top(q[1], q[3]), q[3]))
 	for s in data.solids + data.get("posts", []):
 		var i := all.size()
 		all.append(s)
@@ -113,6 +118,25 @@ static func push(p: Vector3, r: float, feet := 0.) -> Vector3:
 		if not any:
 			break
 	return p
+## A chimney, a post or a pillar: nothing beside the hands on either side. Low things such as barrels do not count.
+static func thin(p: Vector3, dir: Vector3, L: Dictionary) -> bool:
+	if L.gain < 1.3 and L.top < 3.5:
+		return false
+	var h := p + dir * (float(L.d) + .3)
+	for c in stacks:
+		if absf(c.x - h.x) < 1.3 and absf(c.z - h.z) < 1.3 and float(L.top) > c.y - 1.2:
+			return true
+	var s := Vector3(-dir.z, 0, dir.x)
+	for e in [.2, .45]:
+		var q: Vector3 = p + dir * (float(L.d) + float(e))
+		var a := false
+		var b := false
+		for w in [.85, 1.05]:
+			a = a or top(q.x + s.x * w, q.z + s.z * w) > L.top - 1.
+			b = b or top(q.x - s.x * w, q.z - s.z * w) > L.top - 1.
+		if a or b:
+			return false
+	return true
 ## A thing in front that can be climbed: how high its edge is above the feet, and how far away. Empty = nothing.
 static func ledge(p: Vector3, dir: Vector3, feet: float, reach := 1.1) -> Dictionary:
 	var d := .25

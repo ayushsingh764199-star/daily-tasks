@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.10.0, 27 December 2026. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.10.1, 27 December 2026. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -15,7 +15,7 @@ Version 0.10.0, 27 December 2026. Follows `07_Technical/04_Implementation_Roadma
 
 ## Tested
 
-- `tools/tests.gd`: 1022 checks: jump and climb limits, falling, waystones, blood, all 39 doors, the end films, companions, losing and getting stronger, horde hunts, rematches, the strength maths, objectives, houses, voices, conversations, item drops, hides, leather work, legendary animals, zombies, map marks, guide pages, special attack levels, numbers, story order, rewards, saves, real finger touches on every button, the town, night raids, gear, the horse, films, the edges of the land, waystones, chests, charms, deeds, all 100 floors of the Veil and the second exile.
+- `tools/tests.gd`: 1033 checks: real falls off a roof, all 58 chimneys, scrolling, jump and climb limits, falling, waystones, blood, all 39 doors, the end films, companions, losing and getting stronger, horde hunts, rematches, the strength maths, objectives, houses, voices, conversations, item drops, hides, leather work, legendary animals, zombies, map marks, guide pages, special attack levels, numbers, story order, rewards, saves, real finger touches on every button, the town, night raids, gear, the horse, films, the edges of the land, waystones, chests, charms, deeds, all 100 floors of the Veil and the second exile.
 - `tools/qtest.gd`: a script checks every quest place and plays all 40 side quests and 120 bounties from start to reward. It skips the walking and the fights.
 - `tools/bot.gd`: a script plays the whole story from the first talk to Morthael's defeat. It is not a person, so it says nothing about fun or difficulty.
 - `tools/duo.gd`: two copies of the game play the story together over the network: joining, shared enemies, falling and helping up, Aldric, Morthael, and companions beside a friend. 58 checks.
@@ -35,7 +35,7 @@ Version 0.10.0, 27 December 2026. Follows `07_Technical/04_Implementation_Roadma
 
 ## Known limits
 
-- 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
+- 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
 - 0.5.0 has a new signing key, so 0.4 must be uninstalled first, which deletes its save. The key is now kept in the build cache. If GitHub clears that cache, this happens again.
 - **Length.** The goal for the finished game is 100 hours. This version has one guardian of nine and is much shorter. No real player has timed it.
 - About 570,000 triangles in the measured village view (775,000 before 0.8.0) are drawn per picture on Auto graphics, shadows included. The kit aims for 200,000 to 500,000. Low graphics draws less.

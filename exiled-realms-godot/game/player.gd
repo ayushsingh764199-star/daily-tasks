@@ -83,7 +83,7 @@ var dive := 0. # how deep he wants to be
 var breath := 1.
 var flat := 0. # 0 upright in the water, 1 lying along it
 var tilt := 0.
-const SAFE := 3.2 # a fall this high does no harm
+const SAFE := 2.2 # a fall this high does no harm
 const CLIMB := 5. # as high as he can climb without standing on something
 var catch := false # the jump button was pressed at a wall: only then does he climb
 var told := 0
@@ -330,7 +330,7 @@ func jump():
 	air = true
 	vy = 6.9
 	jy = floor_
-	peak = jy
+	peak = position.y + jy
 	a.play("Jump", .06, 1.0, 0, true)
 	Game.fx.play("dodge")
 	Game.fx.burst(position, 6, "#8a7a66", 1.6, .3, .14, .5, 1)
@@ -681,7 +681,7 @@ func tick(dt: float):
 		jy += vy * dt
 		if move.is_empty() and vy < 1.5:
 			a.play(anim("HeavyFalling"), .2)
-		peak = maxf(peak, jy)
+		peak = maxf(peak, position.y + jy)
 		if catch and vy < 3.2 and move.is_empty() and reach():
 			return
 		floor_ = Walls.floor_(position, jy)
@@ -698,7 +698,7 @@ func tick(dt: float):
 				Game.I.shake(.25)
 			if move.is_empty() and land > .15:
 				a.play("LandHard", .05, 2.0 if hard else 2.4, .10, true)
-			fell(peak - jy)
+			fell(peak - position.y - jy)
 			if dead > 0:
 				a.position = Vector3(0, jy, 0)
 				return
@@ -719,13 +719,17 @@ func tick(dt: float):
 	var tr := angle_difference(last_yaw, yaw) / dt
 	last_yaw = yaw
 	lean = lerpf(lean, clampf(-tr * .012, -.05, .05) * smoothstep(2.5, 5., speed), minf(1, dt * 7))
+	var y0 := position.y
 	travel(v, dt)
+	if air: # the ground may drop away or rise under him; he does not
+		jy -= position.y - y0
 	if not air and not mounted:
 		floor_ = Walls.floor_(position, jy)
-		if floor_ < jy - .4 and dodge <= 0: # he walked off the edge
+		var off_ := speed > 1. and jy < .1 and Game.H(position.x, position.z) - Game.H(position.x + v.normalized().x * 1.2, position.z + v.normalized().z * 1.2) > 1.7 # the land falls away like a cliff
+		if floor_ < jy - .4 or off_: # he walked, rolled or was thrown off the edge
 			air = true
 			vy = 0.
-			peak = jy
+			peak = position.y + jy
 			catch = false
 		else:
 			jy = lerpf(jy, floor_, minf(1, dt * 18))
@@ -823,15 +827,15 @@ func ahead() -> bool:
 		return false
 	var w := wish() if inp.length() > .3 else yaw
 	var L := Walls.ledge(position, Vector3(sin(w), 0, cos(w)), jy, 1.15)
-	return not L.is_empty() and L.gain >= .5
+	return not L.is_empty() and L.gain >= .5 and not Walls.thin(position, Vector3(sin(w), 0, cos(w)), L)
 func too_high():
 	catch = false
 	if Time.get_ticks_msec() > told:
 		told = Time.get_ticks_msec() + 2500
 		Game.ui.say("Too high. Kael can climb about %d metres." % int(CLIMB), 2.2)
-## He hits the ground. Three metres are safe; after that every metre costs more than a twelfth of his health.
+## He hits the ground. A jump is safe; from two metres on, every metre costs nearly a tenth of his health.
 static func fall_part(h: float) -> float:
-	return maxf(0., h - SAFE) * .08
+	return maxf(0., h - SAFE) * .09
 func fell(h: float):
 	var part := fall_part(h)
 	if part <= 0 or Game.wet(position.x, position.z) > 1.2:
@@ -866,7 +870,7 @@ func reach(water := false) -> bool:
 	var w := wish() if inp.length() > .3 else yaw
 	var dir := Vector3(sin(w), 0, cos(w))
 	var L := Walls.ledge(position, dir, jy, .95)
-	if L.is_empty():
+	if L.is_empty() or Walls.thin(position, dir, L):
 		return false
 	if L.gain < 2.45:
 		if L.gain < .5:
@@ -899,7 +903,7 @@ func drop_off():
 	sheathe(false)
 	air = true
 	catch = false
-	peak = jy
+	peak = position.y + jy
 	vy = 0
 	vel = Vector3.ZERO
 	a.play(anim("HeavyFalling"), .15)
@@ -943,7 +947,7 @@ func on_wall(dt: float):
 	else:
 		var L := Walls.ledge(position, Vector3(sin(yaw), 0, cos(yaw)), jy, 1.0)
 		var base := Walls.floor_(position, jy)
-		if L.is_empty() or stam <= 0 or big_fight():
+		if L.is_empty() or stam <= 0 or big_fight() or Walls.thin(position, Vector3(sin(yaw), 0, cos(yaw)), L):
 			drop_off()
 			return
 		if L.gain < 1.95 and inp.y > -.2 and inp.length() > .3 or L.gain < 1.5:
@@ -966,7 +970,7 @@ func on_wall(dt: float):
 			var o := position
 			position += Vector3(-cos(yaw), 0, sin(yaw)) * side * 1.2 * dt
 			var M := Walls.ledge(position, Vector3(sin(yaw), 0, cos(yaw)), jy, 1.0)
-			if M.is_empty():
+			if M.is_empty() or Walls.thin(position, Vector3(sin(yaw), 0, cos(yaw)), M):
 				position = o
 		# keep close to the wall, and turn with it
 		var q := Walls.push(position + Vector3(sin(yaw), 0, cos(yaw)) * .3, .34, 0.)
