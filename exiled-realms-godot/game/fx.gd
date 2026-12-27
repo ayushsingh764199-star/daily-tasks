@@ -85,6 +85,107 @@ func burst(p: Vector3, n: int, c, speed := 3.0, up := 1.0, size := .1, life := .
 	m.scale_min = size * .8
 	m.scale_max = size * 2.2
 	e.restart()
+# --- blood: a few dark drops, and stains on the ground that fade ---
+const BLOOD := {"red": "#6e0b0b", "green": "#3f8a1c"}
+const STAIN := "shader_type spatial;render_mode cull_disabled,depth_draw_never,shadows_disabled;instance uniform vec4 c:source_color=vec4(.4,.03,.03,1.);instance uniform float a=1.;instance uniform float s=0.;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}void fragment(){vec2 p=UV*2.-1.;float r=length(p);float w=atan(p.y,p.x);float e=.42+.34*n(vec2(cos(w),sin(w))*2.2+s*7.)+.10*n(p*9.+s);float b=smoothstep(e,e-.10,r);vec2 g=p*4.5+s*3.;vec2 q=fract(g)-.5;float o=h(floor(g)+s);float d=step(.62,o)*smoothstep(.34*o,.34*o-.12,length(q))*smoothstep(1.,.75,r);float m=max(b,d);ALBEDO=c.rgb*(.55+.6*n(p*6.+s));ROUGHNESS=.35;SPECULAR=.5;ALPHA=m*a*.86;}"
+var drops: Array[GPUParticles3D] = []
+var di := 0
+var stains := [] # {"m": mesh, "t": age, "life": seconds}
+var si := 0
+func ready_blood():
+	var dm := StandardMaterial3D.new()
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	dm.vertex_color_use_as_albedo = true
+	dm.roughness = .4
+	var q := SphereMesh.new()
+	q.radius = .5
+	q.height = 1.5
+	q.radial_segments = 6
+	q.rings = 3
+	q.material = dm
+	for i in 6:
+		var p := GPUParticles3D.new()
+		p.emitting = false
+		p.one_shot = true
+		p.explosiveness = 1
+		p.draw_pass_1 = q
+		p.lifetime = .6
+		p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
+		var m := ParticleProcessMaterial.new()
+		m.gravity = Vector3(0, -11, 0)
+		m.spread = 38
+		m.initial_velocity_min = 1.2
+		m.initial_velocity_max = 4.2
+		m.scale_min = .025
+		m.scale_max = .075
+		p.process_material = m
+		p.visibility_aabb = AABB(Vector3(-5, -5, -5), Vector3(10, 10, 10))
+		p.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(p)
+		drops.append(p)
+	var sh := ShaderMaterial.new()
+	sh.shader = Shader.new()
+	sh.shader.code = STAIN
+	sh.render_priority = 1
+	var pl := PlaneMesh.new()
+	for i in 26:
+		var n := MeshInstance3D.new()
+		n.mesh = pl
+		n.material_override = sh
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		n.visible = false
+		add_child(n)
+		stains.append({"m": n, "t": 99., "life": 1.})
+## What runs in its veins: zombies and the thorn dead bleed green. Spirits, stone and the Grave God do not bleed.
+static func veins(f) -> String:
+	if f.is_in_group("boss") or f.is_in_group("seal") or not f is Foe or f.type == "wisp":
+		return ""
+	return "green" if f.c.get("dead") or f.type == "revenant" or f is Hunts and f.id == "wright" else "red"
+func wound(f, dir: Vector3, co: float):
+	var k := veins(f)
+	if k != "":
+		bleed(f.global_position + Vector3.UP * minf(1.3, f.h * .55), dir, 1. if f.hp <= 0 else clampf(.3 + co * .25, .3, .7), k)
+func bleed(p: Vector3, dir: Vector3, k: float, kind := "red", floor_ := 0.):
+	if not Game.I.cfg.get("blood", true):
+		return
+	if drops.is_empty():
+		ready_blood()
+	var c := Color(BLOOD[kind])
+	var e := drops[di]
+	di = (di + 1) % drops.size()
+	e.global_position = p
+	e.amount = int(6 + 12 * k)
+	var m: ParticleProcessMaterial = e.process_material
+	m.color = c
+	m.direction = (dir * 1.2 + Vector3.UP * .8).normalized()
+	e.restart()
+	for i in 2 if k >= 1. else 1:
+		var z := p + dir * randf_range(.2, .9) + Vector3(randf_range(-.4, .4), 0, randf_range(-.4, .4))
+		if Game.wet(z.x, z.z) > .05:
+			continue
+		var s: Dictionary = stains[si]
+		si = (si + 1) % stains.size()
+		var y := Game.H(z.x, z.z)
+		var w := randf() * TAU
+		var r := randf_range(.35, .55) * (.7 + k)
+		var nx := Vector3(1, Game.H(z.x + .5, z.z) - Game.H(z.x - .5, z.z), 0).normalized()
+		var nz := Vector3(0, Game.H(z.x, z.z + .5) - Game.H(z.x, z.z - .5), 1).normalized()
+		var up := nz.cross(nx).normalized()
+		s.m.global_transform = Transform3D(Basis(nx, up, nx.cross(up)) * Basis(Vector3.UP, w).scaled(Vector3.ONE * r), Vector3(z.x, y + floor_ + .045 + si * .0006, z.z))
+		s.m.set_instance_shader_parameter("c", c)
+		s.m.set_instance_shader_parameter("s", randf() * 9.)
+		s.m.set_instance_shader_parameter("a", 1.)
+		s.m.visible = true
+		s.t = 0.
+		s.life = randf_range(10., 15.)
+func dry(dt: float):
+	for s in stains:
+		if s.t < s.life:
+			s.t += dt
+			s.m.set_instance_shader_parameter("a", clampf((s.life - s.t) / 4., 0., 1.) * clampf(s.t / .12, 0., 1.))
+			if s.t >= s.life:
+				s.m.visible = false
 func flash(p: Vector3, e: float, c := "#ff8a4a"):
 	if Game.I.cfg.calm:
 		e *= .3
@@ -164,6 +265,7 @@ func drop(d):
 		d.t = maxf(d.t, d.T)
 func tick(dt: float):
 	light.light_energy *= exp(-7 * dt)
+	dry(dt)
 	for d in decals.duplicate():
 		d.t += dt
 		d.m.set_instance_shader_parameter("k", minf(1, d.t / d.T))

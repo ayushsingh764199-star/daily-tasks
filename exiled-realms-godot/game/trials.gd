@@ -8,7 +8,11 @@ const READY := {
 	"aldric": {"lv": 11, "level": 11, "weapon": 0, "temper": 5, "armour": 2, "at": [0., -175.]},
 	"morthael": {"lv": 15, "level": 14, "weapon": 0, "temper": 7, "armour": 2, "at": [0., -205.]}}
 ## How hard each villain is made: health and damage, found by letting a script fight each of them many times.
-static var HARD := {"garrick": 1.24, "orsa": 1.19, "aldric": 1.22, "morthael": .92}
+static var HARD := {"garrick": 1.13, "orsa": 1.13, "aldric": 1.38, "morthael": 1.02}
+## Every defeat teaches the hero something: 4% less health for the villain each time in a row, up to 20%. Not in rematches.
+static func learned() -> float:
+	var f: Array = Game.I.falls
+	return 1. if again.size() or f[0] != Game.S.step else 1. - .04 * mini(5, f[1])
 static var again := {} # {"k": who, "lv": level} while this is a rematch
 static var last := "" # who beat the hero last
 static func full(k: String) -> String:

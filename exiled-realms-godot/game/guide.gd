@@ -16,7 +16,7 @@ const TIPS := {
 	"legend": ["A legendary animal", "It hits hard and has its own attacks. Drink potions early. Its hide makes something nobody else has.", "paw"],
 	"dead": ["The dead walk at night", "They move in herds. Fight at the edge, never in the middle. At sunrise they fall apart.", "skull"],
 	"wright": ["Something walks alone", "This one is rare, and very strong. It carries moonsteel, which nothing else has.", "skull"],
-	"stone": ["Waystone", "Touch it once. After that you can travel here from any other waystone.", "stone"],
+	"stone": ["Waystone", "Touch it once to wake it. Then you can travel between the waystones you have touched, and only those.", "stone"],
 	"night": ["Night", "More danger, but some people and animals only come out now. Rest at a waystone or inn to wait for morning.", "moon"],
 	"points": ["Skill point", "Open the menu and spend it on attack, health or your role.", "deed"],
 	"villain": ["A real villain", "He won’t fall quickly. Dodge first, then strike while he rests. When he is off balance, use a special attack.", "skull"]}

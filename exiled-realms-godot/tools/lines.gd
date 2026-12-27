@@ -14,6 +14,7 @@ func go():
 	await process_frame; await process_frame
 	while current_scene == null or current_scene.state == "load": await process_frame
 	var g = current_scene; var s = g.FRESH.duplicate(true); s.armour = 1; g.testing = true; g.begin(s)
+	for k in Epilogue.all(): film(Epilogue.film(k))
 	film(Tale.opening()); film(Tale.dream()); film(Tale.grave())
 	for k in ["garrick", "orsa", "aldric"]: film(Tale.meet(k, Vector3.ZERO, 0.)); for q in ["in", "half", "end"]: add(Mini.WHO[k].name, Tale.LINES[k][q], "", 0)
 	for k in Words.BARK: for w in Words.BARK[k]: for t in Words.BARK[k][w]: add(Words.full(k), t, "", 0)

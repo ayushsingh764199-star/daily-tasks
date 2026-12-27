@@ -83,7 +83,12 @@ var dive := 0. # how deep he wants to be
 var breath := 1.
 var flat := 0. # 0 upright in the water, 1 lying along it
 var tilt := 0.
-var wall_t := 0. # how long he has been leaning on a wall
+const SAFE := 3.2 # a fall this high does no harm
+const CLIMB := 5. # as high as he can climb without standing on something
+var catch := false # the jump button was pressed at a wall: only then does he climb
+var told := 0
+var peak := 0. # the highest his feet have been since they left the ground
+var rest_t := 0. # a breath between two jumps
 var back_: Node3D # the blade, when it is on his back
 var inp := Vector2.ZERO # thumb stick: x right, y forward
 func _ready():
@@ -303,20 +308,29 @@ func jump():
 		vel = Vector3(sin(w), 0, cos(w)) * 4.
 		yaw = w
 		return
-	if air or climb.size():
+	if climb.size():
+		return
+	if air: # pressed again in the air, at a wall
+		catch = ahead()
+		if catch and vy < 3.2:
+			reach()
+		return
+	if rest_t > 0:
 		return
 	if dodge > 0 or (not move.is_empty() and move.t < moves(move.n).hit[1]):
 		buf = {"n": "jump", "t": .3}
 		return
-	if stam < 10:
+	if stam < 16:
 		return
-	stam -= 10
+	stam -= 16
 	quiet = .8
+	catch = ahead()
 	move = {}
 	crouch = false
 	air = true
 	vy = 6.9
 	jy = floor_
+	peak = jy
 	a.play("Jump", .06, 1.0, 0, true)
 	Game.fx.play("dodge")
 	Game.fx.burst(position, 6, "#8a7a66", 1.6, .3, .14, .5, 1)
@@ -435,6 +449,7 @@ func strike(f, co: float, st: int):
 	Game.fx.play("crit" if crit else "hit")
 	var v: Vector3 = (f.global_position - position) * .7
 	Game.fx.burst(position + Vector3(v.x, minf(1.4, f.h * .5) + v.y, v.z), 14 if Game.S.weapon > -2 else 7, "#ffd27a" if crit else "#ff7a3a" if Game.S.weapon > -2 else "#cfc3ae", 5, 1, .09, .5)
+	Game.fx.wound(f, (f.global_position - position).normalized(), co)
 	if Game.S.weapon > -2:
 		Game.fx.flash(f.global_position + Vector3.UP * 1.3, 4)
 	if f is Foe and f.a.flow:
@@ -491,16 +506,9 @@ func hurt(n: float, from, big := false) -> bool:
 		a.play("Hurt1" if randf() < .5 else "Hurt2", .06, .9 if big else 1.6, 0, true)
 		if from != null:
 			knock = Vector3(position.x - from.x, 0, position.z - from.z).normalized() * (7. if big else 3.)
+	Game.fx.bleed(position + Vector3.UP * (jy + 1.2), Vector3.ZERO if from == null else (position - from).normalized(), 1. if hp <= 0 else .6 if big else .35, "red", jy)
 	if hp <= 0:
-		hp = 0
-		dead = .01
-		move = {}
-		lock = null
-		crouch = false
-		a.play("Die1", .1, 1, 0, true)
-		Game.fx.play("die")
-		Game.fx.sing("")
-		Game.ui.toast("You have fallen", "The oath holds. You wake at the last safe place.", 4)
+		perish("You have fallen", "The oath holds. You wake at the last safe place.")
 	return true
 func tick(dt: float):
 	var st := Game.stat()
@@ -510,6 +518,7 @@ func tick(dt: float):
 	buff = maxf(0, buff - dt)
 	inv = maxf(0, inv - dt)
 	quiet = maxf(0, quiet - dt)
+	rest_t = maxf(0, rest_t - dt)
 	combo_t = maxf(0, combo_t - dt)
 	chain_t -= dt
 	if chain_t <= 0:
@@ -672,13 +681,16 @@ func tick(dt: float):
 		jy += vy * dt
 		if move.is_empty() and vy < 1.5:
 			a.play(anim("HeavyFalling"), .2)
-		if vy < 3.2 and mag > .4 and move.is_empty() and reach():
+		peak = maxf(peak, jy)
+		if catch and vy < 3.2 and move.is_empty() and reach():
 			return
 		floor_ = Walls.floor_(position, jy)
 		if jy <= floor_ and vy <= 0:
 			var hard := vy < -11.
 			jy = floor_
 			air = false
+			catch = false
+			rest_t = .22
 			land = .12 if speed > 2 and not hard else .34 if hard else .22
 			Game.fx.play("heavy" if hard else "step")
 			Game.fx.burst(position + Vector3.UP * jy, 16 if hard else 8, "#8a7a66", 2.4 if hard else 1.8, .3, .15, .5, 1)
@@ -686,6 +698,10 @@ func tick(dt: float):
 				Game.I.shake(.25)
 			if move.is_empty() and land > .15:
 				a.play("LandHard", .05, 2.0 if hard else 2.4, .10, true)
+			fell(peak - jy)
+			if dead > 0:
+				a.position = Vector3(0, jy, 0)
+				return
 	elif land > 0:
 		land -= dt
 	if dodge > 0 or not move.is_empty() or stun > 0:
@@ -709,16 +725,10 @@ func tick(dt: float):
 		if floor_ < jy - .4 and dodge <= 0: # he walked off the edge
 			air = true
 			vy = 0.
+			peak = jy
+			catch = false
 		else:
 			jy = lerpf(jy, floor_, minf(1, dt * 18))
-		if mag > .7 and Walls.hit.dot(Vector3(sin(wish()), 0, cos(wish()))) < -.75 and move.is_empty() and dodge <= 0 and stun <= 0: # leaning on something low: over it he goes
-			wall_t += dt
-			if wall_t > .22:
-				wall_t = 0
-				if low():
-					return
-		else:
-			wall_t = 0
 	if not mounted and not air and Game.wet(position.x, position.z) > 1.2 and jy < .3:
 		splash()
 	a.position = Vector3(0, jy + (.66 + mounted.a.position.y if mounted else 0.), 0)
@@ -807,14 +817,48 @@ func sheathe(on: bool):
 	a.armed.visible = back_ == null
 func big_fight() -> bool:
 	return Game.I.boss != null or Game.I.mini != null or Game.I.deep != null
-## Something low is in the way: step up on it.
-func low() -> bool:
-	var L := Walls.ledge(position, Vector3(sin(wish()), 0, cos(wish())), jy, .9)
-	if L.is_empty() or L.gain > 1.25:
+## Is there something to catch right in front of him?
+func ahead() -> bool:
+	if Game.I.home:
 		return false
-	yaw = wish()
-	over(L)
-	return true
+	var w := wish() if inp.length() > .3 else yaw
+	var L := Walls.ledge(position, Vector3(sin(w), 0, cos(w)), jy, 1.15)
+	return not L.is_empty() and L.gain >= .5
+func too_high():
+	catch = false
+	if Time.get_ticks_msec() > told:
+		told = Time.get_ticks_msec() + 2500
+		Game.ui.say("Too high. Kael can climb about %d metres." % int(CLIMB), 2.2)
+## He hits the ground. Three metres are safe; after that every metre costs more than a twelfth of his health.
+static func fall_part(h: float) -> float:
+	return maxf(0., h - SAFE) * .08
+func fell(h: float):
+	var part := fall_part(h)
+	if part <= 0 or Game.wet(position.x, position.z) > 1.2:
+		return
+	var d := maxi(1, roundi(Game.stat().hp * part))
+	hp -= d
+	Game.ui.num(position + Vector3.UP * (jy + 2.1), str(d), "#ff7a6a")
+	Game.ui.hurt = clampf(.4 + part, 0., 1.)
+	Game.fx.play("hurt")
+	Game.I.shake(clampf(.2 + part, 0., .8))
+	if Game.I.cfg.buzz:
+		Input.vibrate_handheld(60)
+	if part > .2:
+		stun = .45
+		Game.fx.bleed(position + Vector3.UP * (jy + .3), Vector3.ZERO, .5, "red", jy)
+	if hp <= 0:
+		perish("The fall was too high", "The oath holds. You wake at the last safe place.")
+func perish(a_: String, b_: String):
+	hp = 0
+	dead = .01
+	move = {}
+	lock = null
+	crouch = false
+	a.play("Die1", .1, 1, 0, true)
+	Game.fx.play("die")
+	Game.fx.sing("")
+	Game.ui.toast(a_, b_, 4)
 ## In the air or in the water: is there an edge or a wall to catch?
 func reach(water := false) -> bool:
 	if Game.I.home:
@@ -830,13 +874,17 @@ func reach(water := false) -> bool:
 		yaw = w
 		over(L)
 		return true
-	if big_fight() or water or stam < 8:
+	if big_fight() or water or stam < 12:
+		return false
+	if L.gain + jy - Walls.floor_(position, jy) > CLIMB + .6:
+		too_high()
 		return false
 	yaw = w
 	grab()
 	return true
 func grab():
-	climb = {"m": "up", "t": 0., "slip": 0.}
+	climb = {"m": "up", "t": 0., "slip": 0., "base": Walls.floor_(position, jy)}
+	catch = false
 	air = false
 	vy = 0
 	vel = Vector3.ZERO
@@ -850,6 +898,8 @@ func drop_off():
 	climb = {}
 	sheathe(false)
 	air = true
+	catch = false
+	peak = jy
 	vy = 0
 	vel = Vector3.ZERO
 	a.play(anim("HeavyFalling"), .15)
@@ -859,6 +909,7 @@ func over(L: Dictionary):
 	var T := .56 if quick else .98
 	climb = {"m": "over", "t": 0., "T": T, "j0": jy if quick else maxf(jy, L.top - 2.2), "j": jy, "j1": L.top, "p0": position, "p1": position + Vector3(sin(yaw), 0, cos(yaw)) * (L.d + .42), "q": quick}
 	air = false
+	catch = false
 	vy = 0
 	vel = Vector3.ZERO
 	speed = 0
@@ -900,8 +951,11 @@ func on_wall(dt: float):
 			return
 		var up := clampf(inp.y, -1., 1.) if absf(inp.y) > .25 else 0.
 		var side := clampf(inp.x, -1., 1.) if absf(inp.x) > .35 else 0.
+		if up > 0 and jy - climb.base > CLIMB:
+			up = 0.
+			too_high()
 		jy += up * (1.75 if up > 0 else 2.4) * dt
-		stam -= (5. if up > 0 or side != 0 else 1.5) * dt
+		stam -= (13. if up > 0 or side != 0 else 4.) * dt
 		quiet = .6
 		if up < 0 and jy <= base + .05:
 			jy = base

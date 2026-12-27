@@ -120,11 +120,21 @@ func stone(p: Dictionary, i: int):
 	stone_glow[i].material_override = Boss.glow("#ff9a4a", 4)
 	Game.fx.play("ember")
 	Game.fx.burst(p.pos + Vector3.UP * .9, 40, "#ffae5a", 3, 2, .12, 1.2, -1)
-	Game.ui.toast(near_stone(i), "The waystone is awake. You can travel here from any other.", 4)
+	Game.ui.toast(near_stone(i), "The waystone is awake. You can travel between waystones you have touched.", 4)
 	Game.I.add_xp(20)
 	Deeds.check()
 	Game.I.save()
+## The woken waystone he is standing at, or -1.
+func beside() -> int:
+	for i in Game.S.lit:
+		var s: Array = Game.data.shrines[int(i)]
+		if Vector2(s[0] - Game.P.position.x, s[1] - Game.P.position.z).length() < 5. and Game.I.home == null:
+			return int(i)
+	return -1
+## From one woken waystone to another, and no other way.
 func travel(i: int):
+	if beside() < 0 or not (i in Game.S.lit or float(i) in Game.S.lit):
+		return
 	var s: Array = Game.data.shrines[i]
 	Game.I.go_to(Vector3(s[0] + sin(s[2]) * 2.2, 0, s[1] + cos(s[2]) * 2.2), s[2] + PI)
 	Game.ui.toast(near_stone(i), "", 3)

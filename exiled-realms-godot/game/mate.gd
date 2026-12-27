@@ -65,7 +65,7 @@ func hurt(n: float, from, big := false):
 	n *= Game.D.DIFF[Game.S.diff][0] * (1. + .22 * int(Game.S.get("exile", 0)))
 	hp -= maxi(1, roundi(n * 100 / (100 + Game.GUARD * def)))
 	inv = .45
-	Game.fx.burst(position + Vector3.UP * 1.2, 7, "#ff7a3a", 3, 1, .08, .4)
+	Game.fx.bleed(position + Vector3.UP * 1.2, Vector3.ZERO if from == null else (position - from).normalized(), .35, "red")
 	if hp <= 0:
 		hp = 0
 		dead = .01
@@ -119,6 +119,7 @@ func land_blow(f, co: float, st: int):
 	if not seal:
 		Game.ui.num(f.global_position + Vector3.UP * minf(f.h, 3) * .85, str(n), "#9fb4c8")
 	Game.fx.burst(f.global_position + Vector3.UP * minf(1.4, f.h * .5), 6, "#ff7a3a", 4, 1, .08, .4)
+	Game.fx.wound(f, (f.global_position - position).normalized(), co)
 	f.on_hit(mini(st, 1))
 	if f.hp <= 0:
 		if f is Foe and f.dealt.is_empty():

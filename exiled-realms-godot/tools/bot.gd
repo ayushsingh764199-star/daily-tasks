@@ -34,9 +34,9 @@ func run():
 	var duel := ""
 	for x in a: if x.begins_with("duel="): duel = x.substr(5)
 	if duel in ["garrick", "orsa", "aldric", "morthael"]: # a story villain, again and again
-		await physics_frame; var won := 0; var N := 8
+		await physics_frame; var won := 0; var N := 8; for x in a: if x.begins_with("n="): N = int(x.substr(2))
 		for n in N:
-			g.S.step = g.at({"garrick": "prologue_4c", "orsa": "ch01_2b", "aldric": "ch01_4b", "morthael": "ch01_5"}[duel]); g.setup(); g.S.level = int(a[2]); g.S.xp = 0; g.S.hold = false; g.S.met = [duel]; g.S.pots.health_small = 5; g.P.dead = 0; g.P.hp = g.stat().hp; g.party.rally(true); g.P.mana = 80; g.S.ledger = []; g.fight = {}
+			g.S.step = g.at({"garrick": "prologue_4c", "orsa": "ch01_2b", "aldric": "ch01_4b", "morthael": "ch01_5"}[duel]); g.setup(); g.S.level = int(a[2]); g.S.xp = 0; g.falls = [-1, 0]; g.S.hold = false; g.S.met = [duel]; g.S.pots.health_small = 5; g.P.dead = 0; g.P.hp = g.stat().hp; g.party.rally(true); g.P.mana = 80; g.S.ledger = []; g.fight = {}
 			if duel == "morthael": g.start_boss()
 			else: g.meet_mini(duel, {"garrick": Vector2(-8.95, -33.5), "orsa": Vector2(-6, -134), "aldric": Vector2(0, -175)}[duel], 0., int({"garrick": 5, "orsa": 8, "aldric": 11}[duel]))
 			var t1 := 0.; var left := 1.
@@ -165,7 +165,7 @@ func think():
 		P.roll()
 		return
 	var n: Dictionary = g.nearest()
-	if not T and not n.is_empty() and n.label not in ["Greet", "Fish"] and (d < 2.6 or n.label == "Cleanse the grave"):
+	if not T and not n.is_empty() and n.label not in ["Greet", "Fish", "Go in"] and (d < 2.6 or n.label == "Cleanse the grave"):
 		n.go.call()
 		return
 	if d > (1.6 if T else .8):

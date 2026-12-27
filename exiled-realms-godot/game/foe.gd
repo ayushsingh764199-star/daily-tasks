@@ -93,6 +93,9 @@ func grow(e: Array) -> Foe:
 	top = hp
 	r *= e[2]
 	return self
+## Blades grow more slowly than health did, so at high levels every raider took twenty blows. Now it is seven to ten all the way.
+static func ease_(lv: int) -> float:
+	return 1. / (1. + .02 * maxi(0, lv - 11))
 func setup(k: String, x: float, z: float, lv: int, on := false) -> Foe:
 	type = k
 	c = KIND[k]
@@ -100,7 +103,7 @@ func setup(k: String, x: float, z: float, lv: int, on := false) -> Foe:
 	position = Vector3(x, Game.H(x, z), z)
 	home = position
 	yaw = randf() * TAU
-	hp = roundf((c.hp + c.per * lv) * (1. + .35 * int(Game.S.get("exile", 0))))
+	hp = roundf((c.hp + c.per * lv) * ease_(lv) * (1. + .35 * int(Game.S.get("exile", 0))))
 	top = hp
 	def = 12 + 2 * lv
 	h = c.h

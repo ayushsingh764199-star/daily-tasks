@@ -369,6 +369,8 @@ var quest := "" # the side quest the host is following
 				mine.step = i + 1
 				mine.prog = []
 		Chapters.tell(a, S.step)
+		for i in range(S.step, n):
+			G.epilogue(i)
 		S.step = n
 		if G.q().ch != a.ch:
 			Game.ui.toast(G.q().ch, G.q().text, 4.5)

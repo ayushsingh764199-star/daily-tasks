@@ -8,6 +8,8 @@
 - **Morthael's health is the kit's number**, 2,500 + 230 per level.
 - **Companions cost less than friends.** With real friends a villain has twice the health for two players and hits 25% harder, as the owner asked. With companions only it is 1.6 times and 10%. With the friends' numbers, one companion made the fights harder than playing alone.
 - **Companions have no hero names yet.** The kit's other seven heroes have their own looks, so a copy of Kael does not carry their names.
+- **Balance is the builder's to decide** (owner, 27 December 2026). Goal: at the level and gear a fight asks for, the test script wins about nine in ten against the first villain and fewer than half against the guardian.
+- **The films look ahead but settle nothing.** They use facts that are already in the game: the Vane girls, the bell, the twelve knights, the petals. The two new mysteries are the names in Rowan's ledger and Kael's name on the twelfth stone; later chapters must answer them. The kit was not at hand when they were written, so check them against its twist.
 - Story, names, prices, rewards and levels come from the kit's data and are not changed without the owner's yes.
 - **Changed at the owner's request (26 December 2026):** Kael starts with no weapon and no armour, though the kit gives him Gravebreaker and plate. Garrick Vane, Orsa and Ser Aldric are new. They are not in the kit.
 - **Backstories** grow out of the kit's dossiers. No approved fact was changed; the details were added.

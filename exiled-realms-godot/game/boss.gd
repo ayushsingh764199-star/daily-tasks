@@ -99,7 +99,7 @@ func _ready():
 	add_child(a)
 	lv = int(Trials.again.get("lv", Game.D.BOSS.level)) # his strength is his own: every upgrade you earn counts
 	hard = (1. + .03 * (lv - 15)) * Trials.HARD.morthael
-	top = float(2500 + 230 * lv) * 1.28 * Trials.HARD.morthael * (1. + .35 * int(Game.S.get("exile", 0))) * Game.I.party.tough()
+	top = float(2500 + 230 * lv) * 1.28 * Trials.HARD.morthael * Trials.learned() * (1. + .35 * int(Game.S.get("exile", 0))) * Game.I.party.tough()
 	hp = top
 	core = MeshInstance3D.new()
 	var sm := SphereMesh.new()

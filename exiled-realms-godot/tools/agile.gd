@@ -11,8 +11,13 @@ func go():
 	while current_scene == null or current_scene.state == "load": await process_frame
 	g = current_scene; P = g.P; g.testing = true; var a := OS.get_cmdline_user_args(); pre = a[1] if a.size() > 1 else ""; pics = a.size() > 2; var s = g.FRESH.duplicate(true); s.step = g.at("ch01_2"); s.level = 12; s.weapon = 1; s.armour = 1; s.time = 12.; s.tips = Guide.TIPS.keys(); g.begin(s); g.ui.hud.visible = not pics
 	# a house wall: jump, catch, climb, stand on the roof
-	var h = g.data.solids.filter(func(q): return q[2] == 0 and absf(q[0] + 19.5) < .1 and absf(q[1] - 11) < .1)[0]; var w := atan2(h[6], h[5]); var d := Vector3(cos(w), 0, -sin(w)) # along its long side
-	var c := Vector3(h[0], 0, h[1]); var side := Vector3(-h[6], 0, h[5]); var st: Vector3 = c + side * (h[4] + 1.0); await put(st.x, st.z, atan2(-side.x, -side.z))
+	var st := Vector3.ZERO; var side := Vector3.ZERO
+	for h in g.data.solids:
+		if side == Vector3.ZERO and h[2] == 0 and h[3] > 1.6 and h[4] > 1.6 and absf(h[0]) < 40 and h[1] > -30 and h[1] < 40:
+			for q in [[Vector3(-h[6], 0, h[5]), h[4]], [Vector3(h[6], 0, -h[5]), h[4]], [Vector3(h[5], 0, h[6]), h[3]], [Vector3(-h[5], 0, -h[6]), h[3]]]:
+				var c := Vector3(h[0], 0, h[1]); var L := Walls.ledge(c + q[0] * (q[1] + .45), -q[0], 0., 1.15); var p: Vector3 = c + q[0] * (q[1] + 1.)
+				if L.size() and L.gain > 2.6 and L.gain < 4.9 and range(1, 14).all(func(k): var p2: Vector3 = c + q[0] * (q[1] + .5 + k * .5); return Walls.push(p2, .42).distance_to(p2) < .01) and not g.doors_.list.any(func(dd): return Vector2(dd[0], dd[2]).distance_to(Vector2(c.x + q[0].x * q[1], c.z + q[0].z * q[1])) < 3.): side = q[0]; st = p; break
+	await put(st.x, st.z, atan2(-side.x, -side.z))
 	await hold(.4); ok(P.jy < .2, "a wall stops him"); P.jump(); var top := 0.; var over := false
 	for i in 60 * 9:
 		P.inp = Vector2(0, 1) if P.climb.size() or P.air else Vector2.ZERO; await physics_frame; top = maxf(top, P.jy); if P.climb.get("m") == "over": over = true

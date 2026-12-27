@@ -2,7 +2,7 @@
 
 A 3D action game for Android phones. Made with Godot 4.6.3.
 
-**What you can play now (0.9.0):** an open land you can walk anywhere in, with 25 places to find. Hearthcross with more than 50 people to talk to, day and night, raids, inns, zombies at night and seven legendary animals. The main story up to Morthael, the Grave God, 40 side quests, endless bounties, and the Veil, a challenge of 100 floors. Houses can be entered, villains speak, and up to 8 friends on the same Wi-Fi can play the story together, with companions played by the phone in the empty places. You play as Kael, who starts with nothing and earns his blade and armour.
+**What you can play now (0.10.0):** an open land you can walk anywhere in, with 25 places to find. Hearthcross with more than 50 people to talk to, day and night, raids, inns, zombies at night and seven legendary animals. The main story up to Morthael, the Grave God, 40 side quests, endless bounties, and the Veil, a challenge of 100 floors. Houses can be entered, villains speak, and up to 8 friends on the same Wi-Fi can play the story together, with companions played by the phone in the empty places. You play as Kael, who starts with nothing and earns his blade and armour.
 
 ## Built with
 

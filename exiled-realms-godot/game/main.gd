@@ -21,7 +21,7 @@ static func in_town(p: Vector3) -> bool:
 const FRESH := {"v": 4, "level": 1, "xp": 0, "gold": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "weapon": -2, "armour": 0, "horse": false, "time": 6.5, "job": null, "jobs": [], "known": {}, "picks": {}, "hold": false, "seen": {}, "ore": 0, "pots": {"health_small": 2, "mana_small": 0}, "stock": {"health_small": 12, "mana_small": 10, "rare_ore": 4}, "step": 0, "prog": [], "side": {}, "met": [], "ledger": [], "gems": [], "pos": [0, 15], "diff": "Normal",
 	"sq": {}, "sqd": [], "track": "main", "charms": [], "worn": [], "trails": ["ember"], "trail": "ember", "coats": ["bay"], "coat": "bay", "relics": [], "found": [], "lit": [], "chests": [], "candles": [], "deeds": [], "fish": {}, "count": {}, "day": 1, "bdone": [], "veil": 0, "temper": 0, "exile": 0,
 	"realm": 1, "hides": {"wolf": 0, "boar": 0, "deer": 0, "bone": 0, "moon": 0}, "craft": {}, "trophies": [], "legend": {}, "spoil": [], "ground": [], "tips": [], "mates": 0}
-var cfg := {"gfx": "Auto", "sens": 1., "shake": true, "sfx": .9, "mus": .8, "voc": 1., "left": false, "fp": false, "fps": 60, "buzz": true, "calm": false, "big": false, "lay": {}}
+var cfg := {"gfx": "Auto", "sens": 1., "shake": true, "sfx": .9, "mus": .8, "voc": 1., "left": false, "fp": false, "fps": 60, "buzz": true, "calm": false, "big": false, "blood": true, "lay": {}}
 var state := "load"
 var world: Node3D
 var env: Environment
@@ -48,6 +48,7 @@ var party: Party
 var quests: Quests
 var wilds: Wilds
 var spoils: Spoils
+var soon: Array[Callable] = [] # films waiting for a quiet moment
 var legend: Hunts # the legendary animal nearby, if any
 var deep: Veil
 var home: Home # the house the hero is in
@@ -294,6 +295,8 @@ func _ready():
 	add_child(P)
 	life = Life.new()
 	add_child(life)
+	doors_ = Doors.new()
+	add_child(doors_)
 	life.setup(data.places)
 	people()
 	await get_tree().physics_frame
@@ -871,6 +874,8 @@ func _physics_process(dt: float):
 		party.tick(dt)
 		if state == "load":
 			return
+	if state == "play" and soon.size() and P.dead <= 0 and home == null and boss == null and mini == null and fight.is_empty() and not ui.busy_page():
+		soon.pop_front().call()
 	if state == "play":
 		P.tick(dt)
 		doors(dt)
@@ -1033,6 +1038,15 @@ func sign_(n: String, p: Vector3, s: float) -> Sprite3D:
 	e.modulate = Color(2.2, 1.6, .9)
 	e.position = p
 	return e
+## A part of the story has ended: a film, once, as soon as there is a quiet moment.
+func epilogue(i: int):
+	if testing or i < 0 or i >= D.QUEST.size():
+		return
+	var id: String = D.QUEST[i].id
+	if not Epilogue.HAS.has(id) or "film:" + id in S.met:
+		return
+	S.met.append("film:" + id)
+	soon.append(func(): Epilogue.play(id))
 func advance():
 	if party.guest():
 		return
@@ -1041,6 +1055,7 @@ func advance():
 	S.step += 1
 	S.prog = []
 	Chapters.tell(a, S.step - 1)
+	epilogue(S.step - 1)
 	var n := q()
 	if n.has("floor") and S.level < n.floor and not ("floor:" + n.id) in S.ledger:
 		S.ledger.append("floor:" + n.id)
@@ -1449,9 +1464,11 @@ func places():
 			unprop(p)
 	for i in life.homes.size():
 		var n: Array = life.homes[i]
-		prop(n[0].x + sin(n[1]) * .7, n[0].z + cos(n[1]) * .7, null, func(_p): enter(i), {"fix": 1, "mark": false, "door": 1, "to": n[1]})
+		var u: float = -.85 if doors_ and doors_.list[i].size() == 4 else .7 # right at the door
+		prop(n[0].x + sin(n[1]) * u, n[0].z + cos(n[1]) * u, "Go in", func(_p): enter(i), {"fix": 1, "mark": false, "door": 1, "to": n[1]})
 ## He walks into a doorway and is inside. Nobody asks.
 var door_t := 0.
+var doors_: Doors
 func doors(dt: float):
 	door_t -= dt
 	if door_t > 0 or P.mounted or P.air or P.climb.size() or P.swim or P.dead > 0 or P.dodge > 0 or not P.move.is_empty() or P.inp.length() < .3 or not fight.is_empty():
@@ -1760,7 +1777,7 @@ func story_goals() -> Array:
 				c.append(folk[w].position)
 	if a.kind == "arm":
 		c.append(folk.bram.position)
-	if a.kind == "raid":
+	if a.kind == "raid" and (mini or not S.hold): # while he waits at the gate, the mark is on him alone
 		c.append(mini.position if mini else Vector3(-1, 0, -9))
 	if S.job:
 		var j := job(S.job.id)

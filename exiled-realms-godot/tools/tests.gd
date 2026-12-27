@@ -25,6 +25,7 @@ func run():
 	var x: int = G.S.gold; ok(g.grant("t", {"gold": 10, "xp": 5}) and not g.grant("t", {"gold": 10, "xp": 5}) and G.S.gold == x + 10, "a reward is given only once")
 	for q in 200: await physics_frame
 	ok(is_finite(g.P.position.y) and absf(g.P.position.y - G.H(g.P.position.x, g.P.position.z)) < .3, "Kael stands on the ground")
+	await limits(g)
 	await companions(g)
 	await stronger(g)
 	if not quick: await town(g)
@@ -90,7 +91,7 @@ func wild(g):
 	ok(P.swim, "in deep water he swims (%.2f m)" % g.wet(P.position.x, P.position.z)); P.inp = Vector2.ZERO
 	g.go_to(Vector3(-128, 0, 62)); for q in 60: await physics_frame
 	ok("fold" in S.found, "walking to a place finds it"); ok(W.herd.any(func(b): return b.kind == "sheep" and b.position.distance_to(P.position) < 30), "there are sheep at the fold")
-	var stone: Dictionary = g.props.filter(func(p): return p.o.get("stone") == 2)[0]; stone.use.call(stone); ok(2 in S.lit, "a waystone wakes"); S.lit.append(0); W.travel(0); ok(P.position.distance_to(Vector3(15.5, P.position.y, 20.5)) < 4, "you can travel between waystones"); W.travel(2); P.position += Vector3(6, 0, 0); g.respawn(); ok(Vector2(P.position.x + 135, P.position.z - 70).length() < 8, "you wake at the nearest waystone")
+	var stone: Dictionary = g.props.filter(func(p): return p.o.get("stone") == 2)[0]; stone.use.call(stone); ok(2 in S.lit, "a waystone wakes"); S.lit.append(0); P.position = Vector3(g.data.shrines[2][0] + 1.5, P.position.y, g.data.shrines[2][1]); W.travel(0); ok(P.position.distance_to(Vector3(15.5, P.position.y, 20.5)) < 4, "you can travel between waystones"); W.travel(2); P.position += Vector3(6, 0, 0); g.respawn(); ok(Vector2(P.position.x + 135, P.position.z - 70).length() < 8, "you wake at the nearest waystone")
 	var gold: int = S.gold; var ch: Array = g.props.filter(func(p): return p.label == "Open the chest"); ok(ch.size() == W.CHESTS.size(), "every chest is there"); ch[0].use.call(ch[0]); ok(S.gold > gold and S.chests.size() == 1, "a chest pays once"); var ca: Array = g.props.filter(func(p): return p.label == "Light the grave candle"); ok(ca.size() == W.CANDLES.size(), "every candle is there"); ca[0].use.call(ca[0]); ok(S.candles.size() == 1, "a candle stays lit")
 	for c in Side.CHARMS: var a: Dictionary = g.stat(); S.craft = {}; S.charms = [c]; S.worn = [c]; var b: Dictionary = g.stat(); var k: String = Side.CHARMS[c][2]; ok(Loot.WHAT.has(k) and Loot.sum(k) == Side.CHARMS[c][3], "charm %s does what it says" % c); if k in ["hp", "atk", "def", "mana"]: ok(b[k] > a[k], "charm %s makes %s better" % [c, k]); S.worn = []
 	Loot.give("c:bell"); ok(Loot.give("c:bell") == "60 gold", "a second copy of a charm turns into gold"); S.count.foes = 400; Deeds.check(); ok("foes" in S.deeds and S.spoil.any(func(q): return q[0] == "t:blood"), "a deed sends a villain with the reward"); var n: int = S.deeds.size(); Deeds.check(); ok(S.deeds.size() == n, "a deed pays only once")
@@ -312,3 +313,67 @@ func companions(g):
 	var o = JSON.parse_string(JSON.stringify(g.S)); o.erase("mates"); g.begin(G.FRESH.duplicate(true)); g.S.merge(o, true); ok(N.mates().is_empty(), "older saves open without companions")
 	for f2 in g.foes(): f2.gone()
 	g.fight = {}; g.begin(G.FRESH.duplicate(true)); g.ui.close_all(); g.state = "play"; await w.call(10)
+## Jumping, climbing, falling, waystones, blood, doors and the films at the end of a realm.
+func limits(g):
+	var P = g.P; var G = load("res://game/main.gd"); var w := func(k): for i in k: await physics_frame
+	var s = G.FRESH.duplicate(true); s.step = g.at("ch01_2"); s.level = 12; s.weapon = 1; s.armour = 1; s.time = 12.; s.tips = Guide.TIPS.keys(); g.begin(s); await w.call(5)
+	var wall := func(lo: float, hi: float) -> Array: # a free house wall in the town with its edge this high: [where to stand, which way to look]
+		for h in g.data.solids:
+			if h[2] == 0 and h[3] > 1.6 and h[4] > 1.6 and absf(h[0]) < 40 and h[1] > -30 and h[1] < 40:
+				for q in [[Vector3(-h[6], 0, h[5]), h[4]], [Vector3(h[6], 0, -h[5]), h[4]], [Vector3(h[5], 0, h[6]), h[3]], [Vector3(-h[5], 0, -h[6]), h[3]]]:
+					var c := Vector3(h[0], 0, h[1]); var L := Walls.ledge(c + q[0] * (q[1] + .45), -q[0], 0., 1.15)
+					if L.size() and L.gain > lo and L.gain < hi and range(1, 14).all(func(k): var p: Vector3 = c + q[0] * (q[1] + .5 + k * .5); return Walls.push(p, .42).distance_to(p) < .01) and not g.doors_.list.any(func(d): return Vector2(d[0], d[2]).distance_to(Vector2(c.x + q[0].x * q[1], c.z + q[0].z * q[1])) < 3.): return [c + q[0] * q[1], q[0]]
+		return []
+	var W1: Array = wall.call(2.6, 4.9); var W2: Array = wall.call(6.2, 20.); ok(W1.size() == 2 and W2.size() == 2, "there are low and high walls"); if W1.is_empty() or W2.is_empty(): return
+	var side: Vector3 = W1[1]; var face := atan2(-side.x, -side.z)
+	var put := func(p: Vector3, y: float): P.settle(); P.air = false; P.jy = 0; g.go_to(p, y); g.state = "play"; P.stam = 100; P.move = {}; P.hp = g.stat().hp; P.dead = 0; P.stun = 0; P.inp = Vector2.ZERO; await w.call(8)
+	await put.call(W1[0] + side * 1.0, face); for i in 90: P.inp = Vector2(0, 1); await physics_frame
+	ok(P.climb.is_empty() and P.jy < .2, "walking against a wall never climbs"); 
+	await put.call(W1[0] + side * 5.5, face); P.inp = Vector2(0, 1); P.jump(); var caught := false; for i in 80: P.inp = Vector2(0, 1); await physics_frame; caught = caught or P.climb.size() > 0
+	ok(not caught, "a jump in the open never grabs a wall by itself")
+	await put.call(W1[0] + side * 1.0, face); for i in 24: P.inp = Vector2(0, 1); await physics_frame
+	P.jump(); for i in 45: P.inp = Vector2(0, 1); await physics_frame; caught = caught or P.climb.size() > 0
+	ok(caught, "the jump button at a wall climbs"); for i in 60 * 6: P.inp = Vector2(0, 1) if P.climb.size() else Vector2.ZERO; await physics_frame
+	ok(P.jy > 2., "up to the roof (%.1f m)" % P.jy)
+	await put.call(W2[0] + W2[1] * 1.0, atan2(-W2[1].x, -W2[1].z)); caught = false; for i in 24: P.inp = Vector2(0, 1); await physics_frame
+	P.jump(); for i in 60: P.inp = Vector2(0, 1); await physics_frame; caught = caught or P.climb.size() > 0
+	ok(not caught, "a wall that is too high cannot be climbed"); await w.call(30)
+	var low = g.data.solids.filter(func(q): return q[2] > .3 and Walls.top(q[0], q[1]) > .6 and Walls.top(q[0], q[1]) < 1.2 and absf(q[0]) < 60 and q[1] > -60)[0]
+	await put.call(Vector3(low[0], 0, low[1] + low[2] + 1.1), PI); for i in 60: P.inp = Vector2(0, 1); await physics_frame
+	ok(P.jy < .2 and P.climb.is_empty(), "low things are not climbed without the button")
+	await put.call(Vector3(0, 0, 20), 0.); P.stam = 100; var jumps := 0
+	for i in 60 * 4:
+		var before: float = P.stam; P.jump(); jumps += int(P.stam < before - 10); await physics_frame
+	ok(jumps >= 2 and jumps <= 6, "jumping without end is not possible (%d in 4 s)" % jumps); await w.call(60)
+	ok(Player.CLIMB == 5. and Player.fall_part(3.) == 0. and absf(Player.fall_part(8.2) - .4) < .001, "three metres are safe, higher hurts more")
+	var lost := []
+	for z in [2.5, 5., 9., 20.]:
+		await put.call(Vector3(-160, 0, 95), 0.); for f in g.foes(): f.gone()
+		P.inv = 0; P.air = true; P.jy = z; P.peak = z; P.vy = 0.; for i in 170: await physics_frame; if not P.air: break
+		lost.append(snappedf(1. - P.hp / g.stat().hp, .01))
+	ok(lost[0] == 0 and lost[1] > .1 and lost[1] < .2 and lost[2] > lost[1] * 2 and lost[3] == 1. and P.dead > 0, "a fall hurts by its height %s" % str(lost)); P.dead = 0; P.hp = g.stat().hp
+	# waystones: from one that is awake to another that is awake
+	await put.call(Vector3(0, 0, 0), 0.); g.S.lit = [0, 3]; var at_: Vector3 = P.position; g.wilds.travel(3); ok(P.position.distance_to(at_) < 1., "no travel away from a waystone")
+	var q: Array = g.data.shrines[0]; g.go_to(Vector3(q[0] + 1.5, 0, q[1])); await w.call(3); ok(g.wilds.beside() == 0, "he stands at the first one"); g.wilds.travel(5); ok(P.position.distance_to(Vector3(q[0], P.position.y, q[1])) < 3., "never to one he has not touched")
+	g.wilds.travel(3); ok(Vector2(P.position.x - g.data.shrines[3][0], P.position.z - g.data.shrines[3][1]).length() < 4., "but to one he has touched")
+	# blood
+	await put.call(Vector3(-160, 0, 95), 0.); var kinds := {}
+	for k in ["raider", "z1", "z2", "z3", "revenant", "wisp", "wolf"]: var f = g.spawn(k, -156, 95, 3); kinds[k] = Fx.veins(f); f.gone()
+	ok(kinds == {"raider": "red", "z1": "green", "z2": "green", "z3": "green", "revenant": "green", "wisp": "", "wolf": "red"}, "who bleeds what %s" % str(kinds))
+	g.fx.bleed(P.position + Vector3.UP, Vector3.FORWARD, 1., "red"); var on := func(): return g.fx.stains.filter(func(x): return x.m.visible).size()
+	ok(on.call() >= 1, "blood stains the ground"); await w.call(60 * 16); ok(on.call() == 0, "and is gone after a while"); g.cfg.blood = false; g.fx.bleed(P.position, Vector3.FORWARD, 1., "red"); ok(on.call() == 0, "and can be turned off"); g.cfg.blood = true
+	# doors
+	ok(g.doors_.list.size() == g.life.homes.size() and g.doors_.list.all(func(x): return x.size() == 4), "every house that opens has a marked door"); g.S.step = g.at("ch01_2"); var opened := 0
+	for i in g.life.homes.size():
+		var d: Array = g.doors_.list[i]; g.go_to(Vector3(d[0] + sin(d[3]) * 2.6, 0, d[2] + cos(d[3]) * 2.6), d[3] + PI); g.state = "play"; P.a.play("h_stand", 0)
+		for z in 100: P.inp = Vector2(0, 1); g.cam_yaw = d[3] + PI; await physics_frame; if g.home: break
+		opened += int(g.home != null); if g.home == null: print("door ", i, " ", Doors.title(i), " ", P.position)
+		P.inp = Vector2.ZERO; g.leave_home(); await w.call(2)
+	ok(opened == g.life.homes.size(), "walking into the door opens it: %d of %d" % [opened, g.life.homes.size()])
+	# films
+	for k in Epilogue.all():
+		var ended := [false]; var F = Film.run(Epilogue.film(k), func(): ended[0] = true); for z in 60 * 90: await physics_frame; if ended[0]: break
+		ok(ended[0] and g.state == "play" and g.film == null, "the film '%s' plays to its end" % k); for sh in Epilogue.film(k): if sh.text != "": ok(Voice.has(Voice.key(sh.get("by", "Story"), sh.text)), "spoken: " + sh.text)
+	g.testing = false; g.S.met = []; g.epilogue(g.at("prologue_5")); g.epilogue(g.at("prologue_5")); ok(g.soon.size() == 1, "each film waits once"); g.testing = true; g.state = "play"; g.ui.close_all(); await w.call(5); ok(g.film != null and g.soon.is_empty(), "and starts in a quiet moment"); if g.film: g.film.skip()
+	ok(Foe.ease_(11) == 1. and Foe.ease_(80) < .5, "high enemies are not sponges"); await w.call(5)
+	g.S.step = g.at("prologue_4c"); g.S.hold = true; g.setup(); g.P.position = Vector3(0, 0, -5); ok(g.story_goals()[-1].distance_to(Vector3(-6.2, g.story_goals()[-1].y, -30.5)) < 1. and not g.story_goals().any(func(x): return absf(x.z + 9.) < .1), "after a defeat the mark leads to Garrick"); g.S.hold = false

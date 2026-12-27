@@ -102,19 +102,20 @@ static func whole(size: Vector2):
 	pan = Vector2(0, Z0 + H / 2)
 static func travel(u: Ui, into: Container, here: int):
 	var hot: bool = Game.I.deep != null or Game.I.boss != null or Game.I.mini != null or not Game.I.fight.is_empty() or Game.I.foes().any(func(f): return f.awake and f.hp > 0 and f.position.distance_to(Game.P.position) < 40)
+	var stand := here if here >= 0 else Game.I.wilds.beside()
 	var n := 0
 	for i in Game.S.lit:
-		if int(i) == here:
+		if int(i) == stand:
 			continue
 		n += 1
 		var b := u.button(Game.I.wilds.near_stone(int(i)), func(): u.close(); Game.I.wilds.travel(int(i)))
 		b.icon = Ui.tx("stone")
 		b.add_theme_constant_override("icon_max_width", 30)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.disabled = hot
+		b.disabled = hot or stand < 0
 		into.add_child(b)
-	if n == 0 or hot:
-		var t := u.label("Not while something is hunting you." if hot else "Touch a waystone to wake it. There is one by the well south of the inn, and one at almost every place you find.", 24, Ui.DIM)
+	if n == 0 or hot or stand < 0:
+		var t := u.label("Not while something is hunting you." if hot else "Stand next to a waystone you have woken. From there you can travel to these." if n > 0 else "Touch a waystone to wake it. There is one by the well south of the inn, and one at almost every place you find.", 24, Ui.DIM)
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		t.custom_minimum_size.x = 390
 		into.add_child(t)

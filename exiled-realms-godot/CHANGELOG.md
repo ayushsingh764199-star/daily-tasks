@@ -1,5 +1,16 @@
 # Changes
 
+## 0.10.0
+- **Jump and climb only with the jump button.** Nobody climbs by walking into things any more. Press jump at a wall to climb it, up to about 5 metres; higher walls cannot be climbed. Climbing costs much more stamina, and there is a short breath between jumps.
+- **Falling hurts.** Three metres are safe. After that every metre costs 8% of your health, and about 16 metres kills. Water breaks the fall.
+- **Waystones** only take you from one you are standing at to one you have touched. The map no longer lets you travel from anywhere.
+- **Everybody bows.** At the end of a realm a short film shows the people bowing to the hero: Hearthcross after the prologue, and the living and the dead of Lantern Hollow after Morthael.
+- **Cliffhangers** after Garrick, Orsa, Ser Aldric, the prologue and Chapter 1. All spoken, all can be skipped, each plays once.
+- **Blood.** Drops when a blow lands and stains on the ground that fade after 10 to 15 seconds. Zombies and the thorn dead bleed green. Spirits and Morthael do not bleed. It can be turned off in Settings.
+- **Doors.** Every house you can go into has a painted door with two burning lanterns, the name of the house over it, and a "Go in" button.
+- **Balance.** The four villains now get harder one after another: Garrick and Orsa are easier, Aldric and Morthael are harder. Each time in a row that a villain beats you, he has 4% less health, up to 20%: you are learning him. High-level raiders and beasts no longer take twenty blows: seven to about ten at every level.
+- Fixed: after a defeat by Garrick the gold mark led to the empty square instead of to him.
+
 ## 0.9.0
 - **Companions.** Up to seven heroes played by your phone fill the empty places in your party, alone or next to real friends, with no internet. Choose how many on the "Play with friends" page. They follow you, fight what you have woken, step out of red shapes, drink a potion when they are low, and help fallen heroes up. You can help them up too.
 - They wear what you wear and grow with you. For now they look like Kael in another colour, as friends do, until the other heroes have their own models.

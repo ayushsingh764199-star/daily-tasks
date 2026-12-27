@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.9.0, 27 December 2026. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.10.0, 27 December 2026. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -10,17 +10,16 @@ Version 0.9.0, 27 December 2026. Follows `07_Technical/04_Implementation_Roadmap
 | 3 | All eight heroes with their own models, moves and weapons | Not started. Kael has three stages of dress |
 | 4 | Regions and guardians 1 to 4 | Guardian 1 of 4 |
 | 5 | Other regions, all 46 NPCs, 48 weapons, 240 armour pieces, guardians 5 to 8 | Not started. Kael's 6 blades are in |
-| 6 | Sovereign's Exile, Aurevon, endings, New Game+ | Not started |
+| 6 | Sovereign's Exile, Aurevon, endings (plan for the last battle: `FINALE.md`), New Game+ | Not started |
 | 7 | Final art, sound, speed, store checks | Not started |
 
 ## Tested
 
-- `tools/tests.gd`: 970 checks: companions, losing and getting stronger, horde hunts, rematches, the strength maths, objectives, houses, voices, conversations, item drops, hides, leather work, legendary animals, zombies, map marks, guide pages, special attack levels, numbers, story order, rewards, saves, real finger touches on every button, the town, night raids, gear, the horse, films, the edges of the land, waystones, chests, charms, deeds, all 100 floors of the Veil and the second exile.
+- `tools/tests.gd`: 1022 checks: jump and climb limits, falling, waystones, blood, all 39 doors, the end films, companions, losing and getting stronger, horde hunts, rematches, the strength maths, objectives, houses, voices, conversations, item drops, hides, leather work, legendary animals, zombies, map marks, guide pages, special attack levels, numbers, story order, rewards, saves, real finger touches on every button, the town, night raids, gear, the horse, films, the edges of the land, waystones, chests, charms, deeds, all 100 floors of the Veil and the second exile.
 - `tools/qtest.gd`: a script checks every quest place and plays all 40 side quests and 120 bounties from start to reward. It skips the walking and the fights.
 - `tools/bot.gd`: a script plays the whole story from the first talk to Morthael's defeat. It is not a person, so it says nothing about fun or difficulty.
 - `tools/duo.gd`: two copies of the game play the story together over the network: joining, shared enemies, falling and helping up, Aldric, Morthael, and companions beside a friend. 58 checks.
-- `tools/bot.gd ... duel=<villain>`: repeated fights. With the level and gear the game asks for, the script won 6 of 8 against Garrick, 3 of 8 against Orsa, 8 of 8 against Aldric and 5 of 8 against Morthael. About three levels stronger it won 8 of 8 against each. Weaker, it won 0 of 8 against Garrick and Aldric and 2 of 8 against Orsa.
-- The same with companions (`mates=1`, 8 fights each, so rough numbers): with one, 6 of 8 against Garrick, 4 of 8 against Orsa, 8 of 8 against Aldric and 8 of 8 against Morthael. With three, 8, 7 and 8 of 8 against the first three.
+- `tools/bot.gd ... duel=<villain>`: repeated fights at the level and gear the game asks for. The script won 18 of 20 against Garrick, 16 of 20 against Orsa, 11 of 20 against Aldric and 7 of 16 against Morthael. Unprepared (level 4, no armour) it won 8 of 20 against Garrick. With one companion it won 20 of 20 against Garrick. The other companion numbers were measured in 0.9.0, before Aldric and Morthael got stronger.
 - `tools/ram.gd` pushes the hero at every house: he got into 0 of 67. `tools/agile.gd` checks climbing, swimming, diving and doors.
 - A speech recogniser understood about nine of ten words of the villains' lines.
 - Pictures drawn with the same renderer the phone uses, on a computer.
@@ -36,7 +35,7 @@ Version 0.9.0, 27 December 2026. Follows `07_Technical/04_Implementation_Roadmap
 
 ## Known limits
 
-- 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
+- 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
 - 0.5.0 has a new signing key, so 0.4 must be uninstalled first, which deletes its save. The key is now kept in the build cache. If GitHub clears that cache, this happens again.
 - **Length.** The goal for the finished game is 100 hours. This version has one guardian of nine and is much shorter. No real player has timed it.
 - About 570,000 triangles in the measured village view (775,000 before 0.8.0) are drawn per picture on Auto graphics, shadows included. The kit aims for 200,000 to 500,000. Low graphics draws less.

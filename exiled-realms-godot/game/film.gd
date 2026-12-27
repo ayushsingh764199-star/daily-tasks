@@ -14,6 +14,7 @@ var white: ColorRect
 var look := [0., 0., 0., 0.]
 var act_on: Actor
 var over := false
+var later := [] # what happens in the middle of a picture: [seconds, what]
 var tag := {} # people of the film who speak
 var T := 5. # how long this picture stays: at least as long as the words take
 static func run(s: Array, fin: Callable, who: Actor = null) -> Film:
@@ -82,6 +83,7 @@ func next():
 		finish()
 		return
 	var s: Dictionary = shots[i]
+	later.clear()
 	if s.has("do"):
 		s.do.call(self)
 	if s.has("song"):
@@ -123,6 +125,11 @@ func tick(dt: float):
 		return
 	var s: Dictionary = shots[i]
 	t += dt
+	for q in later.duplicate():
+		if t >= q[0]:
+			later.erase(q)
+			if q[1].is_valid():
+				q[1].call()
 	for m in movers:
 		m[0].position.z = move_toward(m[0].position.z, m[1], dt * (m[2] if m.size() > 2 else 1.35))
 		m[0].position.y = Game.H(m[0].position.x, m[0].position.z)
@@ -209,6 +216,19 @@ func graves(n: int, o: Vector3):
 		s.rotation = Vector3(-.06, .05 * (j % 3 - 1), .03 * (j % 2))
 		Game.I.add_child(s)
 		cast.append(s)
+## A name on a grave stone.
+func carve(t: String, p: Vector3):
+	var l := Label3D.new()
+	l.text = t
+	l.font = Game.I.ui.big
+	l.font_size = 64
+	l.pixel_size = .0026
+	l.outline_size = 0
+	l.modulate = Color("#b9b09c")
+	l.position = Vector3(p.x, Game.H(p.x, p.z) + .58, p.z + .125)
+	l.rotation.x = -.06
+	Game.I.add_child(l)
+	cast.append(l)
 func ghost(a: Actor):
 	for q in a.mats:
 		q.set_shader_parameter("tint", Color(.55, .75, 1.15))
@@ -227,6 +247,33 @@ func walkers(l: Array, x: float, z0: float, z1: float, back := false):
 	for j in l.size():
 		var a := put(l[j], x + (j - (l.size() - 1) / 2.) * 1.7, z0 - (j % 2) * 1.6, PI if back else 0., "LightWalking", 1.)
 		movers.append([a, z1 - (j % 2) * 1.6])
+## Blossom on the wind.
+func petals(x: float, z: float):
+	var p := CPUParticles3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(.075, .05)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("#f4b3c4")
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	q.material = m
+	p.mesh = q
+	p.amount = 130
+	p.lifetime = 7.
+	p.preprocess = 7.
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(7, .5, 9)
+	p.direction = Vector3(.5, -1, .1)
+	p.spread = 25.
+	p.initial_velocity_min = .6
+	p.initial_velocity_max = 1.1
+	p.gravity = Vector3(.05, -.05, 0)
+	p.angular_velocity_min = -160.
+	p.angular_velocity_max = 160.
+	p.particle_flag_rotate_y = true
+	p.position = Vector3(x - 1.5, Game.H(x, z) + 5.2, z)
+	Game.I.add_child(p)
+	cast.append(p)
 func glow(x: float, z: float, y: float, c: String, e: float, r: float):
 	var l := OmniLight3D.new()
 	l.light_color = Color(c)

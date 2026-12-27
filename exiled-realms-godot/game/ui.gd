@@ -1534,7 +1534,7 @@ func screen(n: String):
 				sl.custom_minimum_size = Vector2(420, 60)
 				sl.value_changed.connect(func(x): cf[q[1]] = x; Game.I.set_vol(); Game.I.save_cfg())
 				row.call(q[0], "", sl)
-			for q in [["View from Kael’s eyes", "fp"], ["Camera shake", "shake"], ["Calm effects (less flashing)", "calm"], ["Bigger text (after reopening)", "big"], ["Vibration", "buzz"], ["Left-handed buttons", "left"], ["Show pictures per second", "showfps"]]:
+			for q in [["View from Kael’s eyes", "fp"], ["Camera shake", "shake"], ["Calm effects (less flashing)", "calm"], ["Bigger text (after reopening)", "big"], ["Vibration", "buzz"], ["Blood", "blood"], ["Left-handed buttons", "left"], ["Show pictures per second", "showfps"]]:
 				if not cf.has(q[1]):
 					cf[q[1]] = false
 				row.call(q[0], "", cyc.call(q[1], [true, false], {true: "On", false: "Off"}))
@@ -2387,6 +2387,9 @@ func visit(done: Callable, n: String):
 	done.call()
 	if Game.I.state == "play":
 		screen(n)
+## Is a page open, or about to open?
+func busy_page() -> bool:
+	return open != "" or Game.I.state != "play"
 func choose_hero(ok: bool):
 	if ok:
 		close()
