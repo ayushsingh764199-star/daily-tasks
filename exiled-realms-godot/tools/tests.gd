@@ -25,6 +25,7 @@ func run():
 	var x: int = G.S.gold; ok(g.grant("t", {"gold": 10, "xp": 5}) and not g.grant("t", {"gold": 10, "xp": 5}) and G.S.gold == x + 10, "a reward is given only once")
 	for q in 200: await physics_frame
 	ok(is_finite(g.P.position.y) and absf(g.P.position.y - G.H(g.P.position.x, g.P.position.z)) < .3, "Kael stands on the ground")
+	await companions(g)
 	await stronger(g)
 	if not quick: await town(g)
 	if not quick: await gear(g)
@@ -274,3 +275,40 @@ func stronger(g):
 	g.ui.close_all(); g.state = "play"; Trials.again = {}
 	for p in ["more", "journal", "side", "guide", "tales", "settings"]: g.ui.screen(p); await process_frame; ok(g.ui.open == p, "%s opens from the menu" % p); g.ui.close(); await process_frame
 	g.begin(g.FRESH.duplicate(true)); g.ui.close_all(); g.state = "play"; await process_frame
+## Heroes the phone plays, in the empty places.
+func companions(g):
+	var N = g.party; var G = load("res://game/main.gd"); var w := func(k): for i in k: await physics_frame
+	var s = G.FRESH.duplicate(true); s.step = g.at("ch01_1"); s.level = 12; s.weapon = 1; s.armour = 1; s.pos = [-160, 95]; s.time = 12.; g.begin(s); await w.call(5)
+	for f in g.foes(): f.gone()
+	g.wilds.road_t = 9e9; g.wilds.next_z = 9e9; await w.call(5); ok(not N.on and N.mates().is_empty() and is_equal_approx(N.tough(), 1.), "nobody comes unasked")
+	N.fill(2); ok(N.on and N.mates().size() == 2 and not N.live(), "two companions without any network"); ok(is_equal_approx(N.tough(), 2.2), "villains count them")
+	var m = N.allies[-1]; ok(m.level == 12 and m.top == roundf(G.health(12)), "a companion is as far as the hero"); await w.call(30); ok(m.position.distance_to(g.P.position) < 5, "it stands near")
+	g.P.inp = Vector2(0, 1); await w.call(240); g.P.inp = Vector2.ZERO; await w.call(120); ok(N.mates().all(func(q): return q.position.distance_to(g.P.position) < 6), "they follow"); ok(N.mates()[0].position.distance_to(N.mates()[1].position) > .7, "they don't stand in each other")
+	for q in N.mates(): ok(absf(q.position.y - G.H(q.position.x, q.position.z)) < .4, "feet on the ground")
+	var gold: int = g.S.gold; var xp: int = g.S.xp + g.S.level * 100000; var f = g.spawn("raider", g.P.position.x + 5, g.P.position.z + 5, 4, true); var c := 0; g.P.inv = 99.
+	while is_instance_valid(f) and f.hp > 0 and c < 60 * 40: await physics_frame; c += 1
+	ok(not is_instance_valid(f) or f.hp <= 0, "they beat a raider alone (%d s)" % (c / 60)); ok(g.S.xp + g.S.level * 100000 > xp, "the hero gets the experience")
+	var calm = g.spawn("raider", g.P.position.x + 14, g.P.position.z, 4); calm.home = calm.position; await w.call(90); ok(calm.awake or calm.hp == calm.top, "they never wake anybody"); calm.gone(); await w.call(5)
+	m.inv = 0; var h: float = m.hp; g.blow(0, m.position.x, m.position.z, 1., 0, 1, 80., m.position); ok(m.hp < h, "a blow hurts a companion")
+	m.inv = 0; m.hurt(1e6, null, true); ok(m.dead > 0, "it can fall"); g.P.inv = 99.; N.allies[-2].inv = 0; N.allies[-2].hurt(1e6, null, true); g.go_to(m.position + Vector3(1, 0, 0)); c = 0
+	while m.dead > 0 and c < 600: await physics_frame; c += 1
+	ok(m.dead <= 0 and c < 400, "the hero helps it up"); c = 0; g.go_to(g.P.position + Vector3(6, 0, 0))
+	while N.allies[-2].dead > 0 and c < 1300: await physics_frame; c += 1
+	ok(N.allies[-2].dead <= 0, "somebody helps the other up")
+	g.P.inv = 0; g.P.hurt(1e6, null); ok(g.P.dead > 0, "the hero falls"); c = 0; while g.P.dead > 0 and c < 60 * 15: await physics_frame; c += 1
+	ok(g.P.dead <= 0 and c < 60 * 12 and g.P.hp < g.stat().hp * .7, "a companion helps the hero up (%d s)" % (c / 60)); await w.call(130)
+	g.P.inv = 0; g.P.hurt(1e6, null); for q in N.mates(): q.inv = 0; q.hurt(1e6, null)
+	c = 0; while g.P.dead > 0 and c < 60 * 12: await physics_frame; c += 1
+	ok(g.P.dead <= 0 and N.mates().all(func(q): return q.dead <= 0 and q.hp == q.top), "when everybody falls, everybody wakes at the last safe place")
+	g.go_to(Vector3(0, 0, 15)); await w.call(30); ok(N.mates().all(func(q): return q.position.distance_to(g.P.position) < 8), "they come along on a long way")
+	g.state = "paused"; var t0: float = g.S.time; await w.call(30); ok(g.S.time == t0, "the pause button really pauses"); g.state = "play"
+	g.ui.from_title = false; g.ui.screen("friends"); await process_frame; var more = g.ui.find_child("mates_more", true, false); ok(more != null and not more.disabled, "the page has a plus button"); more.pressed.emit(); await process_frame; await process_frame
+	ok(N.mates().size() == 3 and g.S.mates == 3, "one more"); g.ui.close_all(); g.state = "play"
+	for i in 9: N.fill(N.mates().size() + 1)
+	ok(N.mates().size() == 7, "never more than eight heroes"); N.fill(1); await w.call(3)
+	g.go_in(0); await w.call(20); ok(not m.visible, "they wait outside a house"); g.leave_home(); await w.call(20); ok(m.visible and m.position.distance_to(g.P.position) < 8, "and are there when you come out")
+	g.meet_mini("garrick", Vector2(-8.95, -33.5), 0., 5); ok(N.fighting(), "a fight is a fight"); var top: float = g.mini.top; g.mini.gone(); g.mini = null; N.fill(0); await w.call(3); ok(not N.on and N.allies.is_empty(), "they can go home")
+	g.meet_mini("garrick", Vector2(-8.95, -33.5), 0., 5); ok(absf(top / g.mini.top - 1.6) < .01, "Garrick has more health against two"); g.mini.gone(); g.mini = null; g.fx.sing("")
+	var o = JSON.parse_string(JSON.stringify(g.S)); o.erase("mates"); g.begin(G.FRESH.duplicate(true)); g.S.merge(o, true); ok(N.mates().is_empty(), "older saves open without companions")
+	for f2 in g.foes(): f2.gone()
+	g.fight = {}; g.begin(G.FRESH.duplicate(true)); g.ui.close_all(); g.state = "play"; await w.call(10)

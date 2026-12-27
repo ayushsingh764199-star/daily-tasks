@@ -159,7 +159,7 @@ func tick(dt: float):
 	who_t -= dt
 	if who_t <= 0 or not is_instance_valid(who):
 		who_t = randf_range(1.5, 4.)
-		who = Game.I.closest(position, who)
+		who = Game.I.closest(position, who if is_instance_valid(who) else null)
 	var P = who
 	for q in later.duplicate():
 		q[0] -= dt

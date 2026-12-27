@@ -228,7 +228,7 @@ static func inn(u: Ui, v: VBoxContainer):
 		var no: bool = Game.I.party.guest() or Game.I.q().kind in ["raid"] and k != "garrick"
 		var w: Array = words(odds(k))
 		var p := prize(k, r.lv)
-		if k == "morthael" and beaten(k) and Game.I.party.on:
+		if k == "morthael" and beaten(k) and Game.I.party.live():
 			no = true # with friends he is faced in the story
 		if beaten(k):
 			var q := prize(k, up)

@@ -28,6 +28,7 @@ func run():
 	for x in a: if x.begins_with("x="): for z in Trials.HARD: Trials.HARD[z] = float(x.substr(2))
 	for x in a: if x.begins_with("temper="): s.temper = int(x.substr(7))
 	s.pots.health_small = maxi(s.pots.health_small, 3)
+	for x in a: if x.begins_with("mates="): s.mates = int(x.substr(6))
 	g.begin(s)
 	if "veil" in a: var v = Veil.new(); g.add_child(v); v.enter(1)
 	var duel := ""
@@ -35,14 +36,14 @@ func run():
 	if duel in ["garrick", "orsa", "aldric", "morthael"]: # a story villain, again and again
 		await physics_frame; var won := 0; var N := 8
 		for n in N:
-			g.S.step = g.at({"garrick": "prologue_4c", "orsa": "ch01_2b", "aldric": "ch01_4b", "morthael": "ch01_5"}[duel]); g.setup(); g.S.level = int(a[2]); g.S.xp = 0; g.S.hold = false; g.S.met = [duel]; g.S.pots.health_small = 5; g.P.dead = 0; g.P.hp = g.stat().hp; g.P.mana = 80; g.S.ledger = []; g.fight = {}
+			g.S.step = g.at({"garrick": "prologue_4c", "orsa": "ch01_2b", "aldric": "ch01_4b", "morthael": "ch01_5"}[duel]); g.setup(); g.S.level = int(a[2]); g.S.xp = 0; g.S.hold = false; g.S.met = [duel]; g.S.pots.health_small = 5; g.P.dead = 0; g.P.hp = g.stat().hp; g.party.rally(true); g.P.mana = 80; g.S.ledger = []; g.fight = {}
 			if duel == "morthael": g.start_boss()
 			else: g.meet_mini(duel, {"garrick": Vector2(-8.95, -33.5), "orsa": Vector2(-6, -134), "aldric": Vector2(0, -175)}[duel], 0., int({"garrick": 5, "orsa": 8, "aldric": 11}[duel]))
 			var t1 := 0.; var left := 1.
-			while t1 < 400 and g.P.dead <= 0 and (g.mini or g.boss):
+			while t1 < 400 and g.heroes().any(func(h): return h.dead <= 0) and (g.mini or g.boss): # a fallen hero can be helped up
 				await physics_frame; t1 += 1 / 60.; t += 1 / 60.; think(); var v = g.mini if g.mini else g.boss
 				if v and is_instance_valid(v) and g.P.dead <= 0: left = v.hp / v.top
-			var w: bool = g.P.dead <= 0; won += 1 if w else 0
+			var w: bool = g.mini == null and g.boss == null; won += 1 if w else 0
 			print("DUEL %s level %d: %s after %ds, he has %d%%, hero %d%%" % [duel, g.S.level, "won" if w else "lost", t1, 100 * left if not w else 0, 100 * g.P.hp / g.stat().hp])
 			g.state = "play"; g.ui.close_all()
 			for z in 30: await physics_frame

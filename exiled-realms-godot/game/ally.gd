@@ -42,7 +42,7 @@ func dress(ar: int, w: int):
 	gear = k
 	if a:
 		a.queue_free()
-	a = Actor.new("kael%d" % clampi(ar, 0, 2), TINTS[(peer if peer > 0 else 1) % TINTS.size()])
+	a = Actor.new("kael%d" % clampi(ar, 0, 2), TINTS[(peer if peer > 0 else 1 - peer) % TINTS.size()])
 	add_child(a)
 	a.scale = Vector3.ONE * 1.075
 	a.arm("" if w == -2 else "stick" if w == -1 else ["w0", "w1", "w2"][clampi(w, 0, 2)])

@@ -1517,7 +1517,7 @@ func screen(n: String):
 		"settings":
 			var cf: Dictionary = Game.I.cfg
 			head.call("Settings")
-			row.call("Play with friends", "Same Wi-Fi or hotspot. No internet needed." if not Game.I.party.on else "%d playing now." % (Game.I.party.allies.size() + 1), button("Open", func(): from_title = Game.S.is_empty() or Game.I.zone < 0; screen("friends"), true), GOLD, "people")
+			row.call("Play with friends", "Same Wi-Fi or hotspot. No internet needed." if not Game.I.party.on else "%d in your party now." % (Game.I.party.allies.size() + 1), button("Open", func(): from_title = Game.S.is_empty() or Game.I.zone < 0; screen("friends"), true), GOLD, "people")
 			row.call("Buttons", "Move them anywhere and choose their size", button("Change buttons", edit_open, true))
 			var cyc := func(k: String, opts: Array, names := {}) -> Button:
 				return button(str(names.get(cf[k], cf[k])), cycle.bind(k, opts, sc))
@@ -2312,7 +2312,24 @@ func friends_changed():
 func friends(v: VBoxContainer, head: Callable, text: Callable, row: Callable):
 	var N := Game.I.party
 	head.call("Play with friends")
-	if N.on:
+	var some := func():
+		if from_title or N.guest():
+			return
+		var c := N.mates().size()
+		var b := HBoxContainer.new()
+		b.add_theme_constant_override("separation", 10)
+		for q in [["−", c - 1], ["+", c + 1]]:
+			var x := button(q[0], func(): N.fill(q[1]); Game.I.save(), q[1] > c)
+			x.name = "mates_less" if q[1] < c else "mates_more"
+			x.custom_minimum_size.x = 84
+			x.disabled = N.fighting() or q[1] < 0 or q[1] > Party.MOST - 1 - N.friends().size()
+			b.add_child(x)
+		row.call("Companions: %d" % c, "You can’t change this during a fight." if N.fighting() else "Heroes your phone plays for you, in the empty places. No internet needed. They fight beside you and help you up. Enemies grow stronger with each one. A friend who joins takes a companion’s place.", b, GOLD, "people")
+	if N.on and N.peer == null: # only companions so far
+		some.call()
+		for p in N.mates():
+			row.call(p.who, "Level %d. Played by your phone." % p.level, null, INK, "people")
+	elif N.on:
 		var t := "%s’s game" % ("Your" if N.host else N.allies[1].who if N.allies.has(1) else "Your friend")
 		text.call("Your game is open." if N.host else t, 34, GOLD)
 		if N.host:
@@ -2321,16 +2338,19 @@ func friends(v: VBoxContainer, head: Callable, text: Callable, row: Callable):
 			else:
 				text.call(N.note, 27, BLOOD)
 		row.call(N.me, "You. Level %d." % int(Game.S.level), null, INK, "people")
+		some.call()
 		for p in N.allies.values():
-			row.call(p.who, "Level %d.%s" % [p.level, " Down. Stand next to them to help." if p.dead > 0 else ""], null, INK, "people")
+			row.call(p.who, "Level %d.%s%s" % [p.level, " Played by the host’s phone." if p.peer < 0 else "", " Down. Stand next to them to help." if p.dead > 0 else ""], null, INK, "people")
 		text.call("Villains and bosses have twice the health and hit harder, and more for every extra friend. Prizes from legendary animals are shared by damage. If someone falls, stand next to them to help them up. Stay near the friend who opened the game: that’s where the enemies are.", 26, DIM)
-		row.call("Close the game" if N.host else "Go back to my own story", "Everything you won stays with you.", button("Leave", func(): if N.host: N.stop(); friends_changed(); say("Your game is closed.", 3) else: N.goodbye("You went home.")), INK, "horse")
+		row.call("Close the game" if N.host else "Go back to my own story", "Everything you won stays with you.", button("Leave", func(): if N.host: N.stop(); N.refill(); friends_changed(); say("Your game is closed.", 3) else: N.goodbye("You went home.")), INK, "horse")
 		return
 	var e := LineEdit.new()
 	e.text = N.me
 	e.max_length = 16
 	e.custom_minimum_size = Vector2(320, 66)
 	e.text_changed.connect(func(x): N.me = Party.clean(x); Game.I.cfg.name = N.me; Game.I.save_cfg())
+	if not N.on:
+		some.call()
 	row.call("Your name", "Your friends see this over your hero.", e, INK, "people")
 	if from_title:
 		row.call("Open a game", "Start or continue your story first. Then open the menu, Settings, Play with friends.", null, INK, "ask")

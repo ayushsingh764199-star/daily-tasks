@@ -1,5 +1,12 @@
 # Changes
 
+## 0.9.0
+- **Companions.** Up to seven heroes played by your phone fill the empty places in your party, alone or next to real friends, with no internet. Choose how many on the "Play with friends" page. They follow you, fight what you have woken, step out of red shapes, drink a potion when they are low, and help fallen heroes up. You can help them up too.
+- They wear what you wear and grow with you. For now they look like Kael in another colour, as friends do, until the other heroes have their own models.
+- Enemies get stronger with each companion, but less than with a real friend. A friend who joins a full party takes a companion's place. Companions never take prizes, open graves or start fights you did not start.
+- With companions only, the pause button really pauses.
+- Fixed: enemies chasing a friend who left the game could stop thinking for a while.
+
 ## 0.8.0
 - **Lose, get stronger, come back.** After a defeat a page shows what the fight asks for (level, blade, armour), and offers another try or ways to get stronger. The raid waits until you go to the gate.
 - **Horde hunt.** Three waves of the dead near the village, from the inn or the defeat page, as often as you like. Hordes also rise soon after dark, much earlier in the story, and a message says where.

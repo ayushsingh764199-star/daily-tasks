@@ -20,7 +20,7 @@ static func in_town(p: Vector3) -> bool:
 	return absf(p.x) < 52 and p.z > -39 and p.z < 47
 const FRESH := {"v": 4, "level": 1, "xp": 0, "gold": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "weapon": -2, "armour": 0, "horse": false, "time": 6.5, "job": null, "jobs": [], "known": {}, "picks": {}, "hold": false, "seen": {}, "ore": 0, "pots": {"health_small": 2, "mana_small": 0}, "stock": {"health_small": 12, "mana_small": 10, "rare_ore": 4}, "step": 0, "prog": [], "side": {}, "met": [], "ledger": [], "gems": [], "pos": [0, 15], "diff": "Normal",
 	"sq": {}, "sqd": [], "track": "main", "charms": [], "worn": [], "trails": ["ember"], "trail": "ember", "coats": ["bay"], "coat": "bay", "relics": [], "found": [], "lit": [], "chests": [], "candles": [], "deeds": [], "fish": {}, "count": {}, "day": 1, "bdone": [], "veil": 0, "temper": 0, "exile": 0,
-	"realm": 1, "hides": {"wolf": 0, "boar": 0, "deer": 0, "bone": 0, "moon": 0}, "craft": {}, "trophies": [], "legend": {}, "spoil": [], "ground": [], "tips": []}
+	"realm": 1, "hides": {"wolf": 0, "boar": 0, "deer": 0, "bone": 0, "moon": 0}, "craft": {}, "trophies": [], "legend": {}, "spoil": [], "ground": [], "tips": [], "mates": 0}
 var cfg := {"gfx": "Auto", "sens": 1., "shake": true, "sfx": .9, "mus": .8, "voc": 1., "left": false, "fp": false, "fps": 60, "buzz": true, "calm": false, "big": false, "lay": {}}
 var state := "load"
 var world: Node3D
@@ -601,6 +601,9 @@ func begin(s: Dictionary):
 	P.unride()
 	P.wearing = ""
 	P.outfit()
+	if not party.guest():
+		party.fill(int(S.get("mates", 0)))
+		party.rally(true)
 	horse.position = Vector3(life.stable.x + 1.5, 0, life.stable.z + 4.6)
 	horse.yaw = -.6
 	horse.reset_physics_interpolation()
@@ -691,6 +694,10 @@ func tick_shots(dt: float):
 		var hit := Vector2(v.x, v.z).length() < .55 and P.jy < 1.
 		if hit and P.inv <= 0:
 			P.hurt(s.d, s.from)
+		for p in party.mates():
+			if s.t > 0 and Vector2(p.position.x - m.position.x, p.position.z - m.position.z).length() < .55:
+				p.hurt(s.d, s.from)
+				s.t = -1.
 		var pq := PhysicsPointQueryParameters3D.new()
 		pq.position = m.position
 		pq.collision_mask = 2
@@ -702,6 +709,7 @@ func tick_shots(dt: float):
 func blow(ty: int, x: float, z: float, size: float, yw: float, w: float, dmg: float, from: Vector3, big := false):
 	if party.on and party.host:
 		party.send_blow(ty, x, z, size, yw, w, dmg, from, big)
+		party.struck(ty, x, z, size, yw, w, dmg, from, big)
 	if Fx.inside(ty, x, z, size, yw, w, P.position):
 		P.hurt(dmg * party.sharp(), from, big)
 ## Everybody who plays: this phone's hero first, then friends.
@@ -825,6 +833,7 @@ func respawn():
 		f.gone()
 	Foe.tokens = 0
 	P.set_meta("ok", P.position)
+	party.rally(true)
 	wilds.clear()
 	quests.reset_fights()
 	roam()
@@ -839,7 +848,7 @@ func music():
 	fx.sing("boss%d" % maxi(1, boss.phase) if boss else "boss1" if mini else "fight" if not fight.is_empty() or deep or quests.live.values().any(func(L): return L.w >= 0 and L.foes.size() > 2) else "forest" if forest(P.position.z) > .5 else "meadow")
 # --- every step ---
 func _physics_process(dt: float):
-	if state == "load" or (state == "paused" and not party.on): # with friends, the world never stops
+	if state == "load" or (state == "paused" and not party.live()): # with friends, the world never stops
 		return
 	if state == "title":
 		return
@@ -1266,6 +1275,7 @@ func meet_mini(k: String, p: Vector2, yw: float, lv: int):
 	P.position = Vector3(p.x + v.x, H(p.x + v.x, p.y + v.y), p.y + v.y)
 	P.reset_physics_interpolation()
 	P.yaw = atan2(-v.x, -v.y)
+	party.rally(true)
 	P.a.rotation.y = P.yaw
 	P.speed = 0
 	P.move = {}
@@ -1860,6 +1870,7 @@ func start_boss(filmed := false):
 	P.position = Vector3(AR.x, H(AR.x, AR.y + 13), AR.y + 13)
 	P.reset_physics_interpolation()
 	P.yaw = PI
+	party.rally(true)
 	cam_yaw = PI
 	cam_pitch = .05
 	P.hp = stat().hp

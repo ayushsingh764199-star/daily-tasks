@@ -46,7 +46,14 @@ func host(s):
 	print("dealt ", b.dealt); ok(b.dealt.size() > 0, "the friend hurts Morthael"); b.hp = b.top * .6; await until(func(): immortal(); return b.phase == 2, 12); ok(b.phase == 2 and b.seals.size() == 4, "four seals rise"); await until(func(): immortal(); return b.seals.size() < 4, 40); ok(b.seals.size() < 4, "the friend breaks a seal")
 	for o in b.seals.duplicate(): o.die()
 	b.hp = b.top * .3; await until(func(): immortal(); return b.phase == 3, 14); ok(b.phase == 3, "the dark phase starts"); b.hp = 1; await wait(1.); b.hp = 0; b.die(); await until(func(): return g.boss == null, 12); await wait(4.); ok(g.S.step == g.at("ch01_6"), "the story ends for the host")
-	await wait(3.); g.party.stop(); await wait(1.); ok(not g.party.on, "the game closes")
+	await wait(3.)
+	# companions in the empty places, next to a real friend
+	g.go_to(Vector3(-160, 0, 95)); g.ui.close_all(); g.state = "play"; for q in g.foes(): q.gone()
+	g.party.fill(2); await wait(1.); ok(g.party.allies.size() == 3 and g.party.friends().size() == 1, "two companions and a friend"); ok(is_equal_approx(g.party.tough(), 3.2), "villains count all of them")
+	var c1 = g.party.allies[-1]; g.P.inv = 99.; await wait(4.); c1.inv = 0; c1.hurt(1e6, null, true); g.party.allies[-2].queue_free(); g.party.allies.erase(-2); g.party.bye_.rpc(-2)
+	ok(await until(func(): return c1.dead <= 0, 15) and c1.hp > 0, "the friend helps a companion up")
+	A.dead = 0; ok(await until(func(): return A.dead > 0, 15), "the friend falls"); ok(await until(func(): return A.dead <= 0, 15), "the companion helps the friend up")
+	await wait(2.); g.party.stop(); await wait(1.); ok(not g.party.on, "the game closes")
 func guest(s):
 	s.step = g.at("ch01_1"); s.level = 14; s.gold = 5; s.pos = [0, 15]; g.S = s; g.state = "play"; g.write_save(s); g.S = {}; g.state = "title"; g.party.me = "Bo"
 	g.party.search(true); ok(await until(func(): return g.party.games.size() > 0, 20), "finds the game on the network"); print(g.party.games)
@@ -72,6 +79,11 @@ func guest(s):
 		if b.seals.size(): chase(b.seals[0].position, .6)
 		else: chase(b.position, b.r)
 		await physics_frame
-	ok(g.boss == null, "Morthael falls here too"); await wait(2.); ok("boss:morthael" in g.S.ledger, "gets the reward"); ok(await until(func(): return not g.party.on, 25), "comes home when the game closes"); await wait(1.); ok(int(g.S.step) > g.at("ch01_1") and g.state == "play", "is back at his own place (%d)" % g.S.step)
+	ok(g.boss == null, "Morthael falls here too"); await wait(2.); ok("boss:morthael" in g.S.ledger, "gets the reward"); await buddies(); ok(await until(func(): return not g.party.on, 25), "comes home when the game closes"); await wait(1.); ok(int(g.S.step) > g.at("ch01_1") and g.state == "play", "is back at his own place (%d)" % g.S.step)
 func chase(p: Vector3, r: float):
 	var P = g.P; var v: Vector3 = p - P.position; var y := atan2(v.x, v.z); g.cam_yaw = y; var d := Vector2(v.x, v.z).length() - r; P.inp = Vector2(0, 1) if d > 1.5 else Vector2.ZERO; P.stam = 100; if d < 2.2 and P.move.is_empty(): P.yaw = y; P.attack()
+func buddies():
+	g.ui.close_all(); g.state = "play"; g.P.inv = 99.; ok(await until(func(): return g.party.allies.has(-1), 25), "sees the companions"); var m = g.party.allies.get(-1); if m == null: return
+	ok(m.who == "Companion 1" and not m is Mate, "the host's phone moves it"); ok(await until(func(): return m.dead > 0, 25), "sees one fall"); var i := 0
+	while m.dead > 0 and i < 900: g.P.position = m.position + Vector3(1.1, 0, 0); g.P.inp = Vector2.ZERO; await physics_frame; i += 1
+	ok(m.dead <= 0, "helps it up"); await wait(1.); g.P.inv = 0; g.state = "play"; g.P.hurt(1e6, null); ok(g.P.dead > 0, "falls again"); ok(await until(func(): return g.P.dead <= 0, 19), "a companion helps him up"); g.P.inv = 99.

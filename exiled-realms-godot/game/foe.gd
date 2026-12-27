@@ -485,7 +485,7 @@ func tick(dt: float):
 	who_t -= dt
 	if who_t <= 0 or not is_instance_valid(who):
 		who_t = randf_range(.6, 1.4)
-		who = Game.I.closest(position, who)
+		who = Game.I.closest(position, who if is_instance_valid(who) else null)
 	var d := position.distance_to(Game.P.position)
 	var see := d < 62 or position.distance_to(who.position) < 62
 	a.visible = see
