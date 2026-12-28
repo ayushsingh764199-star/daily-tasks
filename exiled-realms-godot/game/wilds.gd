@@ -239,23 +239,33 @@ func candle(i: int):
 		Deeds.check()
 		Game.I.save()
 func clear():
-	for k in camps:
-		for f in camps[k].f:
-			if is_instance_valid(f) and f.hp > 0:
-				f.gone()
-	camps = {}
-	for k in deer:
-		for f in deer[k]:
-			if is_instance_valid(f) and f.hp > 0:
-				f.gone()
-	deer = {}
-	for f in herd_z.get("f", []):
-		if is_instance_valid(f) and f.hp > 0:
-			f.gone()
-	herd_z = {}
-	if is_instance_valid(Game.I.legend):
-		Game.I.legend.gone()
-	Game.I.legend = null
+	var N := Game.I.party # what is near a friend stays
+	if not N.guest():
+		for k in camps.keys():
+			if N.guarded(camps_[k][0], camps_[k][1]):
+				continue
+			for f in camps[k].f:
+				if is_instance_valid(f) and f.hp > 0:
+					f.gone()
+			camps.erase(k)
+		for k in deer.keys():
+			if N.guarded(deer_[k][0], deer_[k][1]):
+				continue
+			for f in deer[k]:
+				if is_instance_valid(f) and f.hp > 0:
+					f.gone()
+			deer.erase(k)
+		if not herd_z.is_empty() and not N.guarded(herd_z.p.x, herd_z.p.y):
+			for f in herd_z.f:
+				if is_instance_valid(f) and f.hp > 0:
+					f.gone()
+			herd_z = {}
+		if is_instance_valid(Game.I.legend):
+			if not N.guarded(Game.I.legend.position.x, Game.I.legend.position.z):
+				Game.I.legend.gone()
+				Game.I.legend = null
+		else:
+			Game.I.legend = null
 	bye()
 func bye():
 	if road.has("f") and is_instance_valid(road.f):
@@ -281,7 +291,7 @@ func tick(dt: float):
 	t = .5
 	var here := Vector2(P.position.x, P.position.z)
 	# a new place
-	for s in sites:
+	for s in sites if G.home == null else []:
 		if not s.id in Game.S.found and here.distance_to(Vector2(s.p.x, s.p.z)) < s.r + 7:
 			Game.S.found.append(s.id)
 			G.add_xp(25 + 4 * int(Game.S.level))
@@ -290,12 +300,13 @@ func tick(dt: float):
 			Deeds.check()
 			G.save()
 			break
-	if G.party.guest() or G.boss or G.mini or not G.fight.is_empty() or Game.S.step < G.at("prologue_2"):
+	var N := G.party
+	if N.guest() or G.boss or G.mini or not G.fight.is_empty() or Game.S.step < G.at("prologue_2"):
 		return
 	# camps wake up when you come near and are left alone when you go
 	for i in camps_.size():
 		var c: Array = camps_[i]
-		var d := here.distance_to(Vector2(c[0], c[1]))
+		var d := N.reach(c[0], c[1])
 		if camps.has(i):
 			if d > 120:
 				for f in camps[i].f:
@@ -308,11 +319,13 @@ func tick(dt: float):
 				camps[i].beaten = true
 				camps[i].back = flash_t + 480.
 				var g := roundi((12 + 5 * c[2]) * Game.boon("gold"))
-				Game.S.gold += g
-				Game.ui.say("The camp is quiet. You find %d gold." % g if c[3].has("raider") else "The path is safe again.", 3)
+				if not N.live() or here.distance_to(Vector2(c[0], c[1])) < 120:
+					Game.S.gold += g
+				N.gift(g, 0, 0, Vector3(c[0], 0, c[1]))
+				N.tell("The camp is quiet. You find %d gold." % g if c[3].has("raider") else "The path is safe again.", 3)
 				if randf() < .25:
 					G.spoils.put("p:1", Vector3(c[0], Game.H(c[0], c[1]), c[1]))
-		elif d < 66 and d > 24 and G.quests.live.values().filter(func(L): return L.foes.size() > 0).is_empty() and Game.S.step >= G.at("prologue_3"):
+		elif d < 66 and d > 24 and G.quests.live.values().filter(func(L): return L.foes.size() > 0 and (N.alone() or L.foes.any(func(f): return is_instance_valid(f) and Vector2(f.position.x - c[0], f.position.z - c[1]).length() < 90))).is_empty() and Game.S.step >= G.at("prologue_3"):
 			camps[i] = {"f": [], "beaten": false}
 			for q in c[3].size():
 				var f := G.spawn(c[3][q], c[0] + sin(q * 2.2) * 3., c[1] + cos(q * 2.2) * 3., G.foe_level(c[2]))
@@ -328,11 +341,11 @@ func tick(dt: float):
 				f.home = f.position
 				f.set_meta("camp", i)
 				camps[i].f.append(f)
-	night(here)
+	night(eye_())
 	# deer, and the legendary animals
 	for i in deer_.size():
 		var c: Array = deer_[i]
-		var d := here.distance_to(Vector2(c[0], c[1]))
+		var d := N.reach(c[0], c[1])
 		if deer.has(i):
 			if d > 130:
 				var some := false
@@ -351,17 +364,17 @@ func tick(dt: float):
 				deer[i].append(f)
 	if is_instance_valid(G.legend) and G.legend.hp > 0:
 		if G.legend.id == "wright":
-			if here.distance_to(Vector2(G.legend.position.x, G.legend.position.z)) > 120:
+			if N.reach(G.legend.position.x, G.legend.position.z) > 120:
 				G.legend.gone()
 				G.legend = null
-		elif not G.legend.awake and here.distance_to(Vector2(G.legend.position.x, G.legend.position.z)) > 130 or (not G.legend.awake and not Hunts.due(G.legend.id)):
+		elif not G.legend.awake and N.reach(G.legend.position.x, G.legend.position.z) > 130 or (not G.legend.awake and not Hunts.due(G.legend.id)):
 			G.legend.gone()
 			G.legend = null
 	else:
 		G.legend = null
 		for k in Hunts.LIST:
 			var q: Dictionary = Hunts.LIST[k]
-			var d := here.distance_to(Vector2(q.at[0], q.at[1]))
+			var d := N.reach(q.at[0], q.at[1])
 			if d < 90 and d > 20 and Hunts.due(k):
 				var f := Hunts.new().from_list(k)
 				G.add_child(f)
@@ -369,11 +382,13 @@ func tick(dt: float):
 				G.push_out(f, 1.)
 				f.home = f.position
 				G.legend = f
-				Game.ui.toast(q.n, q.t + " is near.", 4)
+				N.shout(q.n, q.t + " is near.", 4)
 				Game.fx.play("howl" if q.fur == "wolf" else "whisper")
 				Game.ui.tip("legend")
 				break
 	# somebody on the road now and then
+	if G.home or G.state != "play":
+		return
 	road_t -= .5
 	if road.has("f"):
 		if here.distance_to(Vector2(road.f.position.x, road.f.position.z)) > 90:
@@ -381,6 +396,13 @@ func tick(dt: float):
 			road_t = randf_range(70, 140)
 	elif road_t <= 0 and not Game.in_town(P.position) and Vector2(P.position.x, P.position.z + 112).length() > 40:
 		meet()
+## One of the players: the dead do not only come for the host.
+var turn_ := 0
+func eye_() -> Vector2:
+	var l: Array = Game.I.party.eyes()
+	turn_ = (turn_ + 1) % 100000
+	var v: Vector3 = l[turn_ % l.size()]
+	return Vector2(v.x, v.z)
 ## Night: the dead. Herds of shamblers, runners and bloated ones, and now and then the one who walks alone.
 func night(here: Vector2):
 	var G := Game.I
@@ -400,12 +422,15 @@ func night(here: Vector2):
 			herd_z = {}
 			next_z = randf_range(20, 40)
 			return
-		if here.distance_to(herd_z.p) > 110:
+		if Game.I.party.reach(herd_z.p.x, herd_z.p.y) > 110:
 			for f in l:
 				f.gone()
 			herd_z = {}
 			next_z = 10.
 			return
+		for v in Game.I.party.eyes(): # toward whoever is nearest
+			if herd_z.p.distance_to(Vector2(v.x, v.z)) < herd_z.p.distance_to(here):
+				here = Vector2(v.x, v.z)
 		var to: Vector2 = (here - herd_z.p).normalized().rotated(sin(flash_t * .13) * .9) # they drift your way, but not straight
 		var q: Vector2 = herd_z.p + to * .55
 		if Game.wet(q.x, q.y) < .2 and not Game.in_town(Vector3(q.x, 0, q.y)):
@@ -422,7 +447,7 @@ func night(here: Vector2):
 			else:
 				raise_herd(p)
 				var way: String = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"][wrapi(roundi((p - here).angle() / (PI / 4)), 0, 8)]
-				Game.ui.toast("A horde of the dead", "They are close, to the %s." % way, 3.5)
+				G.party.shout("A horde of the dead", "They are close, to the %s." % way, 3.5)
 	if dark and int(S.day) != wright.day:
 		wright = {"day": int(S.day), "go": randf() < .22 and S.level >= 6, "t": randf_range(15, 50)}
 	if dark and wright.go and G.legend == null and herd_z.is_empty():
@@ -440,9 +465,9 @@ func night(here: Vector2):
 func edge(here: Vector2, a: float, b: float) -> Vector2:
 	for k in 14:
 		var p := here + Vector2.from_angle(randf() * TAU) * randf_range(a, b)
-		if not inside(p.x, p.y) or Game.wet(p.x, p.y) > .05 or absf(Game.H(p.x, p.y) - Game.P.position.y) > 9:
+		if not inside(p.x, p.y) or Game.wet(p.x, p.y) > .05 or absf(Game.H(p.x, p.y) - Game.H(here.x, here.y)) > 9:
 			continue
-		if Lands.town(Vector3(p.x, 0, p.y)) or Vector2(p.x, p.y - 4).length() < 62 or Vector2(p.x, p.y + 112).length() < 44 or p.distance_to(Game.AR) < 44:
+		if Lands.town(Vector3(p.x, 0, p.y)) or Vector2(p.x, p.y - 4).length() < 62 or Game.I.party.reach(p.x, p.y) < a - 8. or Vector2(p.x, p.y + 112).length() < 44 or p.distance_to(Game.AR) < 44:
 			continue
 		return p
 	return Vector2.INF
@@ -471,7 +496,7 @@ func lone(p: Vector2):
 	Game.I.add_child(f)
 	f.reset_physics_interpolation()
 	Game.I.legend = f
-	Game.ui.toast("The Gravewright", "He Dug Them All. He is walking tonight.", 4.5)
+	Game.I.party.shout("The Gravewright", "He Dug Them All. He is walking tonight.", 4.5)
 	Game.fx.play("bell")
 	Game.ui.tip("wright")
 func meet():

@@ -20,6 +20,7 @@ var to := Vector3.ZERO
 var run := 0.
 var clang := 0.
 var follow := false
+var after: Node3D # whom he follows, if it is not the hero of this phone
 var ambush := false
 var guard := false
 var soul := []
@@ -107,7 +108,11 @@ func tick(dt: float):
 		deer(d, dt)
 		return
 	if follow:
-		go(P.position, dt, d, 2.6, minf(5, 1.6 + d * .6))
+		if Game.I.party.guest(): # the host leads him
+			return
+		var L: Node3D = after if is_instance_valid(after) else P
+		d = position.distance_to(L.position)
+		go(L.position, dt, d, 2.6, minf(5, 1.6 + d * .6))
 		a.play("w_stand" if sp < .3 else "LightWalking" if sp < 2.4 else "LightRunning", .2, 1. if sp < .3 else sp / (1.4 if sp < 2.4 else 4.2))
 	elif not path.is_empty() and d > 2.2:
 		var p := Vector3(path[i][0], 0, path[i][1])

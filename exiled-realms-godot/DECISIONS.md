@@ -25,3 +25,7 @@
 - **Light copies of the buildings** (`tools/build_lite.gd`) are used on every level but High. Side by side at the same places the difference could not be seen.
 - **Very low has no sun shadows.** They cost a quarter to a half of the picture.
 - **40 pictures a second** on fast screens and 30 on ordinary ones when the phone is hot: both divide the screen's own speed, so it stays even.
+- **Whose is what in a shared world** (0.15.0). The world has the story, side quests, bounties, time and enemies. Every player has his own hero, level, gold, chests, candles, waystones and found places. A quest done together is marked as done in the visitor's own story, so it never pays twice.
+- **Villains and guardians call everybody**, wherever they are, because these fights are made for the whole group. Everything else can be done apart.
+- **The night belongs to the host.** A friend who rests lets the host know that he would like to sleep.
+- **"Show the way" instead of jumping to a friend**, because of the owner's rule: travel only between touched waystones.

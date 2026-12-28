@@ -18,8 +18,7 @@ func enter(at: int):
 	G.deep = self
 	G.zone = maxi(0, G.zone)
 	G.wilds.clear()
-	for f in G.foes():
-		f.gone()
+	G.party.clear_foes()
 	Foe.tokens = 0
 	for i in at / 4: # starting deeper: some of the powers you would have had
 		take(POWERS[[0, 1, 2][i % 3]], false)

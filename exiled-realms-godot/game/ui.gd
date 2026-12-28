@@ -610,6 +610,10 @@ func paint_mini():
 		var p: Vector2 = pt.call(c2[0], c2[1])
 		if p.length() < 72:
 			mini.draw_texture_rect(tx("skull"), Rect2(c + p - Vector2(12, 12), Vector2(24, 24)), false)
+	for w in Game.I.party.allies.values(): # friends, also at the edge of the ring
+		if w.peer > 0 and w.out != Vector3.INF and Lands.of(w.out.x) == Lands.now():
+			dot.call(w.out, Color("#17130d"), 9, true)
+			dot.call(w.out, Color("#7dffb0") if w.dead <= 0 else Color("#ff9a8a"), 6.5, true)
 	for i in mini_i(goals.size()):
 		dot.call(goals[i], Color("#ffc45a"), 8 if i == 0 else 5, true)
 	mini.draw_texture_rect(tx("ring"), Rect2(-12, -12, 192, 192), false)
@@ -1904,7 +1908,7 @@ func talk(id: String):
 		L = ["You came back. I’d laid you a place. I didn’t dare look at it.", "Quiet? All of them? …She hummed, sir. All the way up the road, going away. She always hummed when she was packing.", "I put my hand up, the night we voted. I’ve never said it to anybody who’d been outside. I put mine up first.", "Sit. Eat. And then there’s this. It came on the wind this morning, with petals all round it. A piece of wedding ribbon, torn. It’s got a name on it.", "Vespera. And under that, in very small letters: ‘please don’t let them open the doors’."]
 		after.append(func(): if Chapters.finished(Chapters.all()[1]): screen("chapter"))
 	if id == "traveler" and q.kind == "escort":
-		after.append(func(): Game.I.escort = Game.I.folk.traveler; Game.I.escort.follow = true; Game.I.escort.ambush = false; say("Lead the traveller to the gate.", 3))
+		after.append(func(): if Game.I.party.guest(): Game.I.party.wish.rpc_id(1, "escort", "", 0) else: Game.I.lead_on())
 	var sd = null
 	var big: bool = q.id == "ch01_6" and id == "rowan" # the end of a chapter comes before errands
 	for s in Game.D.SIDE:
@@ -2418,13 +2422,16 @@ func friends(v: VBoxContainer, head: Callable, text: Callable, row: Callable):
 			x.disabled = N.fighting() or q[1] < 0 or q[1] > Party.MOST - 1 - N.friends().size()
 			b.add_child(x)
 		row.call("Companions: %d" % c, "You can’t change this during a fight." if N.fighting() else "Heroes your phone plays for you, in the empty places. No internet needed. They fight beside you and help you up. Enemies grow stronger with each one. A friend who joins takes a companion’s place.", b, GOLD, "people")
+	var always := func():
+		var on_: bool = Game.I.cfg.open
+		row.call("Open my world every time", "Friends on the same Wi-Fi can come in whenever you play.", button("On" if on_ else "Off", func(): Game.I.cfg.open = not on_; Game.I.save_cfg(); screen("friends"), on_), INK, "ask")
 	if N.on and N.peer == null: # only companions so far
 		some.call()
 		for p in N.mates():
 			row.call(p.who, "Level %d. Played by your phone." % p.level, null, INK, "people")
 	elif N.on:
-		var t := "%s’s game" % ("Your" if N.host else N.allies[1].who if N.allies.has(1) else "Your friend")
-		text.call("Your game is open." if N.host else t, 34, GOLD)
+		var t := "%s’s world" % ("Your" if N.host else N.allies[1].who if N.allies.has(1) else "Your friend")
+		text.call("Your world is open." if N.host else t, 34, GOLD)
 		if N.host:
 			if N.code != "":
 				row.call("Code: " + N.code, "Your friend taps “Play with friends”. Your game shows up in their list, or they type this code.", null, GOLD, "guide")
@@ -2433,9 +2440,20 @@ func friends(v: VBoxContainer, head: Callable, text: Callable, row: Callable):
 		row.call(N.me, "You. Level %d." % int(Game.S.level), null, INK, "people")
 		some.call()
 		for p in N.allies.values():
-			row.call(p.who, "Level %d.%s%s" % [p.level, " Played by the host’s phone." if p.peer < 0 else "", " Down. Stand next to them to help." if p.dead > 0 else ""], null, INK, "people")
-		text.call("Villains and bosses have twice the health and hit harder, and more for every extra friend. Prizes from legendary animals are shared by damage. If someone falls, stand next to them to help them up. Stay near the friend who opened the game: that’s where the enemies are.", 26, DIM)
-		row.call("Close the game" if N.host else "Go back to my own story", "Everything you won stays with you.", button("Leave", func(): if N.host: N.stop(); N.refill(); friends_changed(); say("Your game is closed.", 3) else: N.goodbye("You went home.")), INK, "horse")
+			row.call(p.who, "Level %d.%s%s" % [p.level, " Played by the host’s phone." if p.peer < 0 else "", " Down. Stand next to them to help." if p.dead > 0 else ""] + ("  In %s." % Lands.NAME[Lands.of(p.out.x)] if p.peer > 0 and p.out != Vector3.INF else ""), button("Show the way", func(): N.follow(p); close()) if p.peer > 0 else null, INK, "people")
+		text.call("Villains and bosses have twice the health and hit harder, and more for every extra friend. Prizes from legendary animals are shared by damage. If someone falls, stand next to them to help them up. You can go your own ways: quests, camps and the dead are there for everybody. A villain calls all of you to the fight.", 26, DIM)
+		var hb := HFlowContainer.new()
+		hb.add_theme_constant_override("h_separation", 10)
+		hb.add_theme_constant_override("v_separation", 10)
+		for i in Party.SHOUT.size():
+			var wb := button(Party.SHOUT[i], func(): N.call_out(i); close())
+			wb.disabled = not N.live()
+			hb.add_child(wb)
+		v.add_child(heading("Call out", "talk" if ResourceLoader.exists("res://ui/kit/talk.png") else "people"))
+		v.add_child(hb)
+		if N.host:
+			always.call()
+		row.call("Close my world" if N.host else "Go back to my own world", "Everything you won stays with you.", button("Leave", func(): if N.host: N.stop(); N.refill(); friends_changed(); say("Your world is closed. It is saved, with everybody’s place in it.", 4) else: N.goodbye("You went home.")), INK, "horse")
 		return
 	var e := LineEdit.new()
 	e.text = N.me
@@ -2448,15 +2466,16 @@ func friends(v: VBoxContainer, head: Callable, text: Callable, row: Callable):
 	if from_title:
 		row.call("Open a game", "Start or continue your story first. Then open the menu, Settings, Play with friends.", null, INK, "ask")
 	else:
-		row.call("Open a game", "Up to 8 friends can join your story. Turn on Wi-Fi or your phone’s hotspot. You don’t need internet.", button("Open", func(): N.open_game(); screen("friends"), true), GOLD, "ask")
+		row.call("Open my world", "Up to 7 friends come and go as they like. Everybody keeps their own hero, level and things, and finds their place in your world again. Turn on Wi-Fi or your phone’s hotspot. You don’t need internet.", button("Open", func(): N.open_game(); screen("friends"), true), GOLD, "ask")
+		always.call()
 	N.search(true)
-	v.add_child(heading("Games near you", "map"))
+	v.add_child(heading("Worlds near you", "map"))
 	if N.games.is_empty():
 		text.call("Looking… Both phones must be on the same Wi-Fi, or one phone uses the other’s hotspot.", 27, DIM)
 	for ip in N.games:
 		var g: Dictionary = N.games[ip]
 		var ok: bool = g.v == Party.ver()
-		row.call("%s’s game" % g.n, "%s. %d playing.%s" % [g.w, g.c, "" if ok else " They have version %s, you have %s." % [g.v, Party.ver()]], button("Join", func(): N.join(ip); friends_changed(), true) if ok else null, INK, "people")
+		row.call("%s’s world" % g.n, "%s. %d playing.%s" % [g.w, g.c, "" if ok else " They have version %s, you have %s." % [g.v, Party.ver()]], button("Join", func(): N.join(ip); friends_changed(), true) if ok else null, INK, "people")
 	var c := LineEdit.new()
 	c.placeholder_text = "43-1"
 	c.max_length = 8

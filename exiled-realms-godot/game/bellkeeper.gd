@@ -169,7 +169,7 @@ func tick(dt: float):
 			cool = 1.4
 			Game.I.end_cine()
 			Game.fx.sing("bell")
-			P.lock = self
+			Game.P.lock = self
 	elif s == "dead":
 		var q := -t
 		if act != "CrouchIdle":

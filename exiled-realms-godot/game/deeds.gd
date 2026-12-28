@@ -18,7 +18,7 @@ static func count(id: String) -> int:
 		"stones": return S.lit.size()
 		"chests", "chests2": return S.chests.size()
 		"candles", "candles2": return S.candles.size()
-		"quests", "quests2", "quests3": return S.sqd.size()
+		"quests", "quests2", "quests3": return (Game.I.party.mine.get("sqd", []) if Game.I.party.guest() else S.sqd).size()
 		"wolves": return int(c.get("wolf", 0))
 		"foes": return int(c.get("foes", 0))
 		"elite": return int(c.get("elite", 0))

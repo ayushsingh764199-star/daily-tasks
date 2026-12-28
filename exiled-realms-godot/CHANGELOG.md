@@ -1,5 +1,18 @@
 # Changes
 
+## 0.15.0
+- **One world for you and your friends, like in Minecraft.** Open your world, and up to seven friends on the same Wi-Fi or hotspot come and go whenever they like, also in the middle of a guardian's fight.
+- **Go your own ways.** Camps, deer, the dead at night and legendary animals wake up around every player, also in different lands. The world goes on while the host reads a page, talks, watches a film or sits in a house.
+- **Quests together.** Everybody sees the side quests of this world, can take them, do any step and hand them in. All who are there are paid, and it counts in their own story too. Friends can also do the quiet steps of the main story: talks, finds, lanterns, mirrors, bells, visits.
+- **The world remembers.** It is saved with the place where each friend stood. They keep their own hero, level and things.
+- **Lost connections heal.** If the line breaks, the friend's phone knocks again until it is let in, and he stands where he was.
+- **Open my world every time**: a switch, so that friends can come in whenever you play.
+- Friends are green dots on both maps, "Show the way" leads to them, and eight short calls can be said, such as "Come here!".
+- Villains and guardians call everybody to the fight. Guardians can be fought again with friends.
+- Whoever falls with nobody near wakes at the last waystone he touched. Friends near each other still help each other up.
+- Fixed: a friend who fell or travelled could no longer see the enemies around him.
+- Fixed: story things in a new land were missing when somebody came there by waystone.
+
 ## 0.14.2
 - Fixed: the memory of an Android phone is now read in another way, because the way in 0.14.1 did not work on Android.
 

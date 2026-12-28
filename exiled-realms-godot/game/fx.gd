@@ -71,6 +71,8 @@ func _ready():
 	light.light_color = Color("#ff8a4a")
 	add_child(light)
 func burst(p: Vector3, n: int, c, speed := 3.0, up := 1.0, size := .1, life := .7, grav := 4.0):
+	if far:
+		return
 	var e := pool[pi]
 	pi = (pi + 1) % pool.size()
 	e.global_position = p
@@ -192,7 +194,10 @@ func flash(p: Vector3, e: float, c := "#ff8a4a"):
 	light.global_position = p
 	light.light_energy = e
 	light.light_color = Color(c)
+static var far := false # a fight on the other side of the land, where only a friend is: no sound, no sparks
 func play(n: String, pitch := 1.0):
+	if far:
+		return
 	var f: String = SETS[n].pick_random() if SETS.has(n) else "x_" + n
 	if not cache.has(f):
 		cache[f] = load("res://audio/sfx/%s.%s" % [f, "ogg" if f.begins_with("x_") else "wav"])

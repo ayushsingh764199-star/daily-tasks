@@ -427,10 +427,13 @@ func in_dead():
 	act("Die1", .08, 1.15, 0, true)
 	if Game.I.deep:
 		Game.S.gold += roundi((4 + randi() % 7) * (0. if c.get("beast") else 1.) * Game.boon("gold"))
-	else:
+	elif not (Game.I.party.live() and position.distance_to(Game.P.position) > 120 and not has_meta("camp")):
 		Game.I.spoils.from(self)
-	Game.I.add_xp(worth())
-	Game.I.killed(self)
+	if Game.I.party.live() and position.distance_to(Game.P.position) > 120: # a friend did this, far away: it is his
+		Game.I.quests.fell(self)
+	else:
+		Game.I.add_xp(worth())
+		Game.I.killed(self)
 	if type in ["revenant", "wisp", "echo", "hollow"]:
 		Game.fx.play("whisper")
 func do_dead(dt: float):

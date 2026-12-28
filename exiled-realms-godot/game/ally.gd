@@ -25,6 +25,9 @@ var n := -1
 var tag: Label3D
 var pit := 0.
 var tw := 0.
+var out := Vector3.INF # where he was last under the open sky
+var word := ""
+var word_t := 0.
 var quiet := 0. # seconds since we last heard from them
 func _ready():
 	tag = Label3D.new()
@@ -53,6 +56,8 @@ func dress(ar: int, w: int):
 func hear(d: Array):
 	quiet = 0
 	to = Vector3(d[0], d[1], d[2])
+	if to.x < 900.:
+		out = to
 	to_yaw = d[3]
 	jy = d[7]
 	pit = d[8]
@@ -80,10 +85,11 @@ func hear(d: Array):
 	a.ap.speed_scale = clampf(d[5], -3, 3)
 	if position.distance_to(to) > 9:
 		position = to
-	tag.text = who + ("  (down)" if dead > 0 else "")
+	tag.text = ("“%s”\n" % word if word_t > 0 else "") + who + ("  (down)" if dead > 0 else "")
 	tag.modulate = Color("#ff9a8a") if dead > 0 else Color("#e8dcc0")
 func tick(dt: float):
 	quiet += dt
+	word_t -= dt
 	var o := position
 	position = position.lerp(to, 1 - exp(-14 * dt))
 	vel = vel.lerp((position - o) / maxf(dt, .001), minf(1, dt * 8))

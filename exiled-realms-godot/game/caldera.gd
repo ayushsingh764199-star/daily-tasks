@@ -64,6 +64,8 @@ func _ready():
 		Game.I.places()
 		Game.I.wilds.begin()
 		Game.I.quests.all_start()
+		if Game.I.boss == null and Game.I.state != "title": # the things of the story that lie in this land
+			Game.I.setup.call_deferred()
 static var soft: GradientTexture2D
 static func puff(n: int, ext: Vector3, size: float, c: Color, life_: float) -> CPUParticles3D:
 	if soft == null:
@@ -236,9 +238,6 @@ static func first_stone() -> int:
 	return Game.data.shrines.size() - Ember.SHRINES.size()
 static func ride_over():
 	var G := Game.I
-	if G.party.guest():
-		Game.ui.say("The one who opened the game decides where the story goes.", 3)
-		return
 	Game.fx.play("ui", 1.6)
 	Game.ui.fade_in(func():
 		open()
@@ -280,19 +279,19 @@ func ring(_p: Dictionary, i: int):
 	G.shake(.2)
 	if S.prog.size() == i:
 		S.prog.append(i)
-		Game.ui.say(["“Wake.” Far away, on the wall of the fortress, something lifts its head.", "“Down.” The ground hums under your feet, all the way to the river.", "“Run.” And with a sound like the end of the world, the drawbridge comes down."][i], 6)
+		G.party.tell(["“Wake.” Far away, on the wall of the fortress, something lifts its head.", "“Down.” The ground hums under your feet, all the way to the river.", "“Run.” And with a sound like the end of the world, the drawbridge comes down."][i], 6)
 		G.save()
 		if S.prog.size() == 3:
 			G.advance()
 	elif i < S.prog.size():
-		Game.ui.say("That one has already answered.", 3)
+		G.party.tell("That one has already answered.", 3)
 	else:
 		S.prog.clear()
 		Game.fx.play("bad")
-		Game.ui.say("That was the wrong signal. The old shift comes to see who is ringing.", 5)
+		G.party.tell("That was the wrong signal. The old shift comes to see who is ringing.", 5)
 		for k in 3:
 			var w := k * TAU / 3
-			G.spawn("crawler" if k else "sentry", Game.P.position.x + sin(w) * 9., Game.P.position.z + cos(w) * 9., G.foe_level(28), true)
+			G.spawn("crawler" if k else "sentry", G.party.actor().position.x + sin(w) * 9., G.party.actor().position.z + cos(w) * 9., G.foe_level(28), true)
 ## Over the lava only by the bridges: which one comes first on the way there.
 static func river(x: float) -> float:
 	var L: Array = data.get("stream", [])

@@ -4,7 +4,8 @@ The owner's order of work (28 December 2026). One version for each part: build, 
 Any new chat can go on from here: read this file, then `BUILD_STATUS.md`, `DECISIONS.md`, `FINALE.md` and `CHANGELOG.md`. The approved design kit is a ZIP that only the owner has: ask for it. The repo is public, so the kit is never uploaded.
 
 - [x] **Part 1, fixes (0.14.0).** Wake at the last waystone touched. Auto graphics save power, "Cool phone". Very low for 3-4 GB, choice on first start, one land in memory, limits tested in every land, OpenGL fallback. Nothing lost for good. Bug check.
-- [ ] **Part 2, multiplayer like Minecraft (0.15.0).** The host opens his world, friends come and go at any time, explore, quest and fight together, also apart from each other. The world is saved; friends keep hero, level and items. Same Wi-Fi or hotspot first. Internet play: tell the owner the free choices first (no credit card), then build the one he picks.
+- [x] **Part 2, multiplayer like Minecraft (0.15.0), same Wi-Fi or hotspot.** The host opens his world, friends come and go at any time, explore, quest and fight together or apart. The world is saved with everybody's place; friends keep hero, level and items.
+- [ ] **Part 2b, internet play.** The free choices were told to the owner on 28 December 2026: a Cloudflare relay (the builder's pick), Epic Online Services, or the Tailscale app. **Waiting for his choice.** It does not hold up the other parts.
 - [ ] **Part 3, Crystal Underworld and Nyx** (kit: level 34, guardian level 39, amethyst, the Hanging Labyrinth).
 - [ ] **Part 4, Sunscorched Desert and the Forgotten King** (42 / 47, sapphire, the Buried Dominion).
 - [ ] **Part 5, Blackwater Swamp and the Puppeteer** (50 / 55, garnet, the Drowned Theatre).

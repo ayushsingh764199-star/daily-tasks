@@ -214,7 +214,7 @@ func tick(dt: float):
 			a.mesh.transparency = 0.
 			Game.I.end_cine()
 			Game.fx.sing("bride")
-			P.lock = self
+			Game.P.lock = self
 	elif s == "dead":
 		var q := -t
 		play("w_mourn", .8)

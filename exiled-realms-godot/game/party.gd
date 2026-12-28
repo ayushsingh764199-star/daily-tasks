@@ -1,6 +1,8 @@
 class_name Party extends Node
 ## Playing the story with friends on the same Wi-Fi or on one phone's hotspot. No internet, no accounts.
+## The world belongs to the one who opens it: its story, side quests, day and night, and where every friend stood last. Heroes belong to their players.
 ## The host's phone thinks for the enemies and keeps the story. Every phone moves its own hero and decides for itself whether it was hit.
+## Friends may be anywhere: camps, deer and the dead wake up around each of them, and quests go on wherever somebody does them.
 const PORT := 47621
 const FIND := 47622
 const MOST := 8
@@ -28,15 +30,28 @@ var wait_t := 0.
 var help_t := 0.
 var down_t := 0.
 var last_world := ""
-const WORLD := ["step", "prog", "time", "day", "side", "job", "sq", "sqd", "track", "pos"]
+const WORLD := ["step", "prog", "time", "day", "side", "job", "sq", "sqd", "track", "pos", "bdone", "guests", "hold", "mates"]
+const SHOUT := ["Come here!", "Help me!", "Wait for me.", "Follow me.", "Let’s go!", "Yes.", "No.", "Well fought!"]
+var doer: Node3D # the friend whose wish is being carried out right now
+var uid := "" # tells this phone from others, so that a friend finds his place again
+var ids := {} # peer -> uid
+var host_lv := 1 # the level of the one whose world it is
+var last_quests := ""
+var back := {} # the world this phone fell out of: {"ip", "t", "n"}
+var kind_end := false # the host closed on purpose
+var spot_t := 0.
+var live_t := 0.
+var where_ip := ""
+var dying: ENetMultiplayerPeer # a closed world that still says goodbye
+var dying_t := 0.
 func _ready():
 	name = "Party"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	multiplayer.peer_connected.connect(func(_id): pass)
 	multiplayer.peer_disconnected.connect(left)
-	multiplayer.connected_to_server.connect(func(): hello.rpc_id(1, {"v": ver(), "n": me}))
-	multiplayer.connection_failed.connect(func(): stop(); refill(); note = "Couldn’t reach that game. Are both phones on the same Wi-Fi or hotspot?"; Game.ui.friends_changed())
-	multiplayer.server_disconnected.connect(func(): goodbye("Your friend closed the game."))
+	multiplayer.connected_to_server.connect(func(): hello.rpc_id(1, {"v": ver(), "n": me, "u": uid}))
+	multiplayer.connection_failed.connect(func(): var b := back; stop(); back = b; refill(); note = "Couldn’t reach that game. Are both phones on the same Wi-Fi or hotspot?"; Game.ui.friends_changed())
+	multiplayer.server_disconnected.connect(lost)
 static func ver() -> String:
 	return str(ProjectSettings.get_setting("application/config/version"))
 ## Villains and bosses: twice the health for two, and more for every friend after that.
@@ -60,6 +75,159 @@ func live() -> bool:
 func fighting() -> bool:
 	var G := Game.I
 	return G.boss != null or G.mini != null or not G.fight.is_empty() or (is_instance_valid(G.legend) and G.legend.awake)
+## --- everybody in one world ---
+## Who is doing this: a friend whose wish arrived, or the hero of this phone.
+func actor() -> Node3D:
+	return doer if is_instance_valid(doer) else Game.P
+## Where the players are, out in the open. In a house: at its door.
+func eyes() -> Array:
+	var l := [Game.here()]
+	if live():
+		for k in friends():
+			if allies[k].out != Vector3.INF:
+				l.append(allies[k].out)
+	return l
+## How far the nearest player is from this place.
+func reach(x: float, z: float) -> float:
+	var b := 1e9
+	for v in eyes():
+		b = minf(b, Vector2(v.x - x, v.z - z).length())
+	return b
+func alone() -> bool:
+	return not live() or guest()
+## Is a friend near this place? Then what is there belongs to him too, and is not cleared away.
+func guarded(x: float, z: float, r := 75.) -> bool:
+	return host and live() and friends().any(func(k): return allies[k].out != Vector3.INF and Vector2(allies[k].out.x - x, allies[k].out.z - z).length() < r)
+## The dead and the living go away, but not from under a friend's sword.
+func clear_foes():
+	if guest():
+		return
+	for f in Game.I.foes():
+		if not guarded(f.position.x, f.position.z):
+			f.gone()
+func tell(t: String, sec := 4.):
+	Game.ui.say(t, sec)
+	if host and live():
+		say_.rpc(t.left(400), sec)
+func shout(a: String, b := "", sec := 3.2):
+	Game.ui.toast(a, b, sec)
+	if host and live():
+		toast_.rpc(a.left(80), b.left(240), sec)
+@rpc("authority", "reliable") func say_(t: String, sec: float):
+	if guest():
+		Game.ui.say(t, clampf(sec, 1., 9.))
+@rpc("authority", "reliable") func toast_(a: String, b: String, sec: float):
+	if guest():
+		Game.ui.toast(a, b, clampf(sec, 1., 9.))
+## Something earned together: gold, diamonds, experience, and things.
+func gift(g: int, dia: int, xp: int, at := Vector3.INF, r := 120.):
+	if not (host and live()):
+		return
+	for k in friends():
+		if at == Vector3.INF or (allies[k].out != Vector3.INF and allies[k].out.distance_to(at) < r):
+			gift_.rpc_id(k, g, dia, xp)
+@rpc("authority", "reliable") func gift_(g: int, dia: int, xp: int):
+	if guest():
+		Game.S.gold += clampi(g, 0, 20000)
+		Game.S.dia += clampi(dia, 0, 9)
+		Game.I.add_xp(clampi(xp, 0, 60000))
+		Game.fx.play("pick")
+@rpc("authority", "reliable") func again_(k: String, lv: int): # a villain beaten once more
+	if guest() and Trials.READY.has(k):
+		var p := Trials.prize(k, clampi(lv, 1, 120))
+		Game.S.ore += p.ore
+		gift_(p.gold, p.diamonds, p.xp)
+		Game.ui.toast(Trials.full(k) + " rests again", "%d gold, %d ore and %d experience" % [p.gold, p.ore, p.xp], 5)
+## A few words over the hero's head.
+func call_out(i: int):
+	if live() and i >= 0 and i < SHOUT.size():
+		shout_.rpc(i)
+		Game.ui.say("You: “%s”" % SHOUT[i], 2.5)
+@rpc("any_peer", "reliable") func shout_(i: int):
+	var w = allies.get(multiplayer.get_remote_sender_id())
+	if w and i >= 0 and i < SHOUT.size():
+		w.word = SHOUT[i]
+		w.word_t = 5.
+		Game.ui.say("%s: “%s”" % [w.who, SHOUT[i]], 4)
+		Game.fx.play("talk")
+		if i < 2:
+			follow(w)
+## The line of sparks leads to a friend, also while he walks.
+func follow(w: Ally):
+	Game.I.pin = {"t": w.who, "p": w.out if w.out != Vector3.INF else w.position, "ally": w.peer}
+	Game.I.way_t = 20.
+# --- the side quests of this world ---
+## A friend wants something done to the world. The host checks it and does it in his name.
+@rpc("any_peer", "reliable") func wish(what: String, id: String, k: int):
+	var who = allies.get(multiplayer.get_remote_sender_id())
+	if not host or not who:
+		return
+	doer = who
+	var Q := Game.I.quests
+	match what:
+		"take":
+			if Q.all.has(id) and Q.can(id):
+				Q.take(id)
+			else:
+				say_.rpc_id(who.peer, "Not yet. This world has not come that far.", 4.)
+		"bounty":
+			if id in Bounty.today() and not Quests.on(id) and not id in Game.S.bdone:
+				Q.take_bounty(id)
+		"next":
+			if Quests.on(id) and Q.step(id).k == "talk":
+				Game.S.sq[id].pick = k
+				Q.next(id)
+		"touch":
+			if Q.live.has(id) and k >= 0 and k < Q.live[id].props.size():
+				var q: Dictionary = Q.live[id].props[k]
+				if q.label != null and q.use.is_valid() and not q.o.has("mine"):
+					q.use.call(q)
+		"fish":
+			if Quests.on(id) and Q.step(id).k == "fish":
+				Q.fished(id)
+		"finish":
+			if Quests.on(id) and Q.step(id).k == "back":
+				Q.finish(id)
+		"visit":
+			if Game.I.q().kind == "visit" and Game.I.q().home == id:
+				Game.S.picks[id] = k
+				Game.I.advance()
+		"poem":
+			if Game.I.q().kind == "poem":
+				Game.I.advance()
+		"escort":
+			if Game.I.q().kind == "escort":
+				Game.I.lead_on(who)
+		"gate":
+			Game.ui.say("%s is waiting at the gate, and wants to begin." % who.who, 5)
+		"sleep":
+			Game.ui.say("%s would like to sleep until %s." % [who.who, "night" if k else "morning"], 5)
+	doer = null
+@rpc("authority", "reliable") func quests_(d: Dictionary):
+	if not guest():
+		return
+	var S := Game.S
+	S.sq = d.sq
+	S.sqd = d.sqd
+	S.bdone = d.bdone
+	S.hold = d.hold
+	host_lv = int(d.lv)
+	if S.track != "main" and not S.sq.has(S.track):
+		S.track = "main"
+	Game.I.quests.all_start()
+## Things that move in a quest: who is led home, what flies ahead, which ring is next.
+@rpc("authority", "unreliable") func moving(id: String, n: int, t: float, run: bool, runner: int, at: PackedVector3Array):
+	if guest():
+		Game.I.quests.heard(id, n, t, run, runner == multiplayer.get_unique_id(), at)
+## Finished, and everybody is paid.
+@rpc("authority", "reliable") func paid(id: String, lv: int, land: int):
+	if not guest():
+		return
+	var Q := Game.I.quests
+	if id.begins_with("b") and id.contains("_"):
+		Q.all[id] = Bounty.make(id, lv, land)
+	if Q.all.has(id):
+		Q.earn(id)
 ## Companions for the empty places. Works with friends and alone, with or without Wi-Fi.
 func fill(n: int):
 	if guest():
@@ -164,6 +332,9 @@ static func addresses() -> Array:
 func open_game() -> bool:
 	var n := int(Game.S.get("mates", 0))
 	stop()
+	if dying:
+		dying.close()
+		dying = null
 	peer = ENetMultiplayerPeer.new()
 	if peer.create_server(PORT, MOST - 1) != OK:
 		peer = null
@@ -177,7 +348,7 @@ func open_game() -> bool:
 	last_world = ""
 	var a := addresses()
 	code = "" if a.is_empty() else "%s-%s" % [a[0].get_slice(".", 2), a[0].get_slice(".", 3)]
-	note = "" if a.size() else "This phone isn’t on Wi-Fi. Turn on Wi-Fi or your hotspot, then open the game again."
+	note = "" if a.size() else "This phone isn’t on Wi-Fi. Turn on Wi-Fi or your hotspot, then open your world again."
 	udp = PacketPeerUDP.new()
 	if udp.bind(FIND) != OK:
 		udp = null
@@ -239,9 +410,32 @@ func join(ip: String) -> bool:
 		note = "That address doesn’t work."
 		return false
 	multiplayer.multiplayer_peer = peer
+	where_ip = ip
 	note = "Knocking…"
 	return true
+## The line is gone. If nobody said goodbye, knock again until the door opens.
+func lost():
+	var ip := where_ip
+	var end := kind_end
+	goodbye("Your friend closed the world." if end else "The connection broke. Trying to get back…")
+	if not end and ip != "":
+		back = {"ip": ip, "t": 3., "n": 60}
+@rpc("authority", "reliable") func closing():
+	kind_end = true
 func stop():
+	if host and peer and live():
+		closing.rpc()
+		for k in friends(): # let the goodbye arrive before the line goes down
+			if peer.get_peer(k):
+				peer.get_peer(k).peer_disconnect_later()
+		dying = peer
+		dying_t = .6
+		peer = null
+		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	back = {}
+	ids = {}
+	kind_end = false
+	last_quests = ""
 	for p in allies.values():
 		p.queue_free()
 	allies = {}
@@ -313,6 +507,11 @@ func own() -> Dictionary:
 		no.rpc_id(id, "That game is full." if friends().size() >= MOST - 1 else "Your friend hasn’t started playing yet.")
 		return
 	var n := clean(d.get("n", "Friend"))
+	var u := str(d.get("u", "")).left(24)
+	for k in ids.keys(): # his old line may not know yet that it is dead
+		if u != "" and ids[k] == u and k != id:
+			left(k)
+	ids[id] = u
 	if allies.size() >= MOST - 1: # a companion gives its place to a friend
 		drop_mate(-mates().size())
 		Game.S.mates = mates().size()
@@ -320,13 +519,24 @@ func own() -> Dictionary:
 	for k in allies:
 		list[k] = allies[k].who
 	var P := Game.P
-	welcome.rpc_id(id, {"w": world_(), "l": list, "p": [P.position.x, P.position.z], "boss": Game.I.boss != null or Game.I.mini != null})
+	var at := [Game.here().x + 1.6, Game.here().z + 1.2]
+	var old = Game.S.guests.get(u) if u != "" else null
+	if old is Dictionary and Game.I.boss == null and Lands.ready_(old.p[0]): # where he left this world the last time
+		at = [old.p[0], old.p[1]]
+	welcome.rpc_id(id, {"w": world_(), "l": list, "p": at, "lv": int(Game.S.level), "old": old is Dictionary, "boss": Game.I.boss != null or Game.I.mini != null})
 	newcomer.rpc(id, n)
 	add(id, n)
+	allies[id].out = Vector3(at[0], 0, at[1])
 	for k in foes:
 		if is_instance_valid(foes[k]):
 			born_.rpc_id(id, paper(foes[k]))
 	last_world = ""
+	last_quests = ""
+	if Game.I.boss:
+		if Trials.again.size():
+			boss_.rpc_id(id, Trials.again.k, Trials.again.lv)
+		else:
+			boss_.rpc_id(id)
 	Game.ui.toast(n + " joined", "Bosses are twice as strong now, and prizes are shared by damage.", 4)
 	Game.fx.play("gem")
 	Game.ui.friends_changed()
@@ -355,10 +565,12 @@ func add(id: int, n: String):
 	mine = Game.S.duplicate(true) if Game.S.size() and not G.state in ["title", "load"] else G.load_save()
 	var s := mine.duplicate(true)
 	s.merge(d.w, true)
-	s.sq = {}
 	s.job = null
 	s.track = "main"
-	s.pos = [d.p[0] + 1.6, d.p[1] + 1.2]
+	s.pos = [d.p[0], d.p[1]]
+	host_lv = int(d.lv)
+	back = {}
+	Trials.again = {}
 	on = true
 	host = false
 	looking = false
@@ -368,24 +580,26 @@ func add(id: int, n: String):
 	for k in d.l:
 		add(k, clean(d.l[k]))
 	note = ""
-	Game.ui.toast("You joined %s" % clean(d.l[1]), "Your hero, level and things come with you. What you win is yours to keep.", 5)
+	Game.ui.toast("You joined %s" % clean(d.l[1]), "You are where you left this world." if d.old else "Your hero, level and things come with you. What you win is yours to keep.", 5)
 	if d.boss:
 		Game.ui.say("They are fighting a villain. Hurry.", 4)
 # --- the story ---
 func world_() -> Dictionary:
 	var S := Game.S
-	return {"step": S.step, "prog": S.prog, "time": S.time, "day": S.day, "side": S.side}
+	return {"step": S.step, "prog": S.prog, "time": S.time, "day": S.day, "side": S.side, "sq": S.sq, "sqd": S.sqd, "bdone": S.bdone, "hold": S.hold}
 func share_world():
 	var G := Game.I
-	var w := {"step": Game.S.step, "prog": Game.S.prog, "alarm": Game.life.alarm, "quest": ""}
-	if Game.S.track != "main" and Quests.on(Game.S.track):
-		w.quest = G.quests.all[Game.S.track].t + ": " + G.quests.words(Game.S.track)[0]
+	var w := {"step": Game.S.step, "prog": Game.S.prog, "alarm": Game.life.alarm}
 	var t := JSON.stringify(w)
 	if t != last_world:
 		last_world = t
 		world.rpc(w)
 	clock.rpc(Game.S.time, int(Game.S.day))
-var quest := "" # the side quest the host is following
+	var d := {"sq": Game.S.sq, "sqd": Game.S.sqd, "bdone": Game.S.bdone, "hold": Game.S.hold, "lv": int(Game.S.level)}
+	t = JSON.stringify(d)
+	if t != last_quests:
+		last_quests = t
+		quests_.rpc(d)
 @rpc("authority", "unreliable") func clock(t: float, d: int):
 	if on:
 		Game.S.time = t
@@ -394,9 +608,8 @@ var quest := "" # the side quest the host is following
 	if not guest():
 		return
 	var S := Game.S
-	var G := Game.I
 	Game.life.alarm = w.alarm
-	quest = str(w.quest).left(160)
+	var G := Game.I
 	var n := clampi(int(w.step), 0, Game.D.QUEST.size() - 1)
 	var again: bool = n != S.step or w.prog != S.prog
 	if n > S.step:
@@ -423,10 +636,12 @@ var quest := "" # the side quest the host is following
 @rpc("any_peer", "reliable") func ask(p: Vector3):
 	if not host:
 		return
+	doer = allies.get(multiplayer.get_remote_sender_id())
 	for q in Game.I.props.duplicate():
-		if q.o.has("q") and q.label != null and q.use.is_valid() and q.pos.distance_to(p) < 1. and Game.I.q().kind != "boss":
+		if q.label != null and q.use.is_valid() and not q.o.has("mine") and Vector2(q.pos.x - p.x, q.pos.z - p.z).length() < 1. and (q.o.has("sq") or (q.o.has("q") and Game.I.q().kind != "boss")):
 			q.use.call(q)
-			return
+			break
+	doer = null
 @rpc("any_peer", "reliable") func met(id: String):
 	var q := Game.I.q()
 	if host and q.kind == "talk" and id in q.who and not id in Game.S.prog:
@@ -447,6 +662,9 @@ func gather(f: Callable):
 		set_ready.rpc_id(1)
 		Game.ui.say("Waiting for the others…", 4)
 @rpc("any_peer", "reliable") func set_ready():
+	if not waiting.is_valid(): # he came late: the others have begun
+		all_go.rpc_id(multiplayer.get_remote_sender_id())
+		return
 	ready_[multiplayer.get_remote_sender_id()] = true
 @rpc("authority", "reliable", "call_local") func all_go():
 	ready_ = {}
@@ -454,12 +672,16 @@ func gather(f: Callable):
 	waiting = Callable()
 	if f.is_valid():
 		f.call()
-@rpc("authority", "reliable") func meet(k: String, p: Vector2, yw: float):
+@rpc("authority", "reliable") func meet(k: String, p: Vector2, yw: float, again := 0):
 	if guest() and Mini.WHO.has(k):
+		Trials.again = {"k": k, "lv": again, "from": Game.here()} if again else {}
 		Game.I.meet_mini(k, p, yw, 1)
-@rpc("authority", "reliable") func boss_():
+@rpc("authority", "reliable") func boss_(k := "", lv := 0): # with a name: a rematch
 	if guest() and Game.I.boss == null:
-		Game.I.start_boss()
+		Trials.again = {"k": k, "lv": lv, "from": Game.here()} if k in Lands.BOSS else {}
+		if Game.I.film:
+			Game.I.film.skip()
+		Game.I.start_boss(k != "")
 @rpc("authority", "reliable") func lose():
 	if guest():
 		if Game.I.mini:
@@ -543,6 +765,10 @@ func fell(f: Foe, xp: int): # on the host
 			l = f.prizes().get(str(id), [])
 		elif not f is Mini and allies[id].position.distance_to(f.position) < 90:
 			l = Spoils.roll(f)
+			if f.has_meta("camp"): # what a chief carries, everybody gets
+				for q in Game.S.spoil:
+					if int(q[1]) == int(f.get_meta("camp")):
+						l.append(q[0])
 		fell_.rpc_id(id, f.nid, l, xp if allies[id].position.distance_to(f.position) < 120 else 0, lg)
 func acted(f: Foe, n: String, blend: float, speed: float, from: float, again: bool):
 	if host and (again or f.get_meta("said", "") != n):
@@ -590,7 +816,7 @@ func acted(f: Foe, n: String, blend: float, speed: float, from: float, again: bo
 func send_blow(ty: int, x: float, z: float, size: float, yw: float, w: float, dmg: float, from: Vector3, big: bool):
 	blow_.rpc(ty, x, z, size, yw, w, dmg, from, big)
 @rpc("authority", "reliable") func blow_(ty: int, x: float, z: float, size: float, yw: float, w: float, dmg: float, from: Vector3, big: bool):
-	if guest():
+	if guest() and Vector2(Game.P.position.x - x, Game.P.position.z - z).length() < 80:
 		Game.fx.play("heavy" if size > 3 else "swing")
 		if size > 3. and ty == 0:
 			Game.fx.burst(Vector3(x, Game.H(x, z) + .2, z), 26, "#b9a88a", 7, 1.1, .2, .8, 6)
@@ -605,7 +831,7 @@ func warned(d: Dictionary, ty: int, x: float, z: float, size: float, yw: float, 
 	warn_.rpc(next_id, ty, x, z, size, yw, time, w, c)
 var marks := {}
 @rpc("authority", "reliable") func warn_(id: int, ty: int, x: float, z: float, size: float, yw: float, time: float, w: float, c: String):
-	if guest():
+	if guest() and Vector2(Game.P.position.x - x, Game.P.position.z - z).length() < 80:
 		marks[id] = Game.fx.warn(clampi(ty, 0, 2), x, z, clampf(size, .1, 30), yw, clampf(time, .01, 8), w, Callable(), c)
 		if marks.size() > 60:
 			marks.erase(marks.keys()[0])
@@ -676,6 +902,8 @@ func stand(part: float):
 func hold_down(t: float) -> bool:
 	if not on or allies.is_empty():
 		return false
+	if Game.I.boss == null and Game.I.mini == null and not allies.values().any(func(p): return p.dead <= 0 and p.position.distance_to(Game.P.position) < 45):
+		return false # nobody is near: back to the last waystone
 	if allies.values().all(func(p): return p.dead > 0):
 		if host and t > 3.:
 			lose.rpc()
@@ -685,8 +913,16 @@ func hold_down(t: float) -> bool:
 		stand(.3)
 	return true
 func _process(dt: float):
+	if dying:
+		dying.poll()
+		dying_t -= dt
+		if dying_t <= 0:
+			dying.close()
+			dying = null
 	if udp:
 		listen()
+	if not back.is_empty() and not on and peer == null:
+		knock_again(dt)
 	if looking and udp:
 		look_t -= dt
 		if look_t <= 0:
@@ -697,6 +933,29 @@ func _process(dt: float):
 			if games[k].t <= 0:
 				games.erase(k)
 				Game.ui.friends_changed()
+## Ask only that one phone whether its world is open again.
+func knock_again(dt: float):
+	back.t -= dt
+	if games.has(back.ip) and Game.I.state == "play" and Game.ui.panel == null and not fighting():
+		var b := back
+		games = {}
+		join(b.ip)
+		back = b
+		back.t = 12.
+		return
+	if back.t > 0:
+		return
+	back.t = 5.
+	back.n -= 1
+	if back.n <= 0:
+		back = {}
+		return
+	if udp == null:
+		udp = PacketPeerUDP.new()
+		udp.set_broadcast_enabled(true)
+		udp.bind(0)
+	if udp.set_dest_address(back.ip, FIND) == OK:
+		udp.put_packet(JSON.stringify({"g": "er", "v": ver()}).to_utf8_buffer())
 func tick(dt: float):
 	if not on:
 		return
@@ -740,6 +999,16 @@ func tick(dt: float):
 		slow_t = .4
 		foe_list()
 		share_world()
+		for k in friends(): # the land he walks in must be known here too
+			var o: Vector3 = allies[k].out
+			if o != Vector3.INF and not Lands.ready_(o.x) and Game.I.state == "play":
+				Lands.open(o.x)
+			if o != Vector3.INF and ids.get(k, "") != "":
+				Game.S.guests[ids[k]] = {"p": [snappedf(o.x, .1), snappedf(o.z, .1)], "n": allies[k].who}
+	live_t -= dt
+	if live_t <= 0 and live():
+		live_t = .1
+		Game.I.quests.send_live()
 	foe_t -= dt
 	if foe_t <= 0:
 		foe_t = .075

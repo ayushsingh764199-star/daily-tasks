@@ -20,12 +20,24 @@ func _ready():
 			if not givers.has(q.by):
 				givers[q.by] = []
 			givers[q.by].append(q.id)
+func tell(t: String, sec := 4.):
+	Game.I.party.tell(t, sec)
+## The hero who does the step: a friend, or the one on this phone.
+func hero_() -> Node3D:
+	return Game.I.party.actor()
+func guest() -> bool:
+	return Game.I.party.guest()
+func ask(what: String, id: String, k := 0):
+	Game.I.party.wish.rpc_id(1, what, id, k)
 func take_bounty(id: String):
-	var q := Bounty.make(id, maxi(2, Game.S.level), Lands.now())
+	if guest():
+		ask("bounty", id)
+		return
+	var q := Bounty.make(id, maxi(2, Game.S.level), Lands.of(hero_().position.x) if hero_().position.x < 900. else Lands.now())
 	all[id] = q
 	Game.S.sq[id] = {"i": 0, "got": [], "lv": q.lv, "land": q.land}
 	Game.S.track = id
-	Game.ui.toast(q.t, step(id).t, 4)
+	Game.I.party.shout(q.t, step(id).t, 4)
 	Game.fx.play("gem")
 	start(id)
 	Game.I.save()
@@ -43,7 +55,7 @@ func step(id: String) -> Dictionary:
 func can(id: String) -> bool:
 	var q: Dictionary = all[id]
 	var S := Game.S
-	if on(id) or fin(id) or S.step < Game.I.at("ch02_1" if q.get("vale") else "ch01_1" if q.wood else "prologue_2") or S.level < q.lv - 3:
+	if on(id) or fin(id) or S.step < Game.I.at("ch02_1" if q.get("vale") else "ch01_1" if q.wood else "prologue_2") or (Game.I.party.host_lv if Game.I.party.guest() else S.level) < q.lv - 3:
 		return false
 	if q.get("need") == "horse" and not S.horse:
 		return false
@@ -84,31 +96,54 @@ func spot(n: String) -> Vector3:
 # --- taking and finishing ---
 func take(id: String):
 	if Game.I.party.guest():
-		Game.ui.say("While you visit, side quests belong to your friend. Take this one in your own story.", 4)
+		ask("take", id)
 		return
 	Game.S.sq[id] = {"i": 0, "got": []}
 	Game.S.track = id
 	var q: Dictionary = all[id]
-	Game.ui.toast(q.t, step(id).t, 4)
+	Game.I.party.shout(q.t, step(id).t, 4)
 	Game.fx.play("gem")
 	start(id)
 	Game.I.save()
+## A friend touches something of a quest. People stand elsewhere on every phone, so it goes by number, not by place.
+func touch(p: Dictionary):
+	for id in live:
+		var i: int = live[id].props.find(p)
+		if i >= 0:
+			ask("touch", id, i)
+			return
+	Game.I.party.ask.rpc_id(1, p.pos)
+func fished(id: String):
+	if guest():
+		ask("fish", id)
+	elif on(id) and step(id).k == "fish":
+		Game.S.sq[id].got.append(Game.S.sq[id].got.size())
+		if Game.S.sq[id].got.size() >= step(id).n:
+			next(id)
 func next(id: String):
+	if guest():
+		ask("next", id, int(Game.S.sq[id].get("pick", 0)) if Game.S.sq[id].get("pick") != null else 0)
+		return
 	var s := step(id)
 	stop(id)
 	if s.has("then"):
-		Game.ui.say(s.then, 7)
+		tell(s.then, 7)
 	Game.S.sq[id].i = at(id) + 1
 	Game.S.sq[id].got = []
 	Game.fx.play("pick")
 	if at(id) >= all[id].steps.size() and all[id].get("self"):
 		finish(id)
 		return
-	Game.ui.toast("", step(id).t, 3.4)
+	Game.I.party.shout("", step(id).t, 3.4)
 	start(id)
 	Game.I.save()
 func finish(id: String):
+	if guest():
+		ask("finish", id)
+		return
 	var q: Dictionary = all[id]
+	if Game.I.party.host and Game.I.party.live():
+		Game.I.party.paid.rpc(id, int(q.lv), int(q.get("land", 0)))
 	stop(id)
 	var S := Game.S
 	var paid: bool = S.sq[id].get("paid", false)
@@ -146,6 +181,126 @@ func finish(id: String):
 	Game.fx.burst(Game.P.position + Vector3.UP, 40, "#ffd27a", 4, 1.4, .1, 1.1)
 	Deeds.check()
 	Game.I.save()
+## A friend's share, on his own phone. It counts in his own story too, so the same quest never pays twice.
+func earn(id: String):
+	var q: Dictionary = all[id]
+	var S := Game.S
+	var own: Dictionary = Game.I.party.mine
+	var done_: bool = id in own.get("sqd", [])
+	S.gold += roundi(q.gold * Game.boon("gold"))
+	var line := "%d gold, %d experience" % [roundi(q.gold * Game.boon("gold")), q.xp]
+	if q.get("bounty"):
+		Deeds.add("bounty")
+	elif not done_:
+		if own.has("sqd"):
+			own.sqd.append(id)
+			own.sq.erase(id)
+		if q.wood or q.lv > 3:
+			S.dia += 1
+			line += ", a blue diamond"
+	var w: String = q.get("item", "")
+	if w != "" and not done_:
+		if w.begins_with("r:"):
+			line += ". You keep: %s" % Loot.give(w)
+		else:
+			Game.I.spoils.give(w)
+	if id == "v06" and not int(S.craft.get("barding", 0)):
+		S.craft.barding = 1
+		Game.I.horse.dress()
+	Game.I.add_xp(q.xp)
+	Game.ui.toast(q.t, "Finished together. " + line + ".", 5.5)
+	Game.fx.play("level")
+	Deeds.check()
+	Game.I.save()
+## What moves, for the friends' phones.
+func send_live():
+	var N := Game.I.party
+	for id in live:
+		var L: Dictionary = live[id]
+		var k: String = step(id).k
+		if k in ["lead", "chase", "race"]:
+			var at := PackedVector3Array()
+			for b in L.npc:
+				if is_instance_valid(b):
+					at.append(b.position)
+			if L.has("o"):
+				at.append(L.o.position)
+			var who = L.get("who")
+			N.moving.rpc(id, int(L.n), float(L.t), bool(L.get("go", false)), who.peer if who is Ally and is_instance_valid(who) else 1, at)
+	if Game.I.escort:
+		N.moving.rpc("escort", 0, 0., true, 1, PackedVector3Array([Game.I.escort.position]))
+func heard(id: String, n: int, t: float, run: bool, me: bool, at: PackedVector3Array):
+	if id == "escort":
+		if at.size() and Game.I.folk.has("traveler"):
+			Game.I.folk.traveler.set_meta("to", at[0])
+			Game.I.folk.traveler.follow = true
+			Game.I.folk.traveler.hide = false
+		return
+	if not live.has(id):
+		return
+	var L: Dictionary = live[id]
+	var s := step(id)
+	match s.k:
+		"lead":
+			if run and not L.get("go"):
+				L.go = true
+				for p in L.props.duplicate():
+					Game.I.unprop(p)
+				L.props.clear()
+			for i in mini(at.size(), L.npc.size()):
+				if is_instance_valid(L.npc[i]):
+					L.npc[i].set_meta("to", at[i])
+		"chase":
+			if at.size() and L.has("o"):
+				L.o.set_meta("to", at[0])
+				L.n = n
+		"race":
+			if t > 0 and (n != L.n or not L.has("ring")):
+				for p in L.props.duplicate():
+					if p in Game.I.props:
+						Game.I.unprop(p)
+				L.props.clear()
+				if n < s.pts.size():
+					ring(L, s, n)
+			L.t = t
+			if me:
+				Game.ui.clock(t if t > 0 else -1., "%d of %d" % [n, s.pts.size()], id)
+## On a friend's phone: only the signs and what moves. The rest is decided in the world he visits.
+func guest_tick(dt: float):
+	mt -= dt
+	if mt <= 0:
+		mt = .6
+		signs()
+	for id in live:
+		var L: Dictionary = live[id]
+		for b in L.npc:
+			if not is_instance_valid(b):
+				continue
+			if b.has_meta("to") and L.get("go"):
+				glide(b, b.get_meta("to"), dt)
+			else:
+				b.tick(dt)
+		if L.has("o") and L.o.has_meta("to"):
+			L.o.position = L.o.position.lerp(L.o.get_meta("to"), 1 - exp(-10 * dt))
+	var tv: Folk = Game.I.folk.get("traveler")
+	if tv and tv.follow and tv.has_meta("to"):
+		glide(tv, tv.get_meta("to"), dt)
+func glide(b: Node3D, to: Vector3, dt: float):
+	var o := b.position
+	b.position = b.position.lerp(to, 1 - exp(-9 * dt)) if o.distance_to(to) < 9 else to
+	b.position.y = Game.H(b.position.x, b.position.z)
+	var v := Vector2(b.position.x - o.x, b.position.z - o.z) / maxf(dt, .001)
+	b.sp = lerpf(b.sp, v.length(), minf(1, dt * 6))
+	if v.length() > .4:
+		b.yaw = lerp_angle(b.yaw, atan2(v.x, v.y), minf(1, dt * 8))
+	if b is Beast:
+		b.a.visible = true
+		b.rotation.y = 0.
+		Beast.legs(b.a, b.st, b.sp, dt)
+	else:
+		b.a.visible = b.position.distance_to(Game.P.position) < 58
+		b.a.play("w_stand" if b.sp < .3 else "LightWalking" if b.sp < 2.4 else "LightRunning", .2, 1. if b.sp < .3 else b.sp / (1.4 if b.sp < 2.4 else 4.2))
+	b.a.rotation.y = b.yaw
 # --- the world side of a step ---
 ## The last enemy of a quest's last fight carries its reward.
 func fell(f: Foe):
@@ -193,12 +348,14 @@ func start(id: String):
 		"fish":
 			var p := thing("rod", s.at, L)
 			p.label = "Fish"
-			p.use = func(_p): Game.ui.fish_start(func(_f): if on(id) and step(id).k == "fish": Game.S.sq[id].got.append(Game.S.sq[id].got.size()); if Game.S.sq[id].got.size() >= s.n: next(id))
+			p.o.mine = 1
+			p.use = func(_p): Game.ui.fish_start(func(_f): fished(id))
 		"talk":
 			if s.has("who"):
 				var f: Folk = body(s.who, s.at, s.at[2], s.get("ghost", false), L)
 				var p := thing("none", [f.position.x, f.position.z], L)
 				p.label = "Talk to " + s.who[1]
+				p.o.mine = 1
 				p.use = func(_p): speak(id, f)
 		"lead":
 			var a: Vector3 = spot(all[id].by) if s.at is String else Vector3(s.at[0], 0, s.at[1])
@@ -208,11 +365,11 @@ func start(id: String):
 					c.append(body(s[k], [a.x + c.size() * 1.1, a.z + c.size() * .6], 0., false, L))
 			var p := thing("none", [a.x, a.z], L)
 			p.label = "Lead " + s.who[1]
-			p.use = func(q): Game.I.unprop(q); L.props.erase(q); L.go = true; Game.ui.say(s.get("say", "Lead the way."), 6); Game.fx.play("talk")
+			p.use = func(q): Game.I.unprop(q); L.props.erase(q); L.go = true; L.who = hero_(); tell(s.get("say", "Lead the way."), 6); Game.fx.play("talk")
 		"race":
 			var p := thing("ring", s.at, L)
 			p.label = "Start the race"
-			p.use = func(q): Game.I.unprop(q); L.props.erase(q); ring(L, s, 0); L.t = s.sec; Game.fx.play("bell"); Game.ui.say("Go!", 2)
+			p.use = func(q): Game.I.unprop(q); L.props.erase(q); L.who = hero_(); ring(L, s, 0); L.t = s.sec; Game.fx.play("bell"); tell("Go!", 2)
 		"chase":
 			var o := Node3D.new()
 			add_child(o)
@@ -275,7 +432,7 @@ func all_start():
 		noll.hide = on("w07") or fin("w07")
 func reset_fights(): # after a defeat
 	for id in live.keys():
-		if step(id).k in ["kill", "hold", "race", "lead"]:
+		if step(id).k in ["kill", "hold", "race", "lead"] and not live[id].foes.any(func(f): return is_instance_valid(f) and Game.I.party.guarded(f.position.x, f.position.z)) and not (live[id].get("who") is Ally):
 			start(id)
 func found(id: String, i: int):
 	var s := step(id)
@@ -283,13 +440,13 @@ func found(id: String, i: int):
 	got.append(i)
 	Game.fx.play("ember" if s.look in ["candle", "lamp"] else "pick")
 	var line: String = s.say[i] if s.has("say") else "%s %d of %d." % [s.item, got.size(), s.at.size()]
-	Game.ui.say(line, 5. if s.has("say") else 2.5)
+	tell(line, 5. if s.has("say") else 2.5)
 	Game.fx.burst(Vector3(s.at[i][0], Game.H(s.at[i][0], s.at[i][1]) + .8, s.at[i][1]), 12, "#ffd27a", 1.6, 1.4, .07, .8, -1)
 	if got.size() >= s.at.size():
 		if s.has("say"):
 			var t: String = s.get("then", "")
 			next(id)
-			Game.ui.say(line + ("\n" + t if t else ""), 6)
+			tell(line + ("\n" + t if t else ""), 6)
 		else:
 			next(id)
 	else:
@@ -299,7 +456,8 @@ func used(id: String):
 	var s := step(id)
 	if s.has("sound"):
 		Game.fx.play(s.sound)
-	Game.P.a.play("k_Interact", .15)
+	if hero_() == Game.P:
+		Game.P.a.play("k_Interact", .15)
 	if s.get("keep"):
 		thing(s.get("look", "none"), s.at, {}, true)
 	if id == "w12":
@@ -311,14 +469,14 @@ func tune(id: String, i: int):
 	Game.fx.play("bell", [.6, 1.5, .85, 1.2][i])
 	if s.right[got.size()] == i:
 		got.append(i)
-		Game.ui.say(s.at[i][2], 3)
+		tell(s.at[i][2], 3)
 		if got.size() == s.right.size():
 			next(id)
 	else:
 		got.clear()
 		Game.fx.play("bad")
-		Game.ui.say("%s That was wrong. Something is offended." % s.at[i][2], 4)
-		foes(live[id], s.foes, Game.P.position, s.lv, 9)
+		tell("%s That was wrong. Something is offended." % s.at[i][2], 4)
+		foes(live[id], s.foes, hero_().position, s.lv, 9)
 func speak(id: String, f: Folk):
 	var s := step(id)
 	Game.ui.scene(f, s.get("npc", s.who[1] if s.has("who") else ""), s.lines, s.get("pick", []), func(k): Game.S.sq[id].pick = k; next(id))
@@ -559,6 +717,8 @@ func ring(L: Dictionary, s: Dictionary, i: int):
 # --- every step ---
 func tick(dt: float):
 	var P := Game.P
+	var N := Game.I.party
+	var up: bool = P.dead <= 0 or N.friends().any(func(k): return N.allies[k].dead <= 0)
 	mt -= dt
 	if mt <= 0:
 		mt = .6
@@ -568,21 +728,20 @@ func tick(dt: float):
 			continue
 		var L: Dictionary = live[id]
 		var s := step(id)
-		var here := Vector2(P.position.x, P.position.z)
 		match s.k:
 			"go":
-				if here.distance_to(Vector2(s.at[0], s.at[1])) < s.r:
+				if N.reach(s.at[0], s.at[1]) < s.r:
 					if s.get("night") and Game.life.n < .5:
 						L.t -= dt
 						if L.t <= 0:
 							L.t = 20.
-							Game.ui.say("Too much daylight. Rest at a waystone or an inn until night.", 5)
+							tell("Too much daylight. Rest at a waystone or an inn until night.", 5)
 					else:
 						next(id)
 			"kill":
-				var d := here.distance_to(Vector2(s.at[0], s.at[1]))
+				var d := N.reach(s.at[0], s.at[1])
 				if L.w < 0:
-					if d < 62 and P.dead <= 0:
+					if d < 62 and up:
 						L.w = 0
 						foes(L, s.foes, Vector3(s.at[0], 0, s.at[1]), s.lv, 3.5 + s.foes.size() * .7, false, s.get("boss", []))
 				elif d > 130:
@@ -591,19 +750,19 @@ func tick(dt: float):
 					next(id)
 			"hold":
 				if L.w < 0:
-					if here.distance_to(Vector2(s.at[0], s.at[1])) < 13 and P.dead <= 0:
+					if N.reach(s.at[0], s.at[1]) < 13 and up:
 						L.w = 0
 						L.t = 1.5
 						P.unride()
-						Game.ui.toast("", s.t, 3)
+						N.shout("", s.t, 3)
 						Game.fx.play("bell")
 				elif L.t > 0:
 					L.t -= dt
 					if L.t <= 0:
 						foes(L, s.waves[L.w], Vector3(s.at[0], 0, s.at[1]), s.lv, 17)
 						Game.I.music()
-				elif here.distance_to(Vector2(s.at[0], s.at[1])) > 70:
-					Game.ui.say("You left. They will come back.", 3)
+				elif N.reach(s.at[0], s.at[1]) > 70:
+					tell("You left. They will come back.", 3)
 					start(id)
 				elif not L.foes.any(func(f): return is_instance_valid(f) and f.hp > 0):
 					L.w += 1
@@ -613,7 +772,7 @@ func tick(dt: float):
 						Game.I.music()
 					else:
 						L.t = 1.6
-						Game.ui.say("More of them. %d of %d." % [L.w + 1, s.waves.size()], 2.5)
+						tell("More of them. %d of %d." % [L.w + 1, s.waves.size()], 2.5)
 			"lead":
 				if L.get("go"):
 					lead(L, s, dt, id)
@@ -629,11 +788,13 @@ func tick(dt: float):
 			"race":
 				if L.t > 0:
 					L.t -= dt
-					Game.ui.clock(L.t, "%d of %d" % [L.n, s.pts.size()], id)
+					var R: Node3D = L.who if is_instance_valid(L.get("who")) else P
+					if R == P:
+						Game.ui.clock(L.t, "%d of %d" % [L.n, s.pts.size()], id)
 					var a: Array = s.pts[L.n]
-					if here.distance_to(Vector2(a[0], a[1])) < (5.5 if P.mounted else 3.5):
+					if Vector2(R.position.x - a[0], R.position.z - a[1]).length() < (5.5 if R.mounted or R is Ally else 3.5):
 						Game.fx.play("gem")
-						Game.fx.burst(P.position + Vector3.UP * 1.5, 24, "#ffc45a", 4, 1, .12, .8)
+						Game.fx.burst(R.position + Vector3.UP * 1.5, 24, "#ffc45a", 4, 1, .12, .8)
 						Game.I.unprop(L.ring)
 						L.props.erase(L.ring)
 						if L.n + 1 >= s.pts.size():
@@ -643,7 +804,7 @@ func tick(dt: float):
 							ring(L, s, L.n + 1)
 					elif L.t <= 0:
 						Game.ui.clock(-1., "")
-						Game.ui.say("Out of time. The first ring is waiting if you want another go.", 4)
+						tell("Out of time. The first ring is waiting if you want another go.", 4)
 						Game.fx.play("bad")
 						start(id)
 			"chase":
@@ -657,7 +818,7 @@ func tick(dt: float):
 					o.position += v
 					o.position.y = lerpf(o.position.y, Game.H(o.position.x, o.position.z) + 1.7 + minf(3., fd * .12) + .15 * sin(tm * 3), minf(1, dt * 4))
 					o.rotation.y = lerp_angle(o.rotation.y, atan2(v.x, v.z), minf(1, dt * 6))
-				elif here.distance_to(Vector2(o.position.x, o.position.z)) < 7:
+				elif N.reach(o.position.x, o.position.z) < 7:
 					L.n += 1
 					Game.fx.play("whisper", 1.6)
 					if L.n >= s.pts.size():
@@ -667,7 +828,7 @@ func tick(dt: float):
 					if c.has_meta("wing"):
 						c.rotation.z = c.get_meta("wing") * sin(tm * (18. if fd > .6 else 0.)) * .8
 func lead(L: Dictionary, s: Dictionary, dt: float, id: String):
-	var P := Game.P
+	var P: Node3D = L.who if is_instance_valid(L.get("who")) else Game.P # whoever took them along
 	var to: Vector3 = spot(all[id].by) if s.to is String else Vector3(s.to[0], 0, s.to[1])
 	var n := 0
 	for b in L.npc:
@@ -679,15 +840,15 @@ func lead(L: Dictionary, s: Dictionary, dt: float, id: String):
 		b.set_meta("jam", jam)
 		if d > 42 or jam > 1.6: # lost or stuck behind something: catch up out of sight
 			b.set_meta("jam", 0.)
-			var w := P.yaw + PI
+			var w: float = P.yaw + PI
 			b.position = P.position + Vector3(sin(w + n * .3), 0, cos(w + n * .3)) * (12 if d > 42 else 3.4)
 			Game.I.push_out(b, .6)
 			b.reset_physics_interpolation()
 		if b is Beast:
-			b.follow(dt)
+			b.follow(dt, P)
 		else:
 			b.a.visible = true
-			b.go(P.position, dt, d, 2.5 + n * .8, minf(9. if s.get("fast") or P.mounted else 6., 1.6 + d * .7))
+			b.go(P.position, dt, d, 2.5 + n * .8, minf(9. if s.get("fast") or P.mounted or P is Ally else 6., 1.6 + d * .7))
 			b.a.play("w_stand" if b.sp < .3 else "LightWalking" if b.sp < 2.4 else "LightRunning", .2, 1. if b.sp < .3 else b.sp / (1.4 if b.sp < 2.4 else 4.2))
 			b.position.y = Game.H(b.position.x, b.position.z)
 			b.a.rotation.y = b.yaw
@@ -696,7 +857,7 @@ func lead(L: Dictionary, s: Dictionary, dt: float, id: String):
 	if s.has("ambush") and L.w < 0 and Vector2(P.position.x - s.ambush[1][0], P.position.z - s.ambush[1][1]).length() < 26:
 		L.w = 0
 		foes(L, s.ambush[0], P.position, s.ambush[2], 11)
-		Game.ui.say("Behind you!", 2)
+		tell("Behind you!", 2)
 	var b0: Node3D = L.npc[0]
 	if Vector2(b0.position.x - to.x, b0.position.z - to.z).length() < 6.5 and not L.foes.any(func(f): return is_instance_valid(f) and f.hp > 0):
 		next(id)

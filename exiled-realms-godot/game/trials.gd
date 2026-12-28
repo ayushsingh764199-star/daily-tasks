@@ -121,6 +121,8 @@ static func fight(k: String, lv: int):
 	again = {"k": k, "lv": lv, "from": Game.here()}
 	G.wilds.clear()
 	if k in Lands.BOSS:
+		if G.party.host and G.party.live():
+			G.party.boss_.rpc(k, lv)
 		G.start_boss(true)
 	else:
 		G.meet_mini(k, Vector2(READY[k].at[0], READY[k].at[1]), 0., lv)
@@ -232,8 +234,6 @@ static func inn(u: Ui, v: VBoxContainer):
 		var no: bool = Game.I.party.guest() or Game.I.q().kind in ["raid"] and k != "garrick"
 		var w: Array = words(odds(k))
 		var p := prize(k, r.lv)
-		if k in Lands.BOSS and beaten(k) and Game.I.party.live():
-			no = true # with friends he is faced in the story
 		if beaten(k):
 			var q := prize(k, up)
 			var b1 := u.button("Level %d" % r.lv, fight.bind(k, r.lv), true)

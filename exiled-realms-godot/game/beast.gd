@@ -94,8 +94,7 @@ func go(want: float, dt: float):
 	position.y = Game.H(position.x, position.z)
 	a.rotation.y = yaw
 ## Walks with the hero.
-func follow(dt: float):
-	var P := Game.P
+func follow(dt: float, P: Node3D = Game.P):
 	var d := position.distance_to(P.position)
 	a.visible = true
 	if d > 2.4:

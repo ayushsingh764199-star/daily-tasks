@@ -209,6 +209,12 @@ static func paint(u: Ui, m: Control, mark := Vector2.INF):
 		if S.track != id:
 			var p := Q.target(id)
 			ico.call("quest", at.call(p.x, p.z), 28., Color("#8ad0ff"))
+	for w in Game.I.party.allies.values():
+		if w.peer > 0 and w.out != Vector3.INF and Lands.of(w.out.x) == Lands.now():
+			var p: Vector2 = at.call(w.out.x, w.out.z)
+			m.draw_circle(p, 11, Color("#17130d"), true, -1, true)
+			m.draw_circle(p, 8, Color("#7dffb0"), true, -1, true)
+			word.call(w.who, p + Vector2(0, -18), 21, Color("#c8ffdc"))
 	for p in Game.I.goals().slice(0, 3):
 		ico.call("quest", at.call(p.x, p.z), 36., Color("#ffd24a"))
 	if S.horse:

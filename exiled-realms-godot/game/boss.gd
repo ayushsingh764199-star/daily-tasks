@@ -201,7 +201,7 @@ func tick(dt: float):
 			cool = 1.2
 			Game.I.end_cine()
 			Game.fx.sing("boss1")
-			P.lock = self
+			Game.P.lock = self
 	elif s == "dead":
 		var q := -t
 		G.chest = [L(0, .7, ss(0, 2.5, q)), 0, 0]

@@ -183,8 +183,8 @@ func tick(dt: float):
 		if S.time < o:
 			S.day = int(S.day) + 1
 		G.new_day()
-		if o < 22.2 and S.time >= 22.2 and S.step > G.at("prologue_4c") and G.in_town(Game.P.position) and G.mini == null and G.quests.live.values().all(func(L): return L.foes.is_empty()) and randf() < .6:
-			G.start_raid()
+		if o < 22.2 and S.time >= 22.2 and S.step > G.at("prologue_4c") and G.state == "play" and G.deep == null and G.boss == null and G.party.eyes().any(func(v): return G.in_town(v)) and G.mini == null and G.quests.live.values().all(func(L): return L.foes.is_empty()) and randf() < .6:
+			G.start_raid(Lands.of(G.party.eyes().filter(func(v): return G.in_town(v))[0].x))
 	var h: float = S.time
 	var w := smoothstep(18.8, 20.6, h) if h > 12 else 1 - smoothstep(4.9, 6.4, h)
 	n = move_toward(n, w, dt * .5)

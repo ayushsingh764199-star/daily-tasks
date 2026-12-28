@@ -70,6 +70,8 @@ func _ready():
 		Game.I.places()
 		Game.I.wilds.begin()
 		Game.I.quests.all_start()
+		if Game.I.boss == null and Game.I.state != "title": # the things of the story that lie in this land
+			Game.I.setup.call_deferred()
 func show_(on: bool):
 	if visible == on and petals.emitting == on:
 		return
@@ -157,9 +159,6 @@ static func roads():
 		G.prop(GATE.x + 2.6, GATE.z + 3., "Ride back to Hearthcross", func(_p): ride_back(), {"back": 1, "mark": false})
 static func ride_over():
 	var G := Game.I
-	if G.party.guest():
-		Game.ui.say("The one who opened the game decides where the story goes.", 3)
-		return
 	Game.fx.play("whistle" if ResourceLoader.exists("res://audio/sfx/x_whistle.ogg") else "ui", 1.6)
 	Game.ui.fade_in(func():
 		open()
@@ -183,7 +182,7 @@ func setup(a: Dictionary):
 			for i in 3:
 				mirror(i)
 		"poem":
-			Game.I.prop(a.at[0][0], a.at[0][1], a.act, func(_p): Game.ui.screen("vow"), {"q": 1, "y": 2.8, "c": "#ffb3cc"})
+			Game.I.prop(a.at[0][0], a.at[0][1], a.act, func(_p): Game.ui.screen("vow"), {"q": 1, "y": 2.8, "c": "#ffb3cc", "mine": 1})
 	roads()
 const TRUE_ := 2 # the northern pond
 ## A mirror by a pond. In front of it petals drift past; in the glass they should drift the same way.
@@ -227,12 +226,12 @@ func choose(p: Dictionary, i: int):
 	if i == TRUE_:
 		Game.fx.play("gem")
 		Game.fx.burst(p.pos + Vector3.UP * 1.5, 60, "#ffd9e4", 4, 2, .14, 1.4, -.5)
-		Game.ui.say("The glass clears. A child is walking in front of a procession, and there are two doors. The child has seen both.", 8)
+		G.party.tell("The glass clears. A child is walking in front of a procession, and there are two doors. The child has seen both.", 8)
 		G.advance()
 		return
 	G.unprop(p)
 	Game.fx.play("bad")
-	Game.ui.say(["In the glass the petals blow the other way. The mirror is lying, and now it is angry.", "In the glass the petals fall upwards. The mirror is lying, and now it is angry."][i], 5)
+	G.party.tell(["In the glass the petals blow the other way. The mirror is lying, and now it is angry.", "In the glass the petals fall upwards. The mirror is lying, and now it is angry."][i], 5)
 	for k in 3:
 		var w := k * TAU / 3
 		G.spawn("echo" if k else "hollow", p.pos.x + sin(w) * 5., p.pos.z + cos(w) * 5., G.foe_level(18), true)
@@ -268,4 +267,6 @@ static func answer(i: int):
 	Game.ui.close()
 	Game.fx.burst(Vector3(X, Game.H(X, -131.) + 1.8, -131.), 80, "#ffd9e4", 5, 2.4, .16, 1.6, -.6)
 	Game.ui.say("The stone drinks the ring like water. Up the hill, where there were only trees, a bell begins to ring.", 7)
+	if Game.I.party.guest():
+		Game.I.party.wish.rpc_id(1, "poem", "", 0)
 	Game.I.advance()
