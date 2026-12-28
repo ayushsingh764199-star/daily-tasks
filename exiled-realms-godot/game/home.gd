@@ -466,7 +466,7 @@ func set_people():
 			f.speaks = false
 			f.set_meta("scene", true)
 		return
-	if kind == "inn" and not Valley.here(door.x):
+	if kind in ["inn"] and Lands.of(door.x) == 0:
 		var far: bool = dark
 		var host := person("mara" if far else "rowan", [], Vector3(4.4, 0, -1.4), -PI / 2, "w_stand", 1.)
 		host.set_meta("host", true)

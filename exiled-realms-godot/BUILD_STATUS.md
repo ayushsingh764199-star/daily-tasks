@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.12.0, 28 December 2026. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.13.0, 28 December 2026. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -8,18 +8,18 @@ Version 0.12.0, 28 December 2026. Follows `07_Technical/04_Implementation_Roadma
 | 1 | Hearthcross, Haunted Forest, Kael, Morthael, quests, save and retry, plus the owner's requests: town, night raids, inns, horse, three villains, films, open world, 40 side quests, bounties and the Veil | Built. **Gate still open:** needs a 15-minute play test on a real phone |
 | 2 | Local Wi-Fi rooms: 2, then 4, then 8 players, AI fills empty places | Rooms for up to 8 work. Companions played by the phone fill empty places (0.9.0). Tested with two copies on one computer. **Gate still open:** needs real phones |
 | 3 | All eight heroes with their own models, moves and weapons | Playable (0.11.0): seven new models, seven weapon families in six forms, 28 special attacks, voices. Not built: personal quests, armour looks for the seven, skill trees |
-| 4 | Regions and guardians 1 to 4 | Guardians 1 and 2 of 4. Cherry Blossom Valley, Moonpetal, Chapter 2 and Vespera are built (0.12.0). Not built: the valley weapons and armour from the kit |
+| 4 | Regions and guardians 1 to 4 | Guardians 1, 2 and 3 of 4. Cherry Blossom Valley with Vespera (0.12.0) and the Lava Caldera with the Bellkeeper (0.13.0) are built. Next: the Crystal Underworld and Nyx. Not built: the valley and caldera weapons and armour from the kit |
 | 5 | Other regions, all 46 NPCs, 48 weapons, 240 armour pieces, guardians 5 to 8 | Not started. Kael's 6 blades are in |
 | 6 | Sovereign's Exile, Aurevon, endings (plan for the last battle: `FINALE.md`), New Game+ | Not started |
 | 7 | Final art, sound, speed, store checks | Not started |
 
 ## Tested
 
-- `tools/tests.gd`: 1492 checks: both lands and both villages, Chapter 2, the mirrors, Vespera's bells and doubles, horse armour, all eight heroes, real falls off a roof, all 58 chimneys, scrolling, jump and climb limits, falling, waystones, blood, every door, the end films, companions, losing and getting stronger, horde hunts, rematches, the strength maths, objectives, houses, voices, conversations, item drops, hides, leather work, legendary animals, zombies, map marks, guide pages, special attack levels, numbers, story order, rewards, saves, real finger touches on every button, the town, night raids, gear, the horse, films, the edges of the land, waystones, chests, charms, deeds, all 100 floors of the Veil and the second exile.
-- `tools/qtest.gd`: a script checks every quest place and plays all 60 side quests and 120 bounties from start to reward. It skips the walking and the fights.
-- `tools/bot.gd`: a script plays the whole story from the first talk to Morthael's defeat, and Chapter 2 from the end of Chapter 1 to Vespera's defeat (as Kael and as Seraphina, about ten minutes each without reading or exploring). It is not a person, so it says nothing about fun or difficulty.
-- `tools/duo.gd`: two copies of the game play the story together over the network: joining, shared enemies, falling and helping up, Aldric, Morthael, and companions beside a friend. 58 checks. `tools/duo_valley.gd` does the same in the valley with Tobin, Lucan and Vespera: 28 checks.
-- `tools/bot.gd ... duel=<villain>`: repeated fights at the level and gear the game asks for. The script won 18 of 20 against Garrick, 16 of 20 against Orsa, 11 of 20 against Aldric and 7 of 16 against Morthael. In the valley, at the gear asked for: 6 of 8 against Tobin, 6 of 8 against Odile, 3 of 8 against Vespera. Lucan is close to these but moves a lot with small changes (1 to 8 of 8). Unprepared (level 4, no armour) it won 8 of 20 against Garrick. With one companion it won 20 of 20 against Garrick. The other companion numbers were measured in 0.9.0, before Aldric and Morthael got stronger.
+- `tools/tests.gd`: 1492 checks: all three lands and their villages, Chapters 2 and 3, lava, the three bells, the Bellkeeper's pillars and burning floor, the mirrors, Vespera's bells and doubles, horse armour, all eight heroes, real falls off a roof, all 58 chimneys, scrolling, jump and climb limits, falling, waystones, blood, every door, the end films, companions, losing and getting stronger, horde hunts, rematches, the strength maths, objectives, houses, voices, conversations, item drops, hides, leather work, legendary animals, zombies, map marks, guide pages, special attack levels, numbers, story order, rewards, saves, real finger touches on every button, the town, night raids, gear, the horse, films, the edges of the land, waystones, chests, charms, deeds, all 100 floors of the Veil and the second exile.
+- `tools/qtest.gd`: a script checks every quest place and plays all 80 side quests and 120 bounties from start to reward. It skips the walking and the fights.
+- `tools/bot.gd`: a script plays the whole story from the first talk to Morthael's defeat, and Chapter 2 from the end of Chapter 1 to Vespera's defeat (as Kael and as Seraphina), and Chapter 3 to the Bellkeeper's defeat (16 minutes, one death, without reading or exploring). It is not a person, so it says nothing about fun or difficulty.
+- `tools/duo.gd`: two copies of the game play the story together over the network: joining, shared enemies, falling and helping up, Aldric, Morthael, and companions beside a friend. 58 checks. `tools/duo_valley.gd` does the same in the valley with Tobin, Lucan and Vespera, and `tools/duo_caldera.gd` in the caldera with Hask, Dorn and the Bellkeeper: 28 checks each.
+- `tools/bot.gd ... duel=<villain>`: repeated fights at the level and gear the game asks for. The script won 18 of 20 against Garrick, 16 of 20 against Orsa, 11 of 20 against Aldric and 7 of 16 against Morthael. In the valley, at the gear asked for: 6 of 8 against Tobin, 6 of 8 against Odile, 3 of 8 against Vespera. Lucan is close to these but moves a lot with small changes (1 to 8 of 8). In the caldera: 4 of 8 against Wenna and 4 of 8 against the Bellkeeper; Hask and Dorn were made a little harder after 7 and 8 of 8, and not measured again. Unprepared (level 4, no armour) it won 8 of 20 against Garrick. With one companion it won 20 of 20 against Garrick. The other companion numbers were measured in 0.9.0, before Aldric and Morthael got stronger.
 - `tools/ram.gd` pushes the hero at every house: he got into 0 of 67. `tools/agile.gd` checks climbing, swimming, diving and doors.
 - A speech recogniser understood about nine of ten words of the villains' lines.
 - Pictures drawn with the same renderer the phone uses, on a computer.
@@ -35,11 +35,11 @@ Version 0.12.0, 28 December 2026. Follows `07_Technical/04_Implementation_Roadma
 
 ## Known limits
 
-- 0.12.0, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
+- 0.13.0, 0.12.0, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
 - 0.5.0 has a new signing key, so 0.4 must be uninstalled first, which deletes its save. The key is now kept in the build cache. If GitHub clears that cache, this happens again.
-- **Length.** The goal for the finished game is 100 hours. This version has two guardians of nine and is much shorter. No real player has timed it.
-- About 570,000 triangles in the measured village view (775,000 before 0.8.0) are drawn per picture on Auto graphics, shadows included. The kit aims for 200,000 to 500,000. In Moonpetal the same measure is about 670,000. Low graphics draws less.
-- Music has one piece per situation. The kit's 19 themes are briefs, and Morthael and Vespera are the only guardians with their own so far.
+- **Length.** The goal for the finished game is 100 hours. This version has three guardians of nine and is much shorter. No real player has timed it.
+- About 570,000 triangles in the measured village view (775,000 before 0.8.0) are drawn per picture on Auto graphics, shadows included. The kit aims for 200,000 to 500,000. In Moonpetal the same measure is about 670,000, in Emberforge about 250,000. Low graphics draws less.
+- Music has one piece per situation. The kit's 19 themes are briefs, and Morthael, Vespera and the Bellkeeper are the only guardians with their own so far.
 - What villagers say about the villains, and small greetings, are text with moving lips, without a recorded voice.
 - The chapter films tell the story as Kael, also when another hero is played.
 - The kit's 240 armour pieces and inventory screen are not in yet. Kael has three sets.

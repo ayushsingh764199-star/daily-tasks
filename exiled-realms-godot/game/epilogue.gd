@@ -18,6 +18,10 @@ static func film(k: String) -> Array:
 		"vow": return Reel.vow()
 		"lucan": return Reel.lucan()
 		"valley": return Reel.valley()
+		"hask": return Cinder.hask()
+		"bells": return Cinder.bells()
+		"dorn": return Cinder.dorn()
+		"caldera": return Cinder.caldera()
 	return forest()
 static func all() -> Array:
 	return HAS.values()

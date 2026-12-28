@@ -1,6 +1,7 @@
 class_name Guide
 ## Everything that tells the player what to do: first-time hints, the guide page and the side quest page.
 const TIPS := {
+	"caldera": ["Fire", "Lava burns. Stay on the stone. The vents hiss before they blow: wait, then walk.", "horse"],
 	"valley": ["Bramble", "Whistle with the horse button, tap it again to ride. Waystones here work like the ones at home.", "horse"],
 	"swim": ["In the water", "Walk to swim. Down goes under, Up comes back. Watch your breath: the green bar turns blue.", "fish"],
 	"climb": ["Climbing", "Jump at a wall to catch it. Hold forward to climb, and he pulls himself up at the top.", "stone"],

@@ -5,7 +5,7 @@ func _initialize(): change_scene_to_file("res://main.tscn"); go()
 func fail(t: String): bad += 1; print("BAD ", t)
 func wait(n: int): for i in n: await physics_frame
 func spot_ok(p, what: String, wet_ok := .5):
-	var x: float = p[0]; var z: float = p[1]; if absf(x - (Valley.X if Valley.here(x) else 0.)) > 330 or z > 204 or z < -460: fail(what + " outside the land")
+	var x: float = p[0]; var z: float = p[1]; if absf(x - Lands.X[Lands.of(x)]) > 330 or z > 204 or z < -460: fail(what + " outside the land")
 	if g.wet(x, z) > wet_ok: fail("%s in deep water %.1f" % [what, g.wet(x, z)])
 	var q := PhysicsShapeQueryParameters3D.new(); q.shape = SphereShape3D.new(); q.shape.radius = .25; q.collision_mask = 2; q.transform = Transform3D(Basis(), Vector3(x, g.H(x, z) + 1., z))
 	if not g.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty(): return "inside"
@@ -31,7 +31,7 @@ func go():
 	await process_frame; await process_frame
 	while current_scene == null or current_scene.state == "load": await process_frame
 	g = current_scene; g.testing = true; U = g.ui; var a := OS.get_cmdline_user_args(); var only := a.slice(a.find("--test") + 1); var s = g.FRESH.duplicate(true); s.step = g.at("ch01_5"); s.level = 14; s.weapon = 1; s.armour = 2; s.horse = true; s.pos = [0, 15]; s.time = 10.; g.begin(s); S = g.S; g.Engine if false else null; await wait(5)
-	var Q = g.quests; Valley.open(); await wait(3)
+	var Q = g.quests; Valley.open(); Caldera.open(); await wait(3)
 	for id in Q.all:
 		var q: Dictionary = Q.all[id]; if Q.person(q.by) == null: fail(id + " giver missing " + q.by)
 		var it: String = q.get("item", ""); if it != "":
@@ -48,7 +48,7 @@ func go():
 	for h in Side.HERMITS: if spot_ok([h[1], h[2]], "hermit %s" % h[5][1], .2) == "inside": fail("hermit %s inside, try %s" % [h[5][1], clear_([h[1], h[2]])])
 	for h in g.data.shrines: spot_ok([h[0] + sin(h[2]) * 2.2, h[1] + cos(h[2]) * 2.2], "stone %s" % [h], .2)
 	print("places checked, bad ", bad)
-	var order: Array = Q.all.keys(); order.erase("w20"); order.append("w20"); for v in ["v19", "v20"]: order.erase(v); order.append(v)
+	var order: Array = Q.all.keys(); order.erase("w20"); order.append("w20"); for v in ["v19", "v20", "e19", "e20"]: order.erase(v); order.append(v)
 	order.erase("w18"); order.insert(order.size() - 1, "w18")
 	if only.has("bounty"):
 		order = []; only = []
@@ -62,12 +62,15 @@ func go():
 		var q: Dictionary = Q.all[id]
 		if id == "w20": S.gems = ["emerald"]
 		if id[0] == "v": S.step = g.at("ch02_5"); S.level = maxi(S.level, 20)
+		if id[0] == "e": S.step = g.at("ch03_5"); S.level = maxi(S.level, 29)
+		if id in ["e19", "e20"]: S.gems = ["emerald", "moonstone", "topaz"]
 		if id in ["v19", "v20"]: S.gems = ["emerald", "moonstone"]
-		for n in q.get("after", []): if not n in ["boss", "bride"] and not Q.fin(n): S.sqd.append(n)
+		for n in q.get("after", []): if not n in ["boss", "bride", "toll"] and not Q.fin(n): S.sqd.append(n)
 		if id[0] != "b":
 			if not Q.can(id): fail(id + " can not be taken"); continue
 			S.time = 10.; g.life.n = 0.; var f = Q.person(q.by); f.inside = false; f.off = false; f.a.visible = true; await to(f.position + Vector3(1.6, 0, .8)); g.P.hp = g.stat().hp
-			U.meet(f); await wait(2); if not press(["Can I help?"]): fail(id + " no offer from " + q.by); U.talk_done(); continue
+			(U.meet(f) if f.soul.size() > 9 else U.talk(q.by.to_lower())); await wait(2); if f.soul.size() < 10: for z in 12: if press(["Next"]): await wait(1)
+			if not press(["Can I help?"]): fail(id + " no offer from " + q.by); U.talk_done(); continue
 			await chat(); if not Q.on(id): fail(id + " not taken"); continue
 		var guard := 0; var last := -1; var stuck := 0
 		while Q.on(id) and guard < 9000:

@@ -129,9 +129,9 @@ func glows() -> Mesh:
 	return st.commit()
 static func title(i: int) -> String:
 	var h: Array = Game.life.homes[i]
-	for q in 3:
-		if Game.life.inns[q] and Game.life.inns[q][0] == h[0]:
-			return ["Rowan’s inn", "The inn of Lantern Hollow", "The Guest Lodge of Moonpetal"][q]
+	for q in 4:
+		if q < Game.life.inns.size() and Game.life.inns[q] and Game.life.inns[q][0] == h[0]:
+			return ["Rowan’s inn", "The inn of Lantern Hollow", "The Guest Lodge of Moonpetal", "The Warm Stone, Emberforge"][q]
 	if Valley.here(h[0].x) and h[0].z < -130:
 		return "Moonblossom Shrine" if absf(h[0].x - Valley.X) < 2. else "A pilgrim’s hut"
 	var k := Home.which(h[0])

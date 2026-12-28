@@ -1001,7 +1001,7 @@ func tick(dt: float):
 		mb = Game.I.legend
 	bossbox.visible = Game.I.state == "play" and ((b != null and not b.over) or mb != null)
 	if b:
-		boss_n.text = "Vespera, the Mourning Bride" if b is Vespera else "Morthael, the Grave God"
+		boss_n.text = "Vespera, the Mourning Bride" if b is Vespera else "The Bellkeeper, Herald of the Final Toll" if b is Bellkeeper else "Morthael, the Grave God"
 		bars.boss.value = b.hp / b.top
 		boss_s.text = b.status()
 	elif mb:
@@ -1023,7 +1023,7 @@ func tick(dt: float):
 	else:
 		if q.kind == "talk":
 			c = "%d of %d" % [Game.S.prog.size(), q.who.size()]
-		elif q.kind in ["collect", "lanterns"]:
+		elif q.kind in ["collect", "lanterns", "bells"]:
 			c = "%d of 3" % Game.S.prog.size()
 		elif q.kind == "arm":
 			c = "%d of %d gold" % [minf(Game.S.gold, Tale.MEND), Tale.MEND]
@@ -1586,11 +1586,14 @@ func screen(n: String):
 				g.add_child(c)
 		"ready":
 			var hers: bool = Game.I.guardian() == "vespera"
-			head.call("Moonveil Cathedral" if hers else "The Gravewood Ossuary", false)
-			text.call("The petals have stopped in the air. Somebody in there is singing, a little flat." if hers else "Something very old is standing in the fog. It has been waiting.", 36)
-			text.call("Recommended level %d. You are level %d, with %d health potions." % [22 if hers else 15, S.level, S.pots.health_small])
+			var his: bool = Game.I.guardian() == "bellkeeper"
+			head.call("Moonveil Cathedral" if hers else "The Basalt Citadel" if his else "The Gravewood Ossuary", false)
+			text.call("The petals have stopped in the air. Somebody in there is singing, a little flat." if hers else "The chains on the bridge are shaking. In there, something enormous is counting." if his else "Something very old is standing in the fog. It has been waiting.", 36)
+			text.call("Recommended level %d. You are level %d, with %d health potions." % [22 if hers else 28 if his else 15, S.level, S.pots.health_small])
 			if hers:
 				text.call("Watch the petals. They only fall on what is real: the true bride, and the true bells.", 30, GOLD)
+			if his:
+				text.call("His rings of fire run along the floor. Jump over them, or roll through. When he raises the final toll, get behind a stone pillar.", 30, GOLD)
 			text.call("You’re healed, and you go in with at least 5 potions. Red shapes on the ground show where a hit will land. Move out before they fill. After his slam, his chest opens.")
 			var h := HBoxContainer.new()
 			h.add_theme_constant_override("separation", 14)
@@ -1616,6 +1619,13 @@ func screen(n: String):
 				text.call("You carry the Moonstone of Promise. When you hold it to the light, you see a doorway, and a tall man standing in it. He looks sorry.", 36)
 				text.call("2510 experience, 1105 gold, 2 blue diamonds and 5 forge ore.", 30, GOLD)
 				text.call("It is getting dark in the valley, for the first time in eleven years. Go back to Maeve.")
+				v.add_child(button("Keep playing", func(): close(); Game.I.setup(); Game.I.roam(), true))
+				return
+			if Game.I.god == "bellkeeper":
+				head.call("The Bellkeeper rests", false)
+				text.call("You carry the Topaz of Resonance. Inside the bell somebody has scratched eight signs in a ring. One of them is broken, and one of them is yours.", 36)
+				text.call("3070 experience, 1385 gold, 2 blue diamonds and 7 forge ore.", 30, GOLD)
+				text.call("It is quiet in the caldera, for the first time in twenty years. Go back to Brann.")
 				v.add_child(button("Keep playing", func(): close(); Game.I.setup(); Game.I.roam(), true))
 				return
 			head.call("Morthael rests", false)
@@ -1858,7 +1868,7 @@ func talk(id: String):
 	var T: Dictionary = Game.D.TALK[id]
 	var q := Game.I.q()
 	var first: bool = not id in S.met
-	var L: Array = (T.first if first else Words.KEEP[id][Vale.stage() if Vale.TALK.has(id) else Words.stage()] if Words.KEEP.has(id) else T.again).duplicate()
+	var L: Array = (T.first if first else Words.KEEP[id][Ember.stage() if Ember.TALK.has(id) else Vale.stage() if Vale.TALK.has(id) else Words.stage()] if Words.KEEP.has(id) else T.again).duplicate()
 	var after := []
 	if first:
 		S.met.append(id)
@@ -1873,6 +1883,15 @@ func talk(id: String):
 		L = ["Petals. In my stable. There isn’t a tree like that for a hundred miles.", "They blow in from the west, over the old pass. My grandmother said there’s a valley behind it where it’s always spring. She said it like a warning.", "Bramble’s been standing at the west rail since dawn. He won’t eat. He’s got his saddle in his TEETH, sir. I think he’s decided.", "Take him. He’s yours now. He knows the way. I don’t know how, but he knows the way."]
 		after.append(func(): S.horse = true; Game.I.horse.position = Game.P.position + Vector3(2, 0, 1); Game.fx.play("gem"); toast("Bramble is yours", "Whistle, and he comes. Tap the horse button to ride.", 5))
 		after.append(func(): Valley.ride_over())
+	if id == "korr" and q.kind == "bells":
+		S.seen["three bells"] = 1
+		L = ["Wake, down, run. That’s the order.", "The river bell in the north-west is Wake. The mine bell in the north-east is Down. The road bell in the south-east is Run.", "Get it wrong, and the old shift turns up to see who’s ringing."]
+	if id == "maeve" and q.id == "ch03_0":
+		L = ["You heard it too. I felt it in my teeth. And then I looked at Corwen, and for a moment I didn’t know what he was called.", "That’s the caldera, over the southern ridge. My mother said there was a bell there that rang for the miners. She said it stopped, when they did.", "It hasn’t stopped. It’s only got bigger.", "Find a smith called Brann, in Emberforge. And, sir? Say your friends’ names on the way. All eight. Out loud."]
+		after.append(func(): Caldera.ride_over())
+	if id == "brann" and q.id == "ch03_6":
+		L = ["I’m listening. Say something. Say anything. …It’s so QUIET.", "Tam. Tam Orrel. That’s what he was called. He was my friend, and I hung a cracked bell on him, and I forgot his name before he’d finished saying thank you.", "He heard her? He heard that she came up? …Then he can put it down. He can put it down now.", "Come outside. They’re all coming out. Nobody told them to. They want to say it to you themselves. They’ve all got so many names to say."]
+		after.append(func(): if Chapters.finished(Chapters.all()[3]): screen("chapter"))
 	if id == "maeve" and q.id == "ch02_6":
 		L = ["It’s getting dark. I thought something was wrong with my eyes.", "You found him? …He was outside the DOOR? All that time? …Oh, you stupid boy. You stupid, stupid boy.", "Did she smile? Tell me that she smiled.", "…Listen. That’s Corwen. That’s the midnight bell. And I’m still here. I’m still ME. Oh. Oh, everybody’s coming out. Look."]
 		after.append(func(): if Chapters.finished(Chapters.all()[2]): screen("chapter"))
@@ -1976,9 +1995,9 @@ func meet(f: Folk):
 	var n: String = f.soul[1]
 	var times := int(Game.S.known.get(n, 0))
 	Game.fx.play("talk")
-	var hello: String = f.soul[10] if times else (Vale.AFTER if Vale.after() else Vale.GREET)[absi(hash(n)) % 8] if Valley.here(f.home.x) else (Tale.GREET2 if Game.woods(f.home) else Tale.GREET)[absi(hash(n)) % (Tale.GREET2.size() if Game.woods(f.home) else Tale.GREET.size())]
+	var hello: String = f.soul[10] if times else (Lands.book(Lands.of(f.home.x)).AFTER if Lands.book(Lands.of(f.home.x)).after() else Lands.book(Lands.of(f.home.x)).GREET)[absi(hash(n)) % 8] if Lands.of(f.home.x) else (Tale.GREET2 if Game.woods(f.home) else Tale.GREET)[absi(hash(n)) % (Tale.GREET2.size() if Game.woods(f.home) else Tale.GREET.size())]
 	var stage := Words.stage()
-	if times and stage > int(Game.S.seen.get(n, 0)) and not f.kid and not Valley.here(f.home.x): # something has happened since last time
+	if times and stage > int(Game.S.seen.get(n, 0)) and not f.kid and Lands.of(f.home.x) == 0: # something has happened since last time
 		var L: Array = Souls.AGAIN[stage]
 		hello = L[absi(hash(n)) % L.size()]
 	Game.S.seen[n] = stage
@@ -2012,14 +2031,14 @@ func topics(f: Folk, words: String, used: Array):
 	if Game.woods(f.home) and st == 0:
 		st = 1
 	if not f.kid and not "about" in used:
-		b.add_child(button(("About the bride" if not Vale.after() else "About the day after") if Valley.here(f.home.x) else "About " + Words.NAME[st], about.bind(f, st, used + ["about"])))
+		b.add_child(button(("About the bride" if not Vale.after() else "About the day after") if Valley.here(f.home.x) else ("About the bell" if not Ember.after() else "About the quiet") if Lands.of(f.home.x) == 2 else "About " + Words.NAME[st], about.bind(f, st, used + ["about"])))
 	if not "news" in used and ("who" in used or "mind" in used or "about" in used): # never more answers than a hand has fingers
 		b.add_child(button("Any news?", func(): Game.fx.play("talk"); topics(f, Souls.news().pick_random(), used + ["news"])))
 	b.add_child(button("Goodbye", talk_done, a.is_empty()))
 ## What they know about the one who stands in the way: they say it, Kael asks, they answer.
 func about(f: Folk, st: int, used: Array):
 	var s: Array = f.soul
-	var L: Array = Vale.TOPIC[int(Vale.after())] if Valley.here(f.home.x) else Words.TOPIC[st]
+	var L: Array = Lands.book(Lands.of(f.home.x)).TOPIC[int(Lands.book(Lands.of(f.home.x)).after())] if Lands.of(f.home.x) else Words.TOPIC[st]
 	var q: Array = L[absi(hash(s[1] + "about")) % L.size()]
 	var b := talk_panel(s[1], s[2], q[0])
 	Game.fx.play("talk")
@@ -2035,7 +2054,7 @@ func helped(f: Folk, a: Array, used: Array):
 	match a[0]:
 		"new":
 			var b := talk_panel(s[1], q.t, q.ask)
-			b.add_child(button("Not now", func(): topics(f, "Of course. I’ll be here.", used + ["help"])))
+			b.add_child(button("Not now", func(): if s.size() > 9: topics(f, "Of course. I’ll be here.", used + ["help"]) else: talk_done()))
 			var yb := button("I’ll do it", func():
 				Q.take(a[1])
 				var c := talk_panel(s[1], q.t, q.yes)
@@ -2309,11 +2328,16 @@ func lines(id: String, T: Dictionary, L: Array, i: int, after: Array, ask: Array
 		b.add_child(button("Not now", done))
 		b.add_child(button("I’ll do it", func(): Game.S.side[sd.id] = {"got": []}; Game.I.sides(); toast(sd.title, sd.text); done.call(); Game.I.save(), true))
 	else:
+		var a := Game.I.quests.about(T.name) if Ember.TALK.has(id) else []
+		if a.size() and a[0] != "wait" and (a[0] != "new" or Game.I.quests.can(a[1])):
+			var qb := button("Can I help?" if a[0] == "new" else "It’s done" if a[0] == "back" else "I’m here about something", helped.bind(Game.I.folk[id], a, []), true)
+			qb.name = "Quest"
+			b.add_child(qb)
 		if ask[0]:
 			b.add_child(button("Any work?", func(): L.append(sd.ask); lines(id, T, L, L.size() - 1, after, ask, sd, first)))
-		if id in ["rowan", "mara", "asha"]:
+		if id in ["rowan", "mara", "asha", "sena"]:
 			b.add_child(button("Shop", visit.bind(done, "shop")))
-		if id in ["bram", "ren"]:
+		if id in ["bram", "ren", "brann"]:
 			b.add_child(button("Forge", visit.bind(done, "forge")))
 		if id in ["rowan", "mara"]:
 			b.add_child(button("Inn", func(): inn = 0 if id == "rowan" else 1; visit(done, "inn")))

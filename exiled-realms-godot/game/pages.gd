@@ -98,15 +98,16 @@ static func map(u: Ui, v: VBoxContainer):
 static var fit_ := 1.
 ## As far out as needed to see all of it.
 ## The map of the land you are in, and how far that land lies from the middle of the first one.
-static var sheet_v: Texture2D
+static var sheets := {}
 static func off() -> float:
-	return Valley.X if Valley.in_() else 0.
+	return Lands.X[Lands.now()]
 static func sheet(u: Ui) -> Texture2D:
-	if not Valley.in_():
+	var i := Lands.now()
+	if i == 0:
 		return u.land_tex
-	if sheet_v == null:
-		sheet_v = load("res://ui/land_v.png")
-	return sheet_v
+	if not sheets.has(i):
+		sheets[i] = load("res://ui/land_%s.png" % ["", "v", "c"][i])
+	return sheets[i]
 static func whole(size: Vector2):
 	fit_ = size.y / (H - 14.) if size.x < 10 else minf(size.x / W, size.y / (H - 14.))
 	zoom = fit_
@@ -149,7 +150,8 @@ static func paint(u: Ui, m: Control, mark := Vector2.INF):
 			m.draw_circle(p, s * .62, Color(Ui.SLATE, .9), true, -1, true)
 		m.draw_texture_rect(Ui.tx(n), Rect2(p - Vector2(s, s) / 2, Vector2(s, s)), false, c)
 	word.call("Cherry Blossom Valley", at.call(Valley.X, -432), 30, Color(1, .9, .93, .85))
-	for q in [["Moonpetal", Valley.X, 92], ["Moonveil Cathedral", Valley.X, -338], ["Hearthcross", 0, -14], ["Lantern Hollow", 0, -122], ["The Ossuary", 0, -228]]:
+	word.call("Lava Caldera", at.call(Caldera.X, -432), 30, Color(1, .86, .7, .85))
+	for q in [["Moonpetal", Valley.X, 92], ["Moonveil Cathedral", Valley.X, -338], ["Emberforge", Caldera.X, 92], ["Basalt Citadel", Caldera.X, -338], ["Hearthcross", 0, -14], ["Lantern Hollow", 0, -122], ["The Ossuary", 0, -228]]:
 		word.call(q[0], at.call(q[1], q[2]), 25, Ui.INK)
 	for s in Game.I.wilds.sites:
 		var p: Vector2 = at.call(s.p.x, s.p.z)
@@ -180,12 +182,14 @@ static func paint(u: Ui, m: Control, mark := Vector2.INF):
 			var a: Array = Game.data.shrines[i]
 			ico.call("stone", at.call(a[0], a[1]), 30.)
 	var Q := Game.I.quests
-	var home := [0, 0, 0]
+	var home := [0, 0, 0, 0]
 	for n in Q.givers:
 		var a := Q.about(n)
 		if a.size() and a[0] == "new":
 			var p := Q.spot(n)
-			if zoom < 3.4 and Valley.town(p):
+			if zoom < 3.4 and Caldera.town(p):
+				home[3] += 1
+			elif zoom < 3.4 and Valley.town(p):
 				home[2] += 1
 			elif zoom < 3.4 and Game.in_town(p):
 				home[0] += 1
@@ -193,9 +197,9 @@ static func paint(u: Ui, m: Control, mark := Vector2.INF):
 				home[1] += 1
 			else:
 				ico.call("ask", at.call(p.x, p.z), 30., Color("#ffd27a"))
-	for i in 3: # from far away, one sign for the whole village
+	for i in 4: # from far away, one sign for the whole village
 		if home[i]:
-			var p: Vector2 = at.call([16, 13, Valley.X + 24][i], [-16, -110, 30][i])
+			var p: Vector2 = at.call([16, 13, Valley.X + 24, Caldera.X + 24][i], [-16, -110, 30, 30][i])
 			ico.call("ask", p, 30., Color("#ffd27a"))
 			word.call(str(home[i]), p + Vector2(30, 8), 24, Color("#ffd27a"))
 	for p in Game.I.props:
@@ -278,6 +282,7 @@ static func journal(u: Ui, v: VBoxContainer):
 	var wo := Side.WOOD.filter(func(x): return x.id in S.sqd).size()
 	r.add_child(u.heading("Finished", "deed"))
 	r.add_child(u.card("Open Grassland: %d of %d" % [gr, Side.GRASS.size()], "Haunted Forest: %d of %d. Cherry Blossom Valley: %d of %d" % [wo, Side.WOOD.size(), Vale.SIDE.filter(func(x): return x.id in S.sqd).size(), Vale.SIDE.size()], null))
+	r.add_child(u.card("Lava Caldera: %d of %d" % [Ember.SIDE.filter(func(x): return x.id in S.sqd).size(), Ember.SIDE.size()], "", null))
 	if S.count.get("bounty", 0) or S.veil:
 		r.add_child(u.card("Bounties: %d" % int(S.count.get("bounty", 0)), "The Veil: floor %d of 100" % int(S.veil), null))
 	if S.sqd.size():

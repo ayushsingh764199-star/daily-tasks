@@ -16,7 +16,7 @@ static func learned() -> float:
 static var again := {} # {"k": who, "lv": level} while this is a rematch
 static var last := "" # who beat the hero last
 static func full(k: String) -> String:
-	return "Morthael" if k == "morthael" else "Vespera" if k == "vespera" else Mini.WHO[k].name
+	return "Morthael" if k == "morthael" else "Vespera" if k == "vespera" else "The Bellkeeper" if k == "bellkeeper" else Mini.WHO[k].name
 # --- the maths ---
 ## Attack times staying power. Two heroes with the same number have the same chance.
 static func power(l: int, w: int, t: int, a: int) -> float:
@@ -42,7 +42,7 @@ static func start_hunt():
 	var G := Game.I
 	G.leave_home()
 	var h := Game.here()
-	var l: Array = [[-2052., 96.], [-1944., 72.], [-2070., -70.]] if Valley.here(h.x) else GLADES if h.z < -70 else FIELDS
+	var l: Array = [[-2052., 96.], [-1944., 72.], [-2070., -70.]] if Valley.here(h.x) else Ember.HUNT if Lands.of(h.x) == 2 else GLADES if h.z < -70 else FIELDS
 	l = l.duplicate()
 	l.sort_custom(func(a, b): return Vector2(a[0] - h.x, a[1] - h.z).length() < Vector2(b[0] - h.x, b[1] - h.z).length())
 	G.wilds.clear()
@@ -94,9 +94,9 @@ static func done():
 static func open_() -> Array:
 	return LIST.filter(func(k): return k in Game.S.met or beaten(k))
 static func beaten(k: String) -> bool:
-	return ("mini:" + k if not k in ["morthael", "vespera"] else "boss:" + k) in Game.S.ledger
+	return ("mini:" + k if not k in Lands.BOSS else "boss:" + k) in Game.S.ledger
 static func prize(k: String, lv: int) -> Dictionary:
-	var c: Dictionary = {"gold": 500., "xp": 900.} if k == "morthael" else {"gold": 800., "xp": 1500.} if k == "vespera" else Mini.WHO[k]
+	var c: Dictionary = {"gold": 500., "xp": 900.} if k == "morthael" else {"gold": 800., "xp": 1500.} if k == "vespera" else {"gold": 1100., "xp": 2200.} if k == "bellkeeper" else Mini.WHO[k]
 	var m := .55 + .05 * maxi(0, lv - READY[k].lv)
 	return {"gold": int(c.gold * m + lv * 8), "xp": int(c.xp * m * .8 + Game.xp_next(lv) * .16), "ore": 1 + lv / 8, "diamonds": 1 if lv >= READY[k].lv + 5 else 0}
 static func fight(k: String, lv: int):
@@ -113,14 +113,14 @@ static func fight(k: String, lv: int):
 			G.life.alarm = false
 			Game.S.time = 23.
 			G.meet_mini(k, Vector2(READY[k].at[0], READY[k].at[1]), 0., READY[k].lv)
-		elif k in ["morthael", "vespera"]:
+		elif k in Lands.BOSS:
 			G.start_boss()
 		else:
 			G.meet_mini(k, Vector2(READY[k].at[0], READY[k].at[1]), 0., READY[k].lv)
 		return
 	again = {"k": k, "lv": lv, "from": Game.here()}
 	G.wilds.clear()
-	if k in ["morthael", "vespera"]:
+	if k in Lands.BOSS:
 		G.start_boss(true)
 	else:
 		G.meet_mini(k, Vector2(READY[k].at[0], READY[k].at[1]), 0., lv)
@@ -232,7 +232,7 @@ static func inn(u: Ui, v: VBoxContainer):
 		var no: bool = Game.I.party.guest() or Game.I.q().kind in ["raid"] and k != "garrick"
 		var w: Array = words(odds(k))
 		var p := prize(k, r.lv)
-		if k in ["morthael", "vespera"] and beaten(k) and Game.I.party.live():
+		if k in Lands.BOSS and beaten(k) and Game.I.party.live():
 			no = true # with friends he is faced in the story
 		if beaten(k):
 			var q := prize(k, up)
@@ -244,6 +244,6 @@ static func inn(u: Ui, v: VBoxContainer):
 			box.add_child(b2)
 			v.add_child(u.card(full(k), "%s.\nLevel %d: %d gold, %d experience. Level %d: %d gold, %d experience." % [w[0], r.lv, p.gold, p.xp, up, q.gold, q.xp], box, w[1], "skull"))
 		else:
-			var b := u.button("Face her" if k in ["orsa", "odile", "vespera"] else "Face him", fight.bind(k, r.lv), true)
+			var b := u.button("Face her" if k in ["orsa", "odile", "vespera", "wenna"] else "Face him", fight.bind(k, r.lv), true)
 			b.disabled = no
 			v.add_child(u.card(full(k), "%s. Not beaten yet." % w[0], b, w[1], "skull"))

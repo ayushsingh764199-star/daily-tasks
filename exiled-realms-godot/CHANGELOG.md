@@ -1,5 +1,15 @@
 # Changes
 
+## 0.13.0
+- **The fourth land: the Lava Caldera.** Rivers of lava with only a few bridges, vents that hiss before they blow, burnt trees, Ashen Falls, three old bell towers and the Basalt Citadel with its moat and drawbridge. Its own map, light and music. Lava burns and throws you back; nobody swims in it.
+- **Emberforge**, a forge town of 22 houses you can enter, an inn, a shop, an open forge and cooling towers. Every time the great bell tolls, everybody forgets one name. 32 people live there. At night the dead shift comes over the bridge.
+- **Chapter 3, The Final Toll.** Eleven steps: Brann and the broken clapper, the heat ward, Sena's story, three waves at the forge, and three bells in the right order.
+- **Three villains on the way**, each with a film told in their own voice: Foreman Hask, the Man Who Counted; Wenna Coll, the Canary; Captain Dorn, the Gate That Stayed Shut.
+- **The Bellkeeper, Herald of the Final Toll.** Rings of fire that run along the floor and can be jumped, two pillars that ring with him, a floor that burns except for the dark stones, and a final toll that you can only survive behind a pillar. He leaves the Topaz of Resonance.
+- **20 new side quests** (the kit's three among them), 21 charms, a new coat for Bramble, 16 chests, 12 candles, 10 waystones, 14 places to find, and new enemies: Ember Sentries and Fire Crawlers.
+- The mark on the screen now leads over the bridges, and also to a land that is not open yet.
+- 414 new spoken lines and two new pieces of music.
+
 ## 0.12.0
 - **The third realm: Cherry Blossom Valley.** A new open land beside the first one, as large as it: blossom trees, a stream with Ren's bridge, three mirror ponds, a hidden lake, a shrine with red gates, three lookouts and Moonveil Cathedral. It has its own map and its own music.
 - **Moonpetal**, a village of 22 houses and a shrine, all with doors that open. 37 people live there, with their own lives, worries and words. An inn, a shop and a forge. At night the wedding guests come over the bridge.

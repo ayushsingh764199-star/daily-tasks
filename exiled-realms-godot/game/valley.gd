@@ -10,7 +10,7 @@ var land: Land
 var petals: CPUParticles3D
 var fall: MeshInstance3D
 static func here(x: float) -> bool:
-	return x < -900.
+	return x < -900. and x > -3000.
 ## Is the hero there now?
 static func in_() -> bool:
 	return Game.P != null and here(Game.here().x)
@@ -28,7 +28,7 @@ func _ready():
 		data = JSON.parse_string(FileAccess.get_file_as_string("res://game/valley.json"))
 		data.treesize = [9.15, 6.91, 10.94, 7.23, 6.31, 9.11, 10.39, 11.66]
 	land = Land.new()
-	land.valley = true
+	land.id = 1
 	land.near_g = Game.land.near_g
 	add_child(land)
 	land.open(data)
@@ -73,8 +73,6 @@ func show_(on: bool):
 	visible = on
 	petals.emitting = on
 	land.visible = on
-	Game.land.visible = not on
-	Game.I.world.visible = not on
 	RenderingServer.global_shader_parameter_set("eye", Game.I.cam.global_position)
 func follow(p: Vector3, all := false):
 	land.follow(p, all)
@@ -137,7 +135,7 @@ func people():
 		f.door = L.homes[first_][0]
 		j += 1
 	for f in L.folk:
-		if here(f.position.x):
+		if here(f.home.x) and not f.has_meta("late"):
 			f.set_meta("late", r.randf())
 			Game.I.push_out(f, .5)
 			f.position.y = Game.H(f.position.x, f.position.z)

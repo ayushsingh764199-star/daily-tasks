@@ -232,7 +232,7 @@ func owe(w: String) -> String:
 	if i < 0:
 		var best := 1e9
 		for k in Wilds.camps_.size():
-			if kind(k) == "" or Valley.here(Wilds.camps_[k][0]) != Valley.in_():
+			if kind(k) == "" or Lands.of(Wilds.camps_[k][0]) != Lands.now():
 				continue
 			var c: Array = Wilds.camps_[k]
 			var s: float = absf(float(c[2]) - S.level) * 40 + Vector2(c[0] - Game.P.position.x, c[1] - Game.P.position.z).length() * .5 + S.spoil.filter(func(q): return int(q[1]) == k).size() * 400

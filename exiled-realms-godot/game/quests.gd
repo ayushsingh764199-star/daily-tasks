@@ -11,11 +11,11 @@ var mt := 0.
 var gold_m: StandardMaterial3D
 func _ready():
 	name = "Quests"
-	for l in [Side.GRASS, Side.WOOD, Vale.SIDE]:
+	for l in [Side.GRASS, Side.WOOD, Vale.SIDE, Ember.SIDE]:
 		for q in l:
 			q = q.duplicate()
 			q.wood = l != Side.GRASS
-			q.vale = l == Vale.SIDE
+			q.land = 1 if l == Vale.SIDE else 2 if l == Ember.SIDE else 0
 			all[q.id] = q
 			if not givers.has(q.by):
 				givers[q.by] = []
@@ -50,7 +50,7 @@ func can(id: String) -> bool:
 	if q.has("need_step") and S.step <= Game.I.at(q.need_step):
 		return false
 	for a in q.get("after", []):
-		if (a == "boss" and S.gems.is_empty()) or (a == "bride" and not Vale.after()) or (not a in ["boss", "bride"] and not fin(a)):
+		if (a == "boss" and S.gems.is_empty()) or (a == "bride" and not Vale.after()) or (a == "toll" and not Ember.after()) or (not a in ["boss", "bride", "toll"] and not fin(a)):
 			return false
 	return true
 ## The quest this person would talk about now: ready to finish, part of a step, or a new one.
@@ -74,6 +74,9 @@ func person(n: String) -> Folk:
 	for f in Game.life.folk:
 		if f.soul.size() and f.soul[1] == n:
 			return f
+	for k in Ember.TALK: # Brann, Sena and Korr ask for help themselves
+		if Ember.TALK[k].name == n:
+			return Game.I.folk.get(k)
 	return null
 func spot(n: String) -> Vector3:
 	var f := person(n)
@@ -252,14 +255,14 @@ func all_start():
 		if id.begins_with("b"):
 			all[id] = Bounty.make(id, Game.S.sq[id].get("lv", 2))
 	for id in Game.S.sq.keys():
-		if all.has(id) and (not all[id].get("vale") or is_instance_valid(Valley.I)):
+		if all.has(id) and Lands.ready_(Lands.X[all[id].get("land", 0)]):
 			start(id)
 	# what was made stays
 	for p in Game.I.props.duplicate():
 		if p.o.has("made"):
 			Game.I.unprop(p)
 	for id in all:
-		if all[id].get("bounty") or (all[id].get("vale") and not is_instance_valid(Valley.I)):
+		if all[id].get("bounty") or not Lands.ready_(Lands.X[all[id].get("land", 0)]):
 			continue
 		var n: int = all[id].steps.size() if fin(id) else at(id) if on(id) else 0
 		for i in n:
@@ -349,7 +352,7 @@ func foes(L: Dictionary, kinds: Array, c: Vector3, lv: int, r: float, on_ := tru
 			x = c.x + sin(a) * r * .5
 			z = c.z + cos(a) * r * .5
 		var big := i == kinds.size()
-		var k: String = kinds[i] if not big else "wolf" if boss[0].begins_with("wolf") else "revenant" if boss[0] == "revenant" else "raider"
+		var k: String = kinds[i] if not big else boss[0] if boss[0] in ["sentry", "crawler", "hollow", "echo"] else "wolf" if boss[0].begins_with("wolf") else "revenant" if boss[0] == "revenant" else "raider"
 		var f := Foe.new().setup(k, x, z, Game.I.foe_level(lv + 2) if not big else Game.rival(lv), on_)
 		if big:
 			f.grow(boss)
@@ -699,7 +702,7 @@ func lead(L: Dictionary, s: Dictionary, dt: float, id: String):
 		next(id)
 ## A small sign over anybody with something to ask, or something to hear.
 func signs():
-	for f in Game.life.folk:
+	for f in Game.life.folk + Ember.TALK.keys().map(func(k): return Game.I.folk.get(k)).filter(func(x): return x != null):
 		if f.soul.is_empty():
 			continue
 		var n: String = f.soul[1]

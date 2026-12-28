@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://mat/lava.gdshader" id="1_q4jyn"]
+[ext_resource type="Texture2D" path="res://tex/rock_n.png" id="2_y6fsl"]
+[ext_resource type="Texture2D" path="res://tex/stain.png" id="3_gg5gd"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_q4jyn")
+shader_parameter/n1 = ExtResource("2_y6fsl")
+shader_parameter/st = ExtResource("3_gg5gd")
+shader_parameter/org = null
+shader_parameter/falls = 1.0

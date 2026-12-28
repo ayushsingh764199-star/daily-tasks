@@ -11,6 +11,7 @@ static var data := {}
 const ME := "kael" # who this phone plays; other phones will have their own name here
 static var AR := Vector2(0, -205) # where the guardian of this realm waits
 static var west := false # is the camera in Cherry Blossom Valley?
+static var realm := 0 # the number of the land the camera is in
 const EDGE := {"x": 332., "s": 206., "n": 462.}
 static func wet(x: float, z: float) -> float: # how deep the water is here
 	return maxf(0., -.55 - H(x, z))
@@ -18,7 +19,7 @@ static func wet(x: float, z: float) -> float: # how deep the water is here
 static func here() -> Vector3:
 	return I.home.door if I.home else P.position
 static func in_town(p: Vector3) -> bool:
-	return absf(p.x) < 52 and p.z > -39 and p.z < 47 or Valley.town(p)
+	return absf(p.x) < 52 and p.z > -39 and p.z < 47 or Lands.town(p)
 const FRESH := {"v": 4, "level": 1, "xp": 0, "gold": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "weapon": -2, "armour": 0, "horse": false, "time": 6.5, "job": null, "jobs": [], "known": {}, "picks": {}, "hold": false, "hero": "kael", "seen": {}, "ore": 0, "pots": {"health_small": 2, "mana_small": 0}, "stock": {"health_small": 12, "mana_small": 10, "rare_ore": 4}, "step": 0, "prog": [], "side": {}, "met": [], "ledger": [], "gems": [], "pos": [0, 15], "diff": "Normal",
 	"sq": {}, "sqd": [], "track": "main", "charms": [], "worn": [], "trails": ["ember"], "trail": "ember", "coats": ["bay"], "coat": "bay", "relics": [], "found": [], "lit": [], "chests": [], "candles": [], "deeds": [], "fish": {}, "count": {}, "day": 1, "bdone": [], "veil": 0, "temper": 0, "exile": 0,
 	"realm": 1, "hides": {"wolf": 0, "boar": 0, "deer": 0, "bone": 0, "moon": 0}, "craft": {}, "trophies": [], "legend": {}, "spoil": [], "ground": [], "tips": [], "mates": 0}
@@ -263,8 +264,11 @@ func _ready():
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://game/data.json"))
 	D = data.D
 	Vale.join()
+	Ember.join()
 	data.shrines.append_array(Vale.SHRINES)
 	data.sites.append_array(Vale.SITES)
+	data.shrines.append_array(Ember.SHRINES)
+	data.sites.append_array(Ember.SITES)
 	if FileAccess.file_exists("user://settings.json"):
 		var c = JSON.parse_string(FileAccess.get_file_as_string("user://settings.json"))
 		if c is Dictionary:
@@ -456,18 +460,23 @@ const LOOKS := [ # meadow at dawn, forest at night, the ossuary under the moon
 	{"top": "#06080e", "mid": "#141c2b", "low": "#2f3d4c", "sun_c": "#e2ecff", "sun": "#cfdcf5", "e": 1.7, "dir": Vector3(.05, .42, -.75), "amb": 2.7, "fog": "#243040", "dens": .0085, "hd": .030, "exp": 1.1, "cl": .8, "cc": "#1d2943", "st": .7, "rim": "#b9d4ff", "disc": 0., "moon": 1.},
 	{"top": "#0a1430", "mid": "#24365c", "low": "#4a5f86", "sun_c": "#d6e4ff", "sun": "#9dbcf5", "e": .85, "dir": Vector3(-.45, .55, -.55), "amb": 2.7, "fog": "#2c3f60", "dens": .0046, "hd": .016, "exp": 1.0, "cl": .45, "cc": "#24324f", "st": 1., "rim": "#a9ccff", "disc": 0., "moon": 1.},
 	# the valley, a soft spring afternoon
-	{"top": "#4f83bd", "mid": "#b9cbe2", "low": "#ffdfe0", "sun_c": "#ffe2bd", "sun": "#ffdcb4", "e": 1.95, "dir": Vector3(-.58, .52, .42), "amb": 1.5, "fog": "#e6d2d4", "dens": .0036, "hd": .012, "exp": .82, "cl": .55, "cc": "#fff4f2", "st": 0., "rim": "#ffe6dc", "disc": 1., "moon": 0.}]
+	{"top": "#4f83bd", "mid": "#b9cbe2", "low": "#ffdfe0", "sun_c": "#ffe2bd", "sun": "#ffdcb4", "e": 1.95, "dir": Vector3(-.58, .52, .42), "amb": 1.5, "fog": "#e6d2d4", "dens": .0036, "hd": .012, "exp": .82, "cl": .55, "cc": "#fff4f2", "st": 0., "rim": "#ffe6dc", "disc": 1., "moon": 0.},
+	# the caldera: a low red sun behind smoke
+	{"top": "#3e3a48", "mid": "#8f7468", "low": "#e8925a", "sun_c": "#ffbe8c", "sun": "#ffc8a0", "e": 1.75, "dir": Vector3(-.62, .46, -.45), "amb": 1.55, "fog": "#8c7468", "dens": .0050, "hd": .016, "exp": .88, "cl": .80, "cc": "#5e5250", "st": 0., "rim": "#ffd0b0", "disc": 1., "moon": 0.},
+	# the citadel: night, lit from below
+	{"top": "#07080d", "mid": "#262430", "low": "#7a3d26", "sun_c": "#ffd8c0", "sun": "#ffd2b4", "e": 2.0, "dir": Vector3(.62, .66, .16), "amb": 2.3, "fog": "#3a2a28", "dens": .0040, "hd": .012, "exp": 1.05, "cl": .85, "cc": "#2a2028", "st": .3, "rim": "#ffc8a0", "disc": 0., "moon": 0.}]
 func look(f: float, a: float, dk: float, n := 0.):
-	var D0: Dictionary = LOOKS[4 if west else 0]
+	var D2: Dictionary = LOOKS[6 if realm == 2 else 2]
+	var D0: Dictionary = LOOKS[3 + realm if realm else 0]
 	var c := func(k):
-		return Color(D0[k]).lerp(Color(LOOKS[3][k]), n).lerp(Color(LOOKS[1][k]), f).lerp(Color(LOOKS[2][k]), a)
+		return Color(D0[k]).lerp(Color(LOOKS[3][k]), n).lerp(Color(LOOKS[1][k]), f).lerp(Color(D2[k]), a)
 	var m := func(k):
-		return lerpf(lerpf(lerpf(D0[k], LOOKS[3][k], n), LOOKS[1][k], f), LOOKS[2][k], a)
+		return lerpf(lerpf(lerpf(D0[k], LOOKS[3][k], n), LOOKS[1][k], f), D2[k], a)
 	for k in [["top", "top"], ["mid", "mid"], ["low", "low"], ["sun_c", "sun_c"], ["cloud", "cc"]]:
 		sky.set_shader_parameter(k[0], c.call(k[1]))
 	for k in [["clouds", "cl"], ["stars", "st"], ["disc", "disc"], ["moon", "moon"]]:
 		sky.set_shader_parameter(k[0], m.call(k[1]))
-	var d: Vector3 = D0.dir.lerp(LOOKS[3].dir, n).lerp(LOOKS[1].dir, f).lerp(LOOKS[2].dir, a).normalized()
+	var d: Vector3 = D0.dir.lerp(LOOKS[3].dir, n).lerp(LOOKS[1].dir, f).lerp(D2.dir, a).normalized()
 	sun.look_at_from_position(d * 10, Vector3.ZERO)
 	sun.light_color = c.call("sun")
 	sun.light_energy = m.call("e") * (1 - .45 * dk)
@@ -600,8 +609,7 @@ func begin(s: Dictionary):
 	S = s
 	for f in foes():
 		f.gone()
-	if Valley.here(S.pos[0]):
-		Valley.open()
+	Lands.open(S.pos[0])
 	P.position = Vector3(S.pos[0], H(S.pos[0], S.pos[1]), S.pos[1])
 	P.hp = stat().hp
 	P.mana = stat().mana
@@ -613,7 +621,7 @@ func begin(s: Dictionary):
 	pc.teleport_position()
 	for i in sockets.size():
 		if i < S.gems.size():
-			sockets[i].material_override = Boss.glow(["#5affa0", "#cfe4ff"][i % 2], 3)
+			sockets[i].material_override = Boss.glow(Lands.GLOW[i % 3], 3)
 	P.unride()
 	Heroes.clear()
 	P.wearing = ""
@@ -644,21 +652,24 @@ func begin(s: Dictionary):
 		pass
 ## The land around the camera: the first one, or the valley.
 func grounds(p: Vector3, all := false):
-	west = Valley.here(p.x)
+	realm = Lands.of(p.x)
+	west = realm > 0
 	if boss == null and deep == null:
-		AR = Valley.HALL if west else Vector2(0, -205)
+		AR = Lands.HALL[realm]
+	for i in [1, 2]:
+		if i != realm and Lands.realm(i):
+			Lands.realm(i).show_(false)
+	land.visible = not west
+	world.visible = not west
 	if west:
-		Valley.open().show_(true)
-		Valley.I.follow(p, all)
+		Lands.open(p.x).show_(true)
+		Lands.realm(realm).follow(p, all)
 	else:
-		if is_instance_valid(Valley.I):
-			Valley.I.show_(false)
 		land.follow(p, all)
 ## Put the hero somewhere else at once.
 func go_to(p: Vector3, yw := 0.):
 	leave_home()
-	if Valley.here(p.x):
-		Valley.open()
+	Lands.open(p.x)
 	P.unride()
 	for f in foes():
 		if f.summoned:
@@ -769,7 +780,7 @@ func bound(b: Node3D):
 		home.bound(b)
 		b.set_meta("ok", b.position)
 		return
-	var ex := Valley.X if Valley.here(b.position.x) else 0.
+	var ex: float = Lands.X[Lands.of(b.position.x)]
 	b.position.x = clampf(b.position.x, ex - EDGE.x, ex + EDGE.x)
 	b.position.z = clampf(b.position.z, -EDGE.n, EDGE.s)
 	# too steep to climb, or water too deep to stand in
@@ -833,8 +844,9 @@ func respawn():
 		P.a.play(P.anim("HeavyIdle"), .1)
 		deep.leave()
 		P.position = Vector3(0, H(0, 12), 12)
-	var far_ := Valley.here(P.position.x)
-	var to := Vector2(Valley.X, 58) if far_ else Vector2(0, 14)
+	var in__ := Lands.of(P.position.x)
+	var far_ := in__ > 0
+	var to: Vector2 = Lands.HOME[in__]
 	var bd := Vector2(P.position.x, P.position.z).distance_to(to)
 	for i in S.lit:
 		var q: Array = data.shrines[i]
@@ -846,7 +858,7 @@ func respawn():
 		end_boss()
 		Foe.tokens = 0
 		setup()
-		to = Vector2(1.5, -176) if god == "morthael" else Vector2(Valley.X + 1.5, -272)
+		to = Vector2(Lands.DOOR[Lands.who(god)].x, Lands.DOOR[Lands.who(god)].z)
 	elif not fight.is_empty() or mini:
 		fight = {}
 		if mini:
@@ -879,7 +891,7 @@ func respawn():
 	if by != "" and not testing and not party.guest():
 		ui.screen("fallen")
 func music():
-	fx.sing("bride" if boss is Vespera else "boss%d" % maxi(1, boss.phase) if boss else "boss1" if mini else "fight" if not fight.is_empty() or deep or quests.live.values().any(func(L): return L.w >= 0 and L.foes.size() > 2) else "forest" if forest(P.position.z) > .5 else "valley" if Valley.in_() else "meadow")
+	fx.sing("bride" if boss is Vespera else "bell" if boss is Bellkeeper else "boss%d" % maxi(1, boss.phase) if boss else "boss1" if mini else "fight" if not fight.is_empty() or deep or quests.live.values().any(func(L): return L.w >= 0 and L.foes.size() > 2) else "forest" if forest(P.position.z) > .5 else ["meadow", "valley", "caldera"][Lands.now()])
 # --- every step ---
 func _physics_process(dt: float):
 	if state == "load" or (state == "paused" and not party.live()): # with friends, the world never stops
@@ -924,7 +936,7 @@ func _physics_process(dt: float):
 		talk_step(dt)
 	if state != "menu":
 		for f in folk.values() + crowd:
-			if Valley.here(f.position.x) == west or f.follow:
+			if Lands.of(f.position.x) == realm or f.follow:
 				f.tick(dt)
 		life.tick(dt)
 		if home:
@@ -1116,7 +1128,7 @@ func setup():
 		return
 	var wood: Material = load("res://mat/dstone.tres")
 	var stone: Material = load("res://mat/stone.tres")
-	if a.kind == "collect" and (not Valley.here(a.at[0][0]) or is_instance_valid(Valley.I)):
+	if a.kind == "collect" and Lands.ready_(a.at[0][0]):
 		for i in a.at.size():
 			if i in S.prog:
 				continue
@@ -1170,7 +1182,7 @@ func setup():
 			if Vector2(h[0].x - v[0], h[0].z - v[1]).length() < 1.2:
 				prop(h[0].x + sin(h[1]) * .7, h[0].z + cos(h[1]) * .7, null, Callable(), {"q": 1})
 				props[-1].goal = true
-	if a.kind == "mini" and (not Valley.here(a.at[0]) or is_instance_valid(Valley.I)):
+	if a.kind == "mini" and Lands.ready_(a.at[0]):
 		prop(a.at[0], a.at[1], null, Callable(), {"q": 1})
 		props[-1].goal = true
 	var tv: Folk = folk.traveler
@@ -1182,12 +1194,15 @@ func setup():
 	if a.kind == "boss":
 		escort = null
 		var A: Array = a.get("at", [0., -181.])
-		if not Valley.here(A[0]) or is_instance_valid(Valley.I):
-			prop(A[0], A[1], "Enter the cathedral" if a.get("boss") == "vespera" else "Enter the ossuary", func(_p): save(); ui.screen("ready"), {"q": 1, "y": 2.4, "c": "#ff6a4a"})
+		if Lands.ready_(A[0]):
+			prop(A[0], A[1], {"vespera": "Enter the cathedral", "bellkeeper": "Cross the drawbridge"}.get(a.get("boss"), "Enter the ossuary"), func(_p): save(); ui.screen("ready"), {"q": 1, "y": 2.4, "c": "#ff6a4a"})
 	if a.id.begins_with("ch02") or S.step > at("ch02_0"):
 		Valley.roads()
-	if is_instance_valid(Valley.I):
-		Valley.I.setup(a)
+	if a.id.begins_with("ch03") or S.step > at("ch03_0"):
+		Caldera.roads()
+	for i in [1, 2]:
+		if Lands.realm(i):
+			Lands.realm(i).setup(a)
 func lit(g: Node3D):
 	var c := CylinderMesh.new()
 	c.top_radius = .15
@@ -1208,6 +1223,8 @@ func collect(p: Dictionary, i: int, st: bool):
 	if st:
 		ui.say("%s. %s" % D.STONES[i], 6)
 		ui.toast("The sign of the " + D.STONES[i][0], "Remember it", 3)
+	elif q().set == "ward":
+		ui.say(Ember.PARTS[mini(S.prog.size() - 1, Ember.PARTS.size() - 1)], 5)
 	elif q().set == "ring": # the real one is always the last
 		ui.say(Vale.RING[mini(S.prog.size() - 1, 2)], 6)
 	else:
@@ -1269,9 +1286,9 @@ func wave():
 			z = -57. - (i % 2) * 2.5
 			via = [Vector3(-8.95, 0, -43), Vector3(-8.95, 0, -36), Vector3(road(-27), 0, -27), Vector3(0, 0, -15)]
 			if fight.get("west"): # over the bridge, dressed for a wedding
-				x = Valley.X + (i - (l.size() - 1) / 2.) * 1.3
+				x = Lands.X[realm] + (i - (l.size() - 1) / 2.) * 1.3
 				z = -62. - (i % 2) * 2.5
-				via = [Vector3(Valley.X, 0, -50), Vector3(Valley.X, 0, -24), Vector3(Valley.X, 0, 8)]
+				via = [Vector3(Lands.X[realm], 0, -50), Vector3(Lands.X[realm], 0, -24), Vector3(Lands.X[realm], 0, 8)]
 		else: # out of the trees on both sides of the road
 			var s := 1. if (i + fight.w) % 2 else -1.
 			x = fight.at.x + s * randf_range(19, 23)
@@ -1285,7 +1302,11 @@ func start_raid():
 	fight = {"w": 0, "t": 0., "gate": true, "at": Vector2(0, -8), "lv": 4 if q().kind == "raid" else maxi(5, S.level), "waves": [["raider", "raider", "raider"], ["raider", "raider", "raider", "raider"]]}
 	life.alarm = true
 	life.ring(5)
-	if Valley.in_():
+	if Lands.now() == 2:
+		fight.merge({"west": true, "at": Vector2(Caldera.X, 10), "waves": [["sentry", "crawler", "crawler"], ["crawler", "sentry", "sentry", "crawler"]]}, true)
+		ui.toast("The dead shift", "Ember sentries are on the bridge. Protect Emberforge.", 4)
+		ui.say("Bell! That’s the third bell! Doors! Shutters! Move!", 5)
+	elif Valley.in_():
 		fight.merge({"west": true, "at": Vector2(Valley.X, 10), "waves": [["hollow", "echo", "hollow"], ["hollow", "hollow", "echo", "hollow"]]}, true)
 		ui.toast("The guests are coming", "They are on the bridge. Protect Moonpetal.", 4)
 		ui.say("The midnight bell! Inside, everyone! It isn’t time yet! It isn’t time!", 5)
@@ -1303,7 +1324,7 @@ func raid_done():
 	S.gold += g
 	S.dia += 1
 	add_xp(90 + 12 * int(S.level))
-	ui.toast("Moonpetal is safe" if Valley.in_() else "Hearthcross is safe", "The village thanks you with %d gold and a blue diamond" % g, 4)
+	ui.toast(Lands.TOWN[Lands.now()] + " is safe", "The village thanks you with %d gold and a blue diamond" % g, 4)
 	fx.play("gem")
 	roam()
 	music()
@@ -1322,8 +1343,7 @@ func meet_mini(k: String, p: Vector2, yw: float, lv: int):
 	for f in foes():
 		f.gone()
 	Foe.tokens = 0
-	if Valley.here(p.x):
-		Valley.open()
+	Lands.open(p.x)
 	mini = Mini.new().born(k, p.x, p.y, lv, yw) # his strength is his own: every upgrade you earn counts
 	add_child(mini)
 	mini.reset_physics_interpolation()
@@ -1365,7 +1385,7 @@ func meet_mini(k: String, p: Vector2, yw: float, lv: int):
 		party.gather(go)
 	else:
 		S.met.append(k)
-		Film.run(Reel.meet(k, Vector3(p.x, 0, p.y), yw) if Vale.WHO.has(k) else Tale.meet(k, Vector3(p.x, 0, p.y), yw), party.gather.bind(go), mini.a)
+		Film.run(Cinder.meet(k, Vector3(p.x, 0, p.y), yw) if Ember.WHO.has(k) else Reel.meet(k, Vector3(p.x, 0, p.y), yw) if Vale.WHO.has(k) else Tale.meet(k, Vector3(p.x, 0, p.y), yw), party.gather.bind(go), mini.a)
 func helpers(k: String):
 	if party.guest():
 		return
@@ -1404,7 +1424,7 @@ func mini_down(m: Mini):
 	var gift: String = Vale.GIFT[k]
 	if not gift.get_slice(":", 1) in S.charms:
 		spoils.put(gift, m.position)
-	for w in ["p:1", "o:1"] + (["f:moon:2"] if Vale.WHO.has(k) else []):
+	for w in ["p:1", "o:1"] + (["f:moon:2"] if Vale.WHO.has(k) else ["f:moon:3"] if Ember.WHO.has(k) else []):
 		spoils.put(w, m.position)
 	fx.play("gem")
 	await get_tree().create_timer(3.6 if not testing else .3).timeout
@@ -1430,7 +1450,7 @@ func mini_won(k: String, at_: Vector3):
 	var gift: String = Vale.GIFT[k]
 	if not gift.get_slice(":", 1) in S.charms:
 		spoils.put(gift, at_)
-	for w in ["p:1", "o:1"] + (["f:moon:2"] if Vale.WHO.has(k) else []):
+	for w in ["p:1", "o:1"] + (["f:moon:2"] if Vale.WHO.has(k) else ["f:moon:3"] if Ember.WHO.has(k) else []):
 		spoils.put(w, at_)
 	ui.toast(c.name + " rests", "%d gold, 1 blue diamond and %d experience" % [c.gold, c.xp], 4)
 	music()
@@ -1703,7 +1723,7 @@ func call_horse():
 	elif not horse.coming:
 		horse.call_in()
 func guest_steps(_dt: float):
-	var z := 2 if Valley.in_() else 1 if forest(P.position.z) > .5 else 0
+	var z := 1 + Lands.now() if Lands.now() else 1 if forest(P.position.z) > .5 else 0
 	if z != zone and boss == null and mini == null:
 		zone = z
 		music()
@@ -1767,10 +1787,10 @@ func steps(dt: float):
 			escort = null
 			ui.say("Traveller: “The gate. Whatever is in there, it knew my mother’s name.”", 5)
 			advance()
-	var z := 2 if Valley.in_() else 1 if forest(P.position.z) > .5 else 0
+	var z := 1 + Lands.now() if Lands.now() else 1 if forest(P.position.z) > .5 else 0
 	if z != zone and boss == null and mini == null and fight.is_empty():
 		if zone >= 0:
-			ui.toast(["Open Grassland", "Haunted Forest", "Cherry Blossom Valley"][z], ["", "Recommended level 8 and up", "Recommended level 16 and up"][z])
+			ui.toast(["Open Grassland", "Haunted Forest", "Cherry Blossom Valley", "Lava Caldera"][z], ["", "Recommended level 8 and up", "Recommended level 16 and up", "Recommended level 25 and up"][z])
 	if z != zone and boss == null and fight.is_empty():
 		zone = z
 		music()
@@ -1832,7 +1852,7 @@ func story_goals() -> Array:
 	if a.kind == "talk":
 		for w in a.who:
 			if not w in S.prog:
-				c.append(folk[w].position if folk.has(w) else Valley.GATE)
+				c.append(folk[w].position if folk.has(w) else (Caldera.GATE if w in ["brann", "sena", "korr"] else Valley.GATE))
 	if a.kind == "arm":
 		c.append(folk.bram.position)
 	if a.kind == "raid" and (mini or not S.hold): # while he waits at the gate, the mark is on him alone
@@ -1845,15 +1865,24 @@ func story_goals() -> Array:
 	for p in props:
 		if p.o.has("q") and (p.label != null or p.o.has("near") or p.has("goal")):
 			c.append(p.pos)
+	if a.kind == "bells" and Lands.ready_(Lands.X[2]): # Korr first: he knows the order
+		var B: Array = a.at[mini(S.prog.size(), 2)]
+		c = [Vector3(B[0] + 1, 0, B[1] + 1)] if S.seen.has("three bells") else [folk.korr.position]
 	if not fight.is_empty():
 		c.clear()
+	if c.is_empty() and a.id.begins_with("ch0"): # the place is in a land that is not open yet
+		var l := clampi(int(a.id.substr(2, 2)) - 1, 0, 2)
+		if l and not Lands.ready_(Lands.X[l]):
+			c.append(Lands.GATE[l])
 	c.sort_custom(func(x, y): return x.distance_squared_to(P.position) < y.distance_squared_to(P.position))
 	return gate_way(c)
 func gate_way(c: Array) -> Array:
 	# in the other land: the way there first
-	if not c.is_empty() and Valley.here(c[0].x) != Valley.in_():
-		return [Valley.GATE if Valley.in_() else folk.iona.position]
-	if Valley.in_():
+	if not c.is_empty() and Lands.of(c[0].x) != Lands.now():
+		return [Lands.way(Lands.now(), Lands.of(c[0].x))]
+	if Lands.now() == 2:
+		return Caldera.way(c, P.position)
+	if Lands.now():
 		return c
 	# the palisade is in the way: point at the gate first
 	if not c.is_empty() and c[0].z < -42 and in_town(P.position) and absf(P.position.x + 8.95) + absf(P.position.z + 39.5) > 3:
@@ -1923,20 +1952,19 @@ func end_talk():
 	state = "play"
 ## Which guardian is meant: the one of a rematch, or the one of the story.
 func guardian() -> String:
-	return Trials.again.k if Trials.again.get("k") in ["morthael", "vespera"] else q().get("boss", "morthael")
+	return Trials.again.k if Trials.again.get("k") in Lands.BOSS else q().get("boss", "morthael")
 var god := "morthael"
 func start_boss(filmed := false):
 	leave_home()
 	god = guardian()
-	if god == "vespera":
-		Valley.open()
-	AR = Valley.HALL if god == "vespera" else Vector2(0, -205)
+	AR = Lands.HALL[Lands.who(god)]
+	Lands.open(AR.x)
 	if not filmed and not testing and not god in S.met:
 		S.met.append(god)
 		if party.host:
 			party.boss_.rpc()
 		P.position = Vector3(AR.x, H(AR.x, AR.y + 13), AR.y + 13)
-		Film.run(Reel.bride() if god == "vespera" else Tale.grave(), party.gather.bind(start_boss.bind(true)))
+		Film.run(Reel.bride() if god == "vespera" else Cinder.keeper() if god == "bellkeeper" else Tale.grave(), party.gather.bind(start_boss.bind(true)))
 		return
 	if not filmed and party.on and not testing:
 		if party.host:
@@ -1976,7 +2004,7 @@ func start_boss(filmed := false):
 	cine.tween_resource.duration = .01
 	state = "cine"
 	Words.quiet_()
-	boss = Vespera.new() if god == "vespera" else Boss.new()
+	boss = Vespera.new() if god == "vespera" else Bellkeeper.new() if god == "bellkeeper" else Boss.new()
 	boss.remote = party.guest()
 	add_child(boss)
 	cine.priority = 30
@@ -1999,23 +2027,25 @@ func end_boss():
 func finish_boss():
 	end_boss()
 	if Trials.again.get("k") == god:
-		go_to(Vector3(1.5, 0, -176) if god == "morthael" else Vector3(Valley.X + 1.5, 0, -272))
+		go_to(Lands.DOOR[Lands.who(god)])
 		Trials.won()
 		return
 	var bride: bool = god == "vespera"
-	var r: Dictionary = {"xp": 2510., "gold": 1105., "diamonds": 2.} if bride else D.BOSS.reward.duplicate()
-	r.ore = 5 if bride else 3
-	var gem := "moonstone" if bride else "emerald"
+	var r: Dictionary = {"xp": 2510., "gold": 1105., "diamonds": 2.} if bride else {"xp": 3070., "gold": 1385., "diamonds": 2.} if god == "bellkeeper" else D.BOSS.reward.duplicate()
+	r.ore = 5 if bride else 7 if god == "bellkeeper" else 3
+	var gem := Lands.GEM[Lands.who(god)] as String
 	if not gem in S.gems:
 		S.gems.append(gem)
 	grant("boss:" + god, r)
-	var was := at("ch02_5" if bride else "ch01_5")
+	var was := at(Lands.STEP[Lands.who(god)])
 	S.step = was + 1
 	S.prog = []
 	Chapters.tell(D.QUEST[was], was)
 	if bride and not "bride" in S.charms:
 		spoils.put("c:bride", Vector3(AR.x, 0, AR.y))
 		S.time = 18.4 # the first evening in eleven years
+	if god == "bellkeeper" and not "toll" in S.charms:
+		spoils.put("c:toll", Vector3(AR.x, 0, AR.y))
 	if party.guest() and int(party.mine.get("step", -1)) == was:
 		party.mine.step = S.step
 		party.mine.prog = []
@@ -2023,7 +2053,7 @@ func finish_boss():
 	P.hp = stat().hp
 	fx.play("gem")
 	for i in S.gems.size():
-		sockets[i].material_override = Boss.glow(["#5affa0", "#cfe4ff"][i % 2], 3)
+		sockets[i].material_override = Boss.glow(Lands.GLOW[i % 3], 3)
 	save()
 	music()
 	await get_tree().create_timer(.9).timeout

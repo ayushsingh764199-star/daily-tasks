@@ -12,7 +12,7 @@ static var maps := {} # heights of the first land (0) and of Cherry Blossom Vall
 const FAR := -2000. # the valley lies this far to the west, so the two lands never meet
 var hh: PackedFloat32Array
 var layers: PackedByteArray
-var valley := false
+var id := 0 # which of the lands this is
 var ox := 384. # where this land begins
 var dir := "res://world/"
 var ground := []
@@ -36,23 +36,23 @@ var cell := Vector2i(999, 999)
 var body: RID
 var shapes := []
 static func h(x: float, z: float) -> float:
-	var v := x < -900.
-	var m: PackedFloat32Array = maps.get(int(v), maps[0])
-	var a := clampf(x + OX - (FAR if v else 0.), 0, N - 1.01)
+	var v := 0 if x >= -900. else 1 if x > -3000. else 2
+	var m: PackedFloat32Array = maps.get(v, maps[0])
+	var a := clampf(x + OX - FAR * v, 0, N - 1.01)
 	var b := clampf(z + OZ, 0, N - 1.01)
 	var i := int(a)
 	var k := int(b) * N + i
 	var u := a - i
 	return lerpf(lerpf(m[k], m[k + 1], u), lerpf(m[k + N], m[k + N + 1], u), b - int(b))
 func open(data: Dictionary):
-	name = "Valley" if valley else "Land"
-	if valley:
-		ox = OX - FAR
-		dir = "res://world/valley/"
+	name = ["Land", "Valley", "Caldera"][id]
+	if id:
+		ox = OX - FAR * id
+		dir = Lands.DIR[id]
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var hi_: Image = load(dir + "heights.res")
 	hh = hi_.get_data().to_float32_array()
-	maps[int(valley)] = hh
+	maps[id] = hh
 	var wi: Image = load(dir + "layers.res")
 	layers = wi.get_data()
 	var ti: Image = load(dir + "tint.res")
@@ -67,7 +67,7 @@ func open(data: Dictionary):
 	var m := []
 	for k in ["land", "land_far"]:
 		var q: ShaderMaterial = load("res://mat/%s.tres" % k)
-		if valley:
+		if id:
 			q = q.duplicate()
 		q.set_shader_parameter("org", Vector2(ox, OZ))
 		q.set_shader_parameter("hm", ht)
@@ -109,7 +109,7 @@ func open(data: Dictionary):
 			add_child(mi)
 	water(tint)
 	walls(data)
-	Walls.open(data, valley)
+	Walls.open(data, id)
 	for l in 3:
 		tuft.append(load("res://world/tuft%d.res" % l))
 	plants = (load(dir + "plants.res") as Image).get_data()
@@ -153,7 +153,9 @@ func sheet(size: int, s: int, skirt: float) -> ArrayMesh:
 	return me
 func water(tint: Texture2D):
 	var m := ShaderMaterial.new()
-	m.shader = load("res://mat/water.gdshader")
+	m.shader = load("res://mat/lava.gdshader" if id == 2 else "res://mat/water.gdshader")
+	if id == 2:
+		m.set_shader_parameter("st", load("res://tex/stain.png"))
 	m.set_shader_parameter("n1", load("res://tex/rock_n.png"))
 	m.set_shader_parameter("tm", tint)
 	m.set_shader_parameter("org", Vector2(ox, OZ))
@@ -235,11 +237,11 @@ func _exit_tree():
 	shapes = []
 ## Trees: the real ones within 66 metres, a painted picture of each one beyond that.
 func forest(data: Dictionary):
-	for k in ["valley/tree_b0", "valley/tree_b1", "valley/tree_b2", "tree_g0", "tree_g1", "tree_d0", "tree_d2", "tree_d4"] if valley else ["tree_g0", "tree_g1", "tree_g2", "tree_d0", "tree_d1", "tree_d2", "tree_d3", "tree_d4"]:
+	for k in ["caldera/tree_c0", "caldera/tree_c1", "caldera/tree_c2"] if id == 2 else ["valley/tree_b0", "valley/tree_b1", "valley/tree_b2", "tree_g0", "tree_g1", "tree_d0", "tree_d2", "tree_d4"] if id == 1 else ["tree_g0", "tree_g1", "tree_g2", "tree_d0", "tree_d1", "tree_d2", "tree_d3", "tree_d4"]:
 		kinds.append([load("res://world/%s_trunk.res" % k), load("res://world/%s_leaves.res" % k)])
 	var m := ShaderMaterial.new()
 	m.shader = load("res://mat/fartree.gdshader")
-	m.set_shader_parameter("tex", load("res://tex/fartrees%s.png" % ("_v" if valley else "")))
+	m.set_shader_parameter("tex", load("res://tex/fartrees%s.png" % (["", "_v", "_c"][id])))
 	var q := QuadMesh.new()
 	q.size = Vector2(1, 1)
 	q.center_offset = Vector3(0, .5, 0)
@@ -327,7 +329,7 @@ func tiles(p: Vector3):
 			mi.custom_aabb = AABB(Vector3(0, a, 0), Vector3(T, hi[j * n + i] - a, T))
 func stand(p: Vector3, _all: bool):
 	var want := {}
-	var R := 62. if valley else 74. # cherry crowns are heavier
+	var R := 62. if id == 1 else 74. # cherry crowns are heavier
 	for j in range(floori((p.z - R) / W), floori((p.z + R) / W) + 1):
 		for i in range(floori((p.x - R) / W), floori((p.x + R) / W) + 1):
 			var c := Vector2i(i, j)

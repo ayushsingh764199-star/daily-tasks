@@ -27,7 +27,7 @@ static func make(id: String, lv: int) -> Dictionary:
 	var R := RandomNumberGenerator.new()
 	R.seed = hash(id)
 	var wood: bool = lv >= 7 and R.randf() < .6
-	var camps: Array = (Wilds.camps_.filter(func(c): return Valley.here(c[0])) if Valley.in_() and is_instance_valid(Valley.I) else Wilds.CAMPS.filter(func(c): return (c[1] < -70) == wood))
+	var camps: Array = (Wilds.camps_.filter(func(c): return Lands.of(c[0]) == Lands.now()) if Lands.now() else Wilds.CAMPS.filter(func(c): return (c[1] < -70) == wood))
 	var c: Array = camps[R.randi() % camps.size()]
 	var C := Vector2(c[0], c[1])
 	var kinds: Array = ["revenant", "wisp", "wolf"] if wood else ["raider", "archer", "wolf", "boar"]

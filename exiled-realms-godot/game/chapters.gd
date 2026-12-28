@@ -38,7 +38,10 @@ static func parts(q: Dictionary) -> Array:
 					l.append([Game.D.TALK[w].name, w in S.prog])
 		"collect":
 			for i in q.at.size():
-				l.append([(Game.D.STONES[i][0] if q.set == "grave_inscriptions" and i in S.prog else ["First", "Second", "Third"][i] + (" stone" if q.set == "grave_inscriptions" else " place" if q.set == "ring" else " piece")), i in S.prog])
+				l.append([(Game.D.STONES[i][0] if q.set == "grave_inscriptions" and i in S.prog else ["First", "Second", "Third", "Fourth", "Fifth"][i] + (" stone" if q.set == "grave_inscriptions" else " place" if q.set == "ring" else " find" if q.set == "ward" else " piece")), i in S.prog])
+		"bells":
+			for i in 3:
+				l.append(["The " + ["river", "mine", "road"][i] + " bell", i < S.prog.size()])
 		"lanterns":
 			for i in 3:
 				l.append([["First", "Second", "Third"][i] + " lantern", i < S.prog.size()])

@@ -29,7 +29,7 @@ func call_in():
 	if position.distance_to(P.position) > 26 or not visible:
 		for q in [PI, 2.6, -2.6, 2.1, -2.1, 1.5]:
 			var w: float = Game.I.cam_yaw + q
-			var x := clampf(P.position.x + sin(w) * 20, Valley.X - 330 if Valley.in_() else -330., Valley.X + 330 if Valley.in_() else 330.)
+			var x := clampf(P.position.x + sin(w) * 20, Lands.X[Lands.now()] - 330., Lands.X[Lands.now()] + 330.)
 			var z := clampf(P.position.z + cos(w) * 20, -460, 204)
 			if Game.wet(x, z) > .5:
 				continue

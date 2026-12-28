@@ -199,7 +199,7 @@ func tick(dt: float):
 	neighbours()
 	var k := 0
 	for f: Folk in folk:
-		if Valley.here(f.home.x) != Game.west:
+		if Lands.of(f.home.x) != Game.realm:
 			f.visible = false
 			continue
 		f.visible = true

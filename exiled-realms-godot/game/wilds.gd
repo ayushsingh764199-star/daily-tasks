@@ -15,16 +15,16 @@ const TALES := [ # people met on the road
 	["f05", "Woman with a lantern", "I’m looking for my brother. He has a scar here. …No? Well. I’ve asked four thousand people. You’re the first who stopped.", "talk"],
 	["f10", "Gambler", "Heads you win thirty, tails I do. It’s a fair coin. It’s a FAIRLY fair coin.", "coin"]]
 ## Both lands in one list, so that numbers in old saves stay true.
-static var chests_: Array = CHESTS + Vale.CHESTS
-static var candles_: Array = CANDLES + Vale.CANDLES
-static var camps_: Array = CAMPS + Vale.CAMPS
-static var deer_: Array = DEER + Vale.DEER
+static var chests_: Array = CHESTS + Vale.CHESTS + Ember.CHESTS
+static var candles_: Array = CANDLES + Vale.CANDLES + Ember.CANDLES
+static var camps_: Array = CAMPS + Vale.CAMPS + Ember.CAMPS
+static var deer_: Array = DEER + Vale.DEER + Ember.DEER
 ## Is this place in a land that is not open yet?
 static func shut(x: float) -> bool:
-	return Valley.here(x) and not is_instance_valid(Valley.I)
+	return not Lands.ready_(x)
 ## Keep a place inside the edges of the land you are in.
 static func inside(x: float, z: float) -> bool:
-	return absf(x - (Valley.X if Valley.here(x) else 0.)) <= 318 and z <= 196 and z >= -448
+	return absf(x - Lands.X[Lands.of(x)]) <= 318 and z <= 196 and z >= -448
 var camps := {}
 var deer := {}
 var herd_z := {} # the walking dead near the hero: {"p": Vector2, "f": []}
@@ -182,7 +182,7 @@ func chest(i: int):
 		tw.tween_property(lid, "rotation:x", -1.5, .5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		Game.fx.play("pick")
 		Game.fx.burst(p.pos + Vector3.UP * .5, 26, "#ffd27a", 2.4, 2, .08, 1, 1)
-		var far: bool = chests_[i][1] < -70 or Valley.here(chests_[i][0])
+		var far: bool = chests_[i][1] < -70 or Lands.of(chests_[i][0]) > 0
 		var gold := roundi((randi_range(40, 90) if far else randi_range(18, 45)) * Game.boon("gold"))
 		Game.S.gold += gold
 		var more := ""
@@ -417,7 +417,7 @@ func edge(here: Vector2, a: float, b: float) -> Vector2:
 		var p := here + Vector2.from_angle(randf() * TAU) * randf_range(a, b)
 		if not inside(p.x, p.y) or Game.wet(p.x, p.y) > .05 or absf(Game.H(p.x, p.y) - Game.P.position.y) > 9:
 			continue
-		if Valley.town(Vector3(p.x, 0, p.y)) or Vector2(p.x, p.y - 4).length() < 62 or Vector2(p.x, p.y + 112).length() < 44 or p.distance_to(Game.AR) < 44:
+		if Lands.town(Vector3(p.x, 0, p.y)) or Vector2(p.x, p.y - 4).length() < 62 or Vector2(p.x, p.y + 112).length() < 44 or p.distance_to(Game.AR) < 44:
 			continue
 		return p
 	return Vector2.INF
@@ -429,7 +429,7 @@ func raise_herd(p: Vector2, n := 0, hunt := false):
 	for i in n:
 		var k := "z3" if i == 0 and S.level >= 7 else "z2" if i % 3 == 1 and S.level >= 5 else "z1"
 		var o := Vector2.from_angle(i * 2.4) * (1.2 + i * .62)
-		var f := Game.I.spawn(k, p.x + o.x, p.y + o.y, Game.I.foe_level((17 if Valley.here(p.x) else 6 if p.y > -70 else 12) if not hunt else 60))
+		var f := Game.I.spawn(k, p.x + o.x, p.y + o.y, Game.I.foe_level((Lands.FOE[Lands.of(p.x)] if Lands.of(p.x) else 6 if p.y > -70 else 12) if not hunt else 60))
 		if hunt:
 			f.awake = true
 			Game.fx.burst(f.position, 12, "#6a5a48", 2.4, 1.4, .18, .8, 5)
@@ -486,7 +486,7 @@ func chat(w: Array, f: Folk, p: Dictionary):
 			U.scene(f, w[1], [[w[1], w[2]]], [], func(_k):
 				for i in 3:
 					var a := Game.P.yaw + PI + (i - 1) * .5
-					Game.I.spawn(("wolf" if Game.P.position.z > -60 else "revenant") if not Valley.in_() else "hollow", Game.P.position.x + sin(a) * 15, Game.P.position.z + cos(a) * 15, Game.I.foe_level(17 if Valley.in_() else 5 if Game.P.position.z > -60 else 10), true)
+					Game.I.spawn(("wolf" if Game.P.position.z > -60 else "revenant") if Lands.now() == 0 else ["", "hollow", "sentry"][Lands.now()], Game.P.position.x + sin(a) * 15, Game.P.position.z + cos(a) * 15, Game.I.foe_level(Lands.FOE[Lands.now()] if Lands.now() else 5 if Game.P.position.z > -60 else 10), true)
 				p.label = "Talk to the traveller"
 				p.use = func(_q): if Game.I.foes().any(func(x): return x.awake and x.hp > 0): U.say("“They’re still here!”", 2) else: p.label = null; pay.call(35 + 6 * int(S.level), 60 + 8 * int(S.level), "“I’d nothing to steal, you know. I just didn’t want to be alone when it happened.” She gives you what she has."))
 		"lift":
