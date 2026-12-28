@@ -36,7 +36,7 @@ var cell := Vector2i(999, 999)
 var body: RID
 var shapes := []
 static func h(x: float, z: float) -> float:
-	var v := 0 if x >= -900. else 1 if x > -3000. else 2
+	var v := 0 if x >= -900. else 1 if x > -3000. else 2 if x > -5000. else 3
 	var m: PackedFloat32Array = maps.get(v, maps[0])
 	var a := clampf(x + OX - FAR * v, 0, N - 1.01)
 	var b := clampf(z + OZ, 0, N - 1.01)
@@ -45,7 +45,7 @@ static func h(x: float, z: float) -> float:
 	var u := a - i
 	return lerpf(lerpf(m[k], m[k + 1], u), lerpf(m[k + N], m[k + N + 1], u), b - int(b))
 func open(data: Dictionary, back := false):
-	name = ["Land", "Valley", "Caldera"][id]
+	name = ["Land", "Valley", "Caldera", "Under"][id]
 	if id:
 		ox = OX - FAR * id
 		dir = Lands.DIR[id]
@@ -160,6 +160,9 @@ func water(tint: Texture2D):
 	if id == 2:
 		m.set_shader_parameter("st", load("res://tex/stain.png"))
 	m.set_shader_parameter("n1", load("res://tex/rock_n.png"))
+	if id == 3: # black water, with the light of the crystals in it
+		m.set_shader_parameter("deep", Color("#0a1a34"))
+		m.set_shader_parameter("shallow", Color("#3a6a86"))
 	m.set_shader_parameter("tm", tint)
 	m.set_shader_parameter("org", Vector2(ox, OZ))
 	const C := 8
@@ -255,11 +258,11 @@ func _exit_tree():
 	shapes = []
 ## Trees: the real ones within 66 metres, a painted picture of each one beyond that.
 func forest(data: Dictionary):
-	for k in ["caldera/tree_c0", "caldera/tree_c1", "caldera/tree_c2"] if id == 2 else ["valley/tree_b0", "valley/tree_b1", "valley/tree_b2", "tree_g0", "tree_g1", "tree_d0", "tree_d2", "tree_d4"] if id == 1 else ["tree_g0", "tree_g1", "tree_g2", "tree_d0", "tree_d1", "tree_d2", "tree_d3", "tree_d4"]:
+	for k in ["under/tree_u0", "under/tree_u1", "under/tree_u2"] if id == 3 else ["caldera/tree_c0", "caldera/tree_c1", "caldera/tree_c2"] if id == 2 else ["valley/tree_b0", "valley/tree_b1", "valley/tree_b2", "tree_g0", "tree_g1", "tree_d0", "tree_d2", "tree_d4"] if id == 1 else ["tree_g0", "tree_g1", "tree_g2", "tree_d0", "tree_d1", "tree_d2", "tree_d3", "tree_d4"]:
 		kinds.append([load("res://world/%s_trunk.res" % k), load("res://world/%s_leaves.res" % k)])
 	var m := ShaderMaterial.new()
 	m.shader = load("res://mat/fartree.gdshader")
-	m.set_shader_parameter("tex", load("res://tex/fartrees%s.png" % (["", "_v", "_c"][id])))
+	m.set_shader_parameter("tex", load("res://tex/fartrees%s.png" % (["", "_v", "_c", "_u"][id])))
 	var q := QuadMesh.new()
 	q.size = Vector2(1, 1)
 	q.center_offset = Vector3(0, .5, 0)

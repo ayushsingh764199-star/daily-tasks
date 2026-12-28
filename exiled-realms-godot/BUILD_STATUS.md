@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.15.0, 28 December 2026. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.16.0, 28 December 2026. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -8,14 +8,19 @@ Version 0.15.0, 28 December 2026. The order of work is in `PLAN.md`. Follows `07
 | 1 | Hearthcross, Haunted Forest, Kael, Morthael, quests, save and retry, plus the owner's requests: town, night raids, inns, horse, three villains, films, open world, 40 side quests, bounties and the Veil | Built. **Gate still open:** needs a 15-minute play test on a real phone |
 | 2 | Local Wi-Fi rooms: 2, then 4, then 8 players, AI fills empty places | One open world for up to 8 (0.15.0), with companions in the empty places. Tested with four copies on one computer. **Gate still open:** needs real phones |
 | 3 | All eight heroes with their own models, moves and weapons | Playable (0.11.0): seven new models, seven weapon families in six forms, 28 special attacks, voices. Not built: personal quests, armour looks for the seven, skill trees |
-| 4 | Regions and guardians 1 to 4 | Guardians 1, 2 and 3 of 4. Cherry Blossom Valley with Vespera (0.12.0) and the Lava Caldera with the Bellkeeper (0.13.0) are built. Next: the Crystal Underworld and Nyx. Not built: the valley and caldera weapons and armour from the kit |
+| 4 | Regions and guardians 1 to 4 | Guardians 1 to 4 are built. Cherry Blossom Valley with Vespera (0.12.0) and the Lava Caldera with the Bellkeeper (0.13.0) are built. The Crystal Underworld with Nyx came in 0.16.0. Not built: the valley and caldera weapons and armour from the kit |
 | 5 | Other regions, all 46 NPCs, 48 weapons, 240 armour pieces, guardians 5 to 8 | Not started. Kael's 6 blades are in |
 | 6 | Sovereign's Exile, Aurevon, endings (plan for the last battle: `FINALE.md`), New Game+ | Not started |
 | 7 | Final art, sound, speed, store checks | Not started |
 
 ## Tested
 
-- `tools/tests.gd`: 2648 checks: waking at the last waystone (also from another land, after a guardian, and from old saves), one land in memory at a time, the choice of graphics, saving when warm, chests that fill again, bounties in every land, every film again, all three lands and their villages, Chapters 2 and 3, lava, the three bells, the Bellkeeper's pillars and burning floor, the mirrors, Vespera's bells and doubles, horse armour, all eight heroes, real falls off a roof, all 58 chimneys, scrolling, jump and climb limits, falling, waystones, blood, every door, the end films, companions, losing and getting stronger, horde hunts, rematches, the strength maths, objectives, houses, voices, conversations, item drops, hides, leather work, legendary animals, zombies, map marks, guide pages, special attack levels, numbers, story order, rewards, saves, real finger touches on every button, the town, night raids, gear, the horse, films, the edges of the land, waystones, chests, charms, deeds, all 100 floors of the Veil and the second exile.
+- 0.16.0: `tools/bot.gd` walked Chapter 4 from Quill to Nyx's defeat and the way back, without falling and without script errors (it gained levels on the way, from 33 to 43). It skips reading and films.
+- 0.16.0 duels at the level and gear asked for: Quill 4 of 8, Radek 6 of 8, Isolde 4 of 8. Nyx 7 of 12. The script does not think, so a careful player should do better.
+- 0.16.0: `tools/qtest.gd` played all 20 new side quests from start to reward. `tools/duo_under.gd`: two copies fight Quill, Isolde and Nyx together, 28 checks.
+- 0.16.0: `tools/budget.gd` in the new land, 4 places at 5 graphics levels: all inside the limits. `tools/uboss.gd` takes pictures of the fight and the films.
+
+- `tools/tests.gd`: 3348 checks: waking at the last waystone (also from another land, after a guardian, and from old saves), one land in memory at a time, the choice of graphics, saving when warm, chests that fill again, bounties in every land, every film again, all three lands and their villages, Chapters 2 and 3, lava, the three bells, the Bellkeeper's pillars and burning floor, the mirrors, Vespera's bells and doubles, horse armour, all eight heroes, real falls off a roof, all 58 chimneys, scrolling, jump and climb limits, falling, waystones, blood, every door, the end films, companions, losing and getting stronger, horde hunts, rematches, the strength maths, objectives, houses, voices, conversations, item drops, hides, leather work, legendary animals, zombies, map marks, guide pages, special attack levels, numbers, story order, rewards, saves, real finger touches on every button, the town, night raids, gear, the horse, films, the edges of the land, waystones, chests, charms, deeds, all 100 floors of the Veil and the second exile.
 - `tools/qtest.gd`: a script checks every quest place and plays all 80 side quests and 120 bounties from start to reward. It skips the walking and the fights.
 - `tools/bot.gd`: a script plays the whole story from the first talk to Morthael's defeat, and Chapter 2 from the end of Chapter 1 to Vespera's defeat (as Kael and as Seraphina), and Chapter 3 to the Bellkeeper's defeat (16 minutes, one death, without reading or exploring). It is not a person, so it says nothing about fun or difficulty.
 - `tools/duo_world.gd` (0.15.0): two copies in one world that go their own ways: a camp far from the host, a quest while the host is indoors, two lands at once, falling alone, a broken line and coming back, villains and a rematch, saving. `tools/duo_quests.gd`: a visitor plays 75 of the 80 side quests, with steps of every kind, in the host's world (quest enemies fall by themselves). `tools/duo_story.gd`: a visitor does all 23 quiet steps of the main story. `tools/crowd.gd`: a host, three friends and two companions, one of whom comes in during a guardian's fight. All of it on one computer. Give each copy its own `XDG_DATA_HOME`, or they share one save.
@@ -44,7 +49,7 @@ Version 0.15.0, 28 December 2026. The order of work is in `PLAN.md`. Follows `07
 
 ## Known limits
 
-- 0.15.0, 0.14.2, 0.14.1, 0.14.0, 0.13.0, 0.12.0, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
+- 0.16.0, 0.15.0, 0.14.2, 0.14.1, 0.14.0, 0.13.0, 0.12.0, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
 - 0.5.0 has a new signing key, so 0.4 must be uninstalled first, which deletes its save. The key is now kept in the build cache. If GitHub clears that cache, this happens again.
 - **Length.** The goal for the finished game is 100 hours. This version has three guardians of nine and is much shorter. No real player has timed it.
 - The kit aims for 200 to 350 draw calls and 200,000 to 500,000 triangles. Very low and Low keep to that, but for some Low views with up to 450 draw calls. Auto may draw up to 600,000 triangles and 640 calls.

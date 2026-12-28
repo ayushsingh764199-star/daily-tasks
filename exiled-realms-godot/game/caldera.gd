@@ -11,7 +11,7 @@ var steam := [] # [particles, place]
 var vent_t := 0.
 var burn_t := 0.
 static func here(x: float) -> bool:
-	return x < -3000.
+	return x < -3000. and x > -5000.
 static func town(p: Vector3) -> bool:
 	return absf(p.x - X) < 56 and p.z > -24 and p.z < 100
 static func open() -> Caldera:
@@ -235,7 +235,7 @@ static func roads():
 		G.prop(GATE.x + 2.6, GATE.z + 3., "Ride back to Hearthcross", func(_p): Valley.ride_back(), {"back2": 1, "mark": false})
 		G.prop(GATE.x - 2.6, GATE.z + 3., "Ride to Cherry Blossom Valley", func(_p): Valley.ride_over(), {"back3": 1, "mark": false})
 static func first_stone() -> int:
-	return Game.data.shrines.size() - Ember.SHRINES.size()
+	return Game.data.shrines.size() - Deep.SHRINES.size() - Ember.SHRINES.size()
 static func ride_over():
 	var G := Game.I
 	Game.fx.play("ui", 1.6)

@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://mat/build.gdshader" id="1_j4j43"]
+[ext_resource type="Texture2D" path="res://tex/stone_a.png" id="2_aj486"]
+[ext_resource type="Texture2D" path="res://tex/stone_n.png" id="3_6dfr8"]
+[ext_resource type="Texture2D" path="res://tex/stone_orm.png" id="4_apjxy"]
+[ext_resource type="Texture2D" path="res://tex/stain.png" id="5_aibha"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_j4j43")
+shader_parameter/albedo = ExtResource("2_aj486")
+shader_parameter/bump = ExtResource("3_6dfr8")
+shader_parameter/orm = ExtResource("4_apjxy")
+shader_parameter/stain = ExtResource("5_aibha")
+shader_parameter/tint = Color(1.0588236, 1.0196079, 1.0588236, 1.25)
+shader_parameter/grime = 0.35
+shader_parameter/moss = 0.0
+shader_parameter/deep = 1.2

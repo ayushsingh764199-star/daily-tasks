@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://mat/crystal.gdshader" id="1_urk4u"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_urk4u")
+shader_parameter/hue_a = Color(0.8784314, 0.4392157, 0.6901961, 1)
+shader_parameter/hue_b = null
+shader_parameter/mixed = null
+shader_parameter/power = null

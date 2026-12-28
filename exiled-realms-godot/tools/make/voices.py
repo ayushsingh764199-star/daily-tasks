@@ -9,7 +9,7 @@ O='/tmp/vo/'; R=24000
 so=ort.SessionOptions(); so.intra_op_num_threads=1
 K=Kokoro.from_session(ort.InferenceSession('/tmp/tts/kokoro-v1.0.int8.onnx',so,providers=['CPUExecutionProvider']),'/tmp/tts/voices-v1.0.bin')
 # voice, pace, pitch, effect
-CAST={'Story':('bm_george',.88,.97,'room'),'Kael':('bm_lewis',.92,.90,'helm'),'Garrick Vane':('am_onyx',.90,.93,'open'),'Orsa':('af_nicole',.92,.96,'fog'),'Ser Aldric':('am_fenrir',.84,.82,'iron'),'Morthael':('bm_george',.86,.79,'grave'),
+CAST={'Nyx':('af_nicole',.80,.93,'twin'),'Bastian Quill':('bm_daniel',1.0,.98,'open'),'Radek Thorne':('am_onyx',.96,.88,'open'),'Isolde Marl':('bf_isabella',.88,.99,'open'),'Orin':('am_michael',.92,.88,''),'Nell':('bf_alice',1.02,.95,''),'Irik':('am_puck',1.04,1.0,''),'Story':('bm_george',.88,.97,'room'),'Kael':('bm_lewis',.92,.90,'helm'),'Garrick Vane':('am_onyx',.90,.93,'open'),'Orsa':('af_nicole',.92,.96,'fog'),'Ser Aldric':('am_fenrir',.84,.82,'iron'),'Morthael':('bm_george',.86,.79,'grave'),
 'Rowan':('bm_fable',.95,.94,''),'Bram':('am_michael',.95,.86,''),'Iona':('bf_alice',.96,.98,''),'Mara':('bf_isabella',.90,.96,''),'Silas':('bm_daniel',.86,.88,''),'Draven':('am_puck',.96,.92,''),'Ragnar':('am_onyx',.93,.92,''),'Azrael':('bm_daniel',.90,.95,''),'Seraphina':('bf_emma',.92,.95,''),'Lyra':('af_heart',1.0,1.01,''),'Ravenna':('bf_isabella',.90,.90,''),'Celestia':('af_bella',.96,1.02,''),'Vespera':('af_nicole',.86,1.0,'fog'),'Tobin Wray':('am_puck',1.02,1.03,'open'),'Odile':('bf_lily',.90,.90,'room'),'Lucan':('bm_lewis',.90,1.02,'fog'),'Maeve':('bf_emma',.92,.94,''),'Ren':('am_michael',.98,.98,''),'Asha':('af_heart',1.0,1.06,''),'The Hundred and Thirteenth':('bm_daniel',.90,.98,'fog'),'Halvard Holm':('bm_fable',.84,.90,''),'Lost traveller':('am_liam',1.05,1.04,''),'Sergeant Holt Brannick':('am_eric',.94,.93,'')}
 MEN=['am_adam','am_echo','am_eric','am_liam','am_michael','am_puck','am_onyx','bm_daniel','bm_fable','bm_george','bm_lewis','am_fenrir']; WOM=['af_alloy','af_aoede','af_bella','af_heart','af_jessica','af_kore','af_nova','af_river','af_sarah','bf_alice','bf_emma','bf_isabella','bf_lily']
 def cast(l):
@@ -37,6 +37,8 @@ def fx(x,e):
     if e=='grave':
         n=len(x); lo=pitch(x,.5); lo=resample_poly(lo,1,2)[:n]; lo=np.r_[lo,np.zeros(n-len(lo))] if len(lo)<n else lo
         t=np.arange(n)/R; low=x*np.cos(2*np.pi*46*t); air=bp(rg.standard_normal(n),900,5200); env=np.sqrt(np.maximum(0,sosfilt(butter(1,14,fs=R,output='sos'),x*x))); y=x+bp(low,45,420)*.42+air*env*.16+bp(x,1500,4500)*.5; return wet(y,'grave',.24)
+    if e=='twin': # two voices in one mouth: the second lower, a breath behind
+        n=len(x); t=np.arange(n)/R; low=bp(x*np.cos(2*np.pi*58*t),60,1500)*1.1; low=np.r_[np.zeros(1100),low][:n]; air=bp(x,2200,6500)*.7; return wet(x*.85+low+air,'fog',.30)
     if e=='fog': return wet(x+bp(x,1500,5000)*.4,'fog',.22)
     return wet(x,e,.22)
 def words(t):

@@ -15,10 +15,10 @@ const TALES := [ # people met on the road
 	["f05", "Woman with a lantern", "I’m looking for my brother. He has a scar here. …No? Well. I’ve asked four thousand people. You’re the first who stopped.", "talk"],
 	["f10", "Gambler", "Heads you win thirty, tails I do. It’s a fair coin. It’s a FAIRLY fair coin.", "coin"]]
 ## Both lands in one list, so that numbers in old saves stay true.
-static var chests_: Array = CHESTS + Vale.CHESTS + Ember.CHESTS
-static var candles_: Array = CANDLES + Vale.CANDLES + Ember.CANDLES
-static var camps_: Array = CAMPS + Vale.CAMPS + Ember.CAMPS
-static var deer_: Array = DEER + Vale.DEER + Ember.DEER
+static var chests_: Array = CHESTS + Vale.CHESTS + Ember.CHESTS + Deep.CHESTS
+static var candles_: Array = CANDLES + Vale.CANDLES + Ember.CANDLES + Deep.CANDLES
+static var camps_: Array = CAMPS + Vale.CAMPS + Ember.CAMPS + Deep.CAMPS
+static var deer_: Array = DEER + Vale.DEER + Ember.DEER + Deep.DEER
 ## Is this place in a land that is not open yet?
 static func shut(x: float) -> bool:
 	return not Lands.ready_(x)
@@ -536,7 +536,7 @@ func chat(w: Array, f: Folk, p: Dictionary):
 			U.scene(f, w[1], [[w[1], w[2]]], [], func(_k):
 				for i in 3:
 					var a := Game.P.yaw + PI + (i - 1) * .5
-					Game.I.spawn(("wolf" if Game.P.position.z > -60 else "revenant") if Lands.now() == 0 else ["", "hollow", "sentry"][Lands.now()], Game.P.position.x + sin(a) * 15, Game.P.position.z + cos(a) * 15, Game.I.foe_level(Lands.FOE[Lands.now()] if Lands.now() else 5 if Game.P.position.z > -60 else 10), true)
+					Game.I.spawn(("wolf" if Game.P.position.z > -60 else "revenant") if Lands.now() == 0 else Lands.CHIEF[Lands.now()], Game.P.position.x + sin(a) * 15, Game.P.position.z + cos(a) * 15, Game.I.foe_level(Lands.FOE[Lands.now()] if Lands.now() else 5 if Game.P.position.z > -60 else 10), true)
 				p.label = "Talk to the traveller"
 				p.use = func(_q): if Game.I.foes().any(func(x): return x.awake and x.hp > 0): U.say("“They’re still here!”", 2) else: p.label = null; pay.call(35 + 6 * int(S.level), 60 + 8 * int(S.level), "“I’d nothing to steal, you know. I just didn’t want to be alone when it happened.” She gives you what she has."))
 		"lift":

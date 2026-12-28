@@ -22,6 +22,10 @@ static func film(k: String) -> Array:
 		"bells": return Cinder.bells()
 		"dorn": return Cinder.dorn()
 		"caldera": return Cinder.caldera()
+		"quill": return Loom.quill()
+		"web": return Loom.web()
+		"isolde": return Loom.isolde()
+		"under": return Loom.under()
 	return forest()
 static func all() -> Array:
 	return HAS.values()

@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://tex/rock_ah.png" id="1_oduxm"]
+[ext_resource type="Texture2D" path="res://tex/rock_n.png" id="2_r3u8l"]
+
+[resource]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.925, 0.902, 0.941, 1)
+albedo_texture = ExtResource("1_oduxm")
+roughness = 0.92
+emission_enabled = true
+emission = Color(0.5411765, 0.5254902, 0.6901961, 1)
+emission_energy_multiplier = 0.36
+emission_operator = 1
+emission_texture = ExtResource("1_oduxm")
+normal_enabled = true
+normal_texture = ExtResource("2_r3u8l")

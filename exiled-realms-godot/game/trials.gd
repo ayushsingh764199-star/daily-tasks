@@ -16,7 +16,7 @@ static func learned() -> float:
 static var again := {} # {"k": who, "lv": level} while this is a rematch
 static var last := "" # who beat the hero last
 static func full(k: String) -> String:
-	return "Morthael" if k == "morthael" else "Vespera" if k == "vespera" else "The Bellkeeper" if k == "bellkeeper" else Mini.WHO[k].name
+	return "Morthael" if k == "morthael" else "Vespera" if k == "vespera" else "The Bellkeeper" if k == "bellkeeper" else "Nyx" if k == "nyx" else Mini.WHO[k].name
 # --- the maths ---
 ## Attack times staying power. Two heroes with the same number have the same chance.
 static func power(l: int, w: int, t: int, a: int) -> float:
@@ -42,7 +42,7 @@ static func start_hunt():
 	var G := Game.I
 	G.leave_home()
 	var h := Game.here()
-	var l: Array = [[-2052., 96.], [-1944., 72.], [-2070., -70.]] if Valley.here(h.x) else Ember.HUNT if Lands.of(h.x) == 2 else GLADES if h.z < -70 else FIELDS
+	var l: Array = [[-2052., 96.], [-1944., 72.], [-2070., -70.]] if Valley.here(h.x) else Ember.HUNT if Lands.of(h.x) == 2 else Deep.HUNT if Lands.of(h.x) == 3 else GLADES if h.z < -70 else FIELDS
 	l = l.duplicate()
 	l.sort_custom(func(a, b): return Vector2(a[0] - h.x, a[1] - h.z).length() < Vector2(b[0] - h.x, b[1] - h.z).length())
 	G.wilds.clear()
@@ -96,7 +96,7 @@ static func open_() -> Array:
 static func beaten(k: String) -> bool:
 	return ("mini:" + k if not k in Lands.BOSS else "boss:" + k) in Game.S.ledger
 static func prize(k: String, lv: int) -> Dictionary:
-	var c: Dictionary = {"gold": 500., "xp": 900.} if k == "morthael" else {"gold": 800., "xp": 1500.} if k == "vespera" else {"gold": 1100., "xp": 2200.} if k == "bellkeeper" else Mini.WHO[k]
+	var c: Dictionary = {"gold": 500., "xp": 900.} if k == "morthael" else {"gold": 800., "xp": 1500.} if k == "vespera" else {"gold": 1100., "xp": 2200.} if k == "bellkeeper" else {"gold": 1400., "xp": 2900.} if k == "nyx" else Mini.WHO[k]
 	var m := .55 + .05 * maxi(0, lv - READY[k].lv)
 	return {"gold": int(c.gold * m + lv * 8), "xp": int(c.xp * m * .8 + Game.xp_next(lv) * .16), "ore": 1 + lv / 8, "diamonds": 1 if lv >= READY[k].lv + 5 else 0}
 static func fight(k: String, lv: int):

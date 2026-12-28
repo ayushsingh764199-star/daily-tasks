@@ -26,7 +26,7 @@ func fit(who: Actor):
 		for i in a.mats.size():
 			if i == a.mats.size() - 1:
 				a.mats[i].set_shader_parameter("lips", Vector2(L[0], L[1]))
-			elif a.kind in ["garrick", "bram", "rowan", "silas", "tobin", "ren", "brann", "hask", "dorn", "korr", "e00", "e02", "e06", "v02", "v06", "draven", "ragnar", "azrael"]: # the beard goes with the chin
+			elif a.kind in ["garrick", "bram", "rowan", "silas", "tobin", "ren", "orin", "quill", "radek", "u00", "u02", "u06", "brann", "hask", "dorn", "korr", "e00", "e02", "e06", "v02", "v06", "draven", "ragnar", "azrael"]: # the beard goes with the chin
 				a.mats[i].set_shader_parameter("lips", Vector4(L[0] - .022, L[1], 1.45, .085))
 	elif a.kind == "morthael":
 		at = Vector3(0, 3.45, .45) - rest

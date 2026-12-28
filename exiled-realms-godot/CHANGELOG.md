@@ -1,5 +1,17 @@
 # Changes
 
+## 0.16.0
+- **The Crystal Underworld, the fifth land.** A closed limestone cave with a rock ceiling, crystal veins, four lakes, a gorge with a stone bridge, three lift engines, three fallen galleries and 17 places to find. No sky: only what the crystals give.
+- **Prismhold**, a mining town on two levels: 23 houses to go into, 55 people with their own lives, voices and worries, an inn, the miners' guild, and threadlings that come over the bridge at night.
+- **Chapter 4, Threads Below**, in 11 steps: the knocking behind the mine, the lift, the three miners, the threads that do not glow.
+- **Nyx, the Ceiling Dweller**, as in the approved art: a human face and human hands on a spider. Every hand finds its own footing. She drops from the roof, then hangs from four threads that you must cut, then comes down with all eight hands.
+- **Three villains on the way**, each with a film in their own voice: Bastian Quill, the Man Who Drew the Map; Radek Thorne, the Last Lantern; Isolde Marl, the Spinner.
+- **20 side quests**, three of them from the kit (Prism Lamps, Cartographer's Descent, Lost Freight).
+- New enemies: cave threadlings, crystal wolves, crystal sentinels. Pieces of the ceiling fall now and then; the dust warns you.
+- 8 films, two pieces of music, 519 spoken lines, 22 charms, 18 chests, 10 waystones, bounties in the new land.
+- Friends can come along: the guardian, the villains and the quests work together.
+- The way in: speak to Brann in Emberforge after the Bellkeeper.
+
 ## 0.15.0
 - **One world for you and your friends, like in Minecraft.** Open your world, and up to seven friends on the same Wi-Fi or hotspot come and go whenever they like, also in the middle of a guardian's fight.
 - **Go your own ways.** Camps, deer, the dead at night and legendary animals wake up around every player, also in different lands. The world goes on while the host reads a page, talks, watches a film or sits in a house.

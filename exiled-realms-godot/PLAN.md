@@ -6,7 +6,7 @@ Any new chat can go on from here: read this file, then `BUILD_STATUS.md`, `DECIS
 - [x] **Part 1, fixes (0.14.0).** Wake at the last waystone touched. Auto graphics save power, "Cool phone". Very low for 3-4 GB, choice on first start, one land in memory, limits tested in every land, OpenGL fallback. Nothing lost for good. Bug check.
 - [x] **Part 2, multiplayer like Minecraft (0.15.0), same Wi-Fi or hotspot.** The host opens his world, friends come and go at any time, explore, quest and fight together or apart. The world is saved with everybody's place; friends keep hero, level and items.
 - [ ] **Part 2b, internet play.** The free choices were told to the owner on 28 December 2026: a Cloudflare relay (the builder's pick), Epic Online Services, or the Tailscale app. **Waiting for his choice.** It does not hold up the other parts.
-- [ ] **Part 3, Crystal Underworld and Nyx** (kit: level 34, guardian level 39, amethyst, the Hanging Labyrinth).
+- [x] **Part 3, Crystal Underworld and Nyx (0.16.0)** (kit: level 34, amethyst, the Hanging Labyrinth). To do before part 11: Moonpetal and Emberforge have about 32 people each; the rule says 50 or more.
 - [ ] **Part 4, Sunscorched Desert and the Forgotten King** (42 / 47, sapphire, the Buried Dominion).
 - [ ] **Part 5, Blackwater Swamp and the Puppeteer** (50 / 55, garnet, the Drowned Theatre).
 - [ ] **Part 6, Frost Peaks and Abaddon** (60 / 65, frost diamond, the Silent Maw).
@@ -19,6 +19,8 @@ Any new chat can go on from here: read this file, then `BUILD_STATUS.md`, `DECIS
 ## Every new land (parts 3 to 7) needs
 Its land, map, light and music; a village with 20 or more houses to enter, 50 or more people, an inn and night attacks; a chapter; three small villains with films, sad stories, voices and attacks that cannot be foreseen; the guardian with the kit's phases, clue and reward; 20 or more side quests that travel; a film of people bowing, then a cliffhanger.
 Then: add it to `Lands`, `tools/budget.gd` and `tests.gd`, make its light copies with `tools/build_lite.gd`, and keep it inside `Power.LIMIT`.
+
+How part 3 was made, in this order: `tools/make/underworld.py` and `spires.py` (land), `tools/build_valley.tscn -- under`, `tools/bake_trees.tscn -- under`, `umap.py` (map), `tools/people/ucast.py` and `spider.py`, `tools/build_people.gd`, `under_music.py`, then `game/deep.gd` (words and numbers), `underworld.gd` (land), `loom.gd` (films), `nyx.gd` and `spider.gd` (guardian), `tools/lines.gd` and `voices.py`. Everything that depends on a land goes through the lists in `game/lands.gd`.
 
 ## Rules that never change
 - No approved design is replaced and no feature removed without the owner's yes.

@@ -29,3 +29,6 @@
 - **Villains and guardians call everybody**, wherever they are, because these fights are made for the whole group. Everything else can be done apart.
 - **The night belongs to the host.** A friend who rests lets the host know that he would like to sleep.
 - **"Show the way" instead of jumping to a friend**, because of the owner's rule: travel only between touched waystones.
+- **Eight hands** (0.16.0). The kit says that a cave guide followed lost voices until the void folded her path into a web. The builder joined this to the caldera: Nyssa Vail went in after the forty-one of Emberforge, with eight people on one rope, and she never let go. Quill, Radek and Isolde are new and not in the kit; each let one small thing go wrong. Nyx's name, face, body, place, voice line and three phases are the kit's.
+- **Nyx is level 37 in the story, not 39.** The kit gives her 39, but the hero is 34 to 36 when he reaches her. Rematches go higher.
+- **The cave's ceiling is one light sheet of rock**, not a second landscape. It is far above the hero everywhere, and it costs little to draw.

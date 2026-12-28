@@ -114,7 +114,7 @@ func apply():
 	v.mesh_lod_threshold = s.lod
 	G.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if G.cfg.gfx != "High" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	RenderingServer.directional_shadow_atlas_set_size(s.atlas, true)
-	for i in 3:
+	for i in Lands.N:
 		var L := Lands.ground(i)
 		if L:
 			L.near_g = s.grass
@@ -127,7 +127,7 @@ func apply():
 	if s.lite != lite:
 		lite = s.lite
 		Lands.rebuild()
-	for i in 3:
+	for i in Lands.N:
 		thin(Lands.town_(i))
 	for p in G.props:
 		p.o.erase("trim")
