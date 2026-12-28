@@ -9,7 +9,7 @@ var land: Land
 var dust: CPUParticles3D
 var stone_t := 20.
 static func here(x: float) -> bool:
-	return x < -5000.
+	return x < -5000. and x > -7000.
 static func town(p: Vector3) -> bool:
 	return absf(p.x - X) < 60 and p.z > -44 and p.z < 100
 static func open() -> Underworld:
@@ -167,7 +167,7 @@ static func roads():
 		G.prop(GATE.x + 2.6, GATE.z + 3., "Ride back to Hearthcross", func(_p): Valley.ride_back(), {"back4": 1, "mark": false})
 		G.prop(GATE.x - 2.6, GATE.z + 3., "Ride to the Lava Caldera", func(_p): Caldera.ride_over(), {"back5": 1, "mark": false})
 static func first_stone() -> int:
-	return Game.data.shrines.size() - Deep.SHRINES.size()
+	return Game.data.shrines.size() - Sand.SHRINES.size() - Deep.SHRINES.size()
 static func ride_over():
 	var G := Game.I
 	Game.fx.play("ui", 1.6)

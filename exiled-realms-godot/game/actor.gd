@@ -19,7 +19,7 @@ var mouth: Mouth
 var real := "" # the motion that is really playing
 var seed_ := randi()
 var count := 0 # how many motions were started
-const PEOPLE := ["morthael", "deer", "horse", "horse1", "horse2", "horse3", "wolf", "wolf2", "dog", "sheep", "boar", "crawler", "threadling", "cwolf", "nyx"] # these are not people
+const PEOPLE := ["morthael", "deer", "horse", "horse1", "horse2", "horse3", "wolf", "wolf2", "dog", "sheep", "boar", "crawler", "threadling", "cwolf", "nyx", "stalker", "camel"] # these are not people
 ## Old names on the left, recorded human motion on the right, with the speed (m/s) it was walked at.
 const WALKS := {"r_walk": 1.28, "r_walk2": 1.50, "r_jog": 3.21, "r_run2": 4.35, "r_back": .65, "r_sneak": .93, "r_dead": .43, "r_dead2": .53, "r_limp": .49, "h_walk": 1.28, "h_jog": 3.21, "h_run": 4.35}
 const REST := {"w_stand": ["r_wait4", "r_idle", "r_wait4", "r_wait2", "w_stand"], "w_talk": ["r_talk", "r_talk2", "r_talk", "w_talk"], "k_Unarmed_Idle": ["p_guard"]}
@@ -40,7 +40,7 @@ func _init(k: String, tint := Color.WHITE, cloak := true):
 		mats.append(q)
 	outline()
 	blob()
-	if kind in ["garrick", "orsa", "aldric", "morthael", "tobin", "odile", "lucan", "vespera", "hask", "wenna", "dorn", "bellkeeper", "quill", "radek", "isolde", "nyx"]:
+	if kind in ["garrick", "orsa", "aldric", "morthael", "tobin", "odile", "lucan", "vespera", "hask", "wenna", "dorn", "bellkeeper", "quill", "radek", "isolde", "nyx", "kasim", "orhan", "samira", "king"]:
 		aura()
 	for i in sk.get_bone_count():
 		bones[sk.get_bone_name(i)] = i
@@ -166,7 +166,7 @@ func wake():
 ## Without sun shadows everybody stands on a soft round shade.
 static var shade: QuadMesh
 func slim(): # the many villagers get simpler sooner
-	mesh.lod_bias = (.45 if kind[0] in ["f", "v", "e", "u"] and kind.length() == 3 else .6 if kind in ["bram", "mara", "silas", "iona", "rowan", "traveler", "maeve", "ren", "asha", "brann", "sena", "korr", "orin", "nell", "irik"] else 1.) * Power.thick
+	mesh.lod_bias = (.45 if kind[0] in ["f", "v", "e", "u", "s"] and kind.length() == 3 else .6 if kind in ["bram", "mara", "silas", "iona", "rowan", "traveler", "maeve", "ren", "asha", "brann", "sena", "korr", "orin", "nell", "irik", "nadira", "farid", "zara"] else 1.) * Power.thick
 func blob():
 	if shade == null:
 		shade = QuadMesh.new()
@@ -187,12 +187,12 @@ func blob():
 func shadow(on: bool):
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 ## A thin light round the outline: warm for friends, cold or red for enemies, strongest for a villain.
-const EDGE := {"bram": "#ffc98a:.50", "mara": "#ffc98a:.50", "silas": "#ffc98a:.50", "iona": "#ffc98a:.50", "rowan": "#ffc98a:.50", "traveler": "#ffc98a:.50",
+const EDGE := {"nadira": "#ffc98a:.50", "farid": "#ffc98a:.50", "zara": "#ffc98a:.50", "kasim": "#ffc870:.9", "orhan": "#fff0d8:.8", "samira": "#8aa0ff:.9", "king": "#a8c4ff:.8", "husk": "#ffc060:.6", "sandsentry": "#ffc060:.6", "stalker": "#ff8a4a:.6", "bram": "#ffc98a:.50", "mara": "#ffc98a:.50", "silas": "#ffc98a:.50", "iona": "#ffc98a:.50", "rowan": "#ffc98a:.50", "traveler": "#ffc98a:.50",
 	"garrick": "#ff6a3a:1.0", "orsa": "#8ab8ff:1.0", "aldric": "#8aff9a:.7", "tobin": "#ffb070:.9", "odile": "#ff8a9a:.9", "lucan": "#dfe8ff:.9", "vespera": "#ffd0e0:1.1", "maeve": "#ffc98a:.50", "ren": "#ffc98a:.50", "asha": "#ffc98a:.50", "orin": "#ffc98a:.50", "nell": "#ffc98a:.50", "irik": "#ffc98a:.50", "quill": "#cbb8ff:.9", "radek": "#ffc870:.9", "isolde": "#e0d0ff:.9", "nyx": "#b090ff:.9", "threadling": "#b090ff:.7", "cwolf": "#a0a8ff:.6", "sentinel": "#a07aff:.7", "brann": "#ffc98a:.50", "sena": "#ffc98a:.50", "korr": "#ffc98a:.50", "hask": "#ffa050:.9", "wenna": "#ffe08a:.9", "dorn": "#ffb48a:.9", "bellkeeper": "#ff9a4a:.45", "sentry": "#ff7a2a:.6", "crawler": "#ff7a2a:.6", "morthael": "#9affc0:.90",
 	"raider": "#ff5a3a:.42", "raider2": "#ff5a3a:.42", "raider3": "#ff5a3a:.42", "z1": "#b8e07a:.45", "z2": "#b8e07a:.45", "z3": "#b8e07a:.45", "z4": "#c08aff:.8", "wisp": "#8ad8ff:.5", "revenant": "#8ad8ff:.6", "wolf": "#ff8a6a:.30", "wolf2": "#ff8a6a:.30"}
 func outline(v := ""):
 	if v == "":
-		v = EDGE.get(kind, "#ffdcb0:.42" if kind[0] in ["f", "v", "e", "u"] and kind.length() == 3 else "")
+		v = EDGE.get(kind, "#ffdcb0:.42" if kind[0] in ["f", "v", "e", "u", "s"] and kind.length() == 3 else "")
 	if v != "":
 		var c := Color(v.get_slice(":", 0)).srgb_to_linear()
 		for q in mats:

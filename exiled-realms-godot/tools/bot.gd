@@ -30,6 +30,8 @@ func run():
 	if s.step >= g.at("ch02_4b"): s.pos = [-2000, -230]
 	if g.D.QUEST[int(a[1])].id.begins_with("ch03") and g.D.QUEST[int(a[1])].id > "ch03_1": s.pos = [-4000, 20]; s.gems = ["emerald", "moonstone"]
 	if g.D.QUEST[int(a[1])].id.begins_with("ch04") and g.D.QUEST[int(a[1])].id > "ch04_1": s.pos = [-6000, 20]; s.gems = ["emerald", "moonstone", "topaz"]
+	if g.D.QUEST[int(a[1])].id.begins_with("ch05"): s.pos = [-8000, 20]; s.altar = Desert.first_stone() + 1; s.lit = [s.altar]; s.gems = ["emerald", "moonstone", "topaz", "amethyst"]
+	if g.D.QUEST[int(a[1])].id in ["ch05_0", "ch05_1"]: s.pos = [-6000, 20]
 	if a.size() > 5: s.weapon = int(a[4]); s.armour = int(a[5])
 	for x in a: if x.begins_with("x="): for z in Trials.HARD: Trials.HARD[z] = float(x.substr(2))
 	for x in a: if x.begins_with("hero="): s.hero = x.substr(5); want = s.hero
@@ -40,10 +42,10 @@ func run():
 	if "veil" in a: var v = Veil.new(); g.add_child(v); v.enter(1)
 	var duel := ""
 	for x in a: if x.begins_with("duel="): duel = x.substr(5)
-	if duel in ["garrick", "orsa", "aldric", "morthael", "tobin", "odile", "lucan", "vespera", "hask", "wenna", "dorn", "bellkeeper", "quill", "radek", "isolde", "nyx"]: # a story villain, again and again
+	if duel in ["garrick", "orsa", "aldric", "morthael", "tobin", "odile", "lucan", "vespera", "hask", "wenna", "dorn", "bellkeeper", "quill", "radek", "isolde", "nyx", "kasim", "orhan", "samira", "king"]: # a story villain, again and again
 		await physics_frame; var won := 0; var N := 8; for x in a: if x.begins_with("n="): N = int(x.substr(2))
 		for n in N:
-			g.S.step = g.at({"garrick": "prologue_4c", "orsa": "ch01_2b", "aldric": "ch01_4b", "morthael": "ch01_5", "tobin": "ch02_1b", "odile": "ch02_2b", "lucan": "ch02_4b", "vespera": "ch02_5", "hask": "ch03_1b", "wenna": "ch03_2b", "dorn": "ch03_4b", "bellkeeper": "ch03_5", "quill": "ch04_1b", "radek": "ch04_2b", "isolde": "ch04_4b", "nyx": "ch04_5"}[duel]); g.setup(); g.S.level = int(a[2]); g.S.xp = 0; g.falls = [-1, 0]; g.S.hold = false; g.S.met = [duel]; g.S.pots.health_small = 5; g.P.dead = 0; g.P.hp = g.stat().hp; g.party.rally(true); g.P.mana = 80; g.S.ledger = []; g.fight = {}
+			g.S.step = g.at({"garrick": "prologue_4c", "orsa": "ch01_2b", "aldric": "ch01_4b", "morthael": "ch01_5", "tobin": "ch02_1b", "odile": "ch02_2b", "lucan": "ch02_4b", "vespera": "ch02_5", "hask": "ch03_1b", "wenna": "ch03_2b", "dorn": "ch03_4b", "bellkeeper": "ch03_5", "quill": "ch04_1b", "radek": "ch04_2b", "isolde": "ch04_4b", "nyx": "ch04_5", "kasim": "ch05_1b", "orhan": "ch05_2b", "samira": "ch05_4b", "king": "ch05_5"}[duel]); g.setup(); g.S.level = int(a[2]); g.S.xp = 0; g.falls = [-1, 0]; g.S.hold = false; g.S.met = [duel]; g.S.pots.health_small = 5; g.P.dead = 0; g.P.hp = g.stat().hp; g.party.rally(true); g.P.mana = 80; g.S.ledger = []; g.fight = {}
 			if duel in Lands.BOSS: g.start_boss()
 			else: g.meet_mini(duel, Vector2(Trials.READY[duel].at[0], Trials.READY[duel].at[1]), 0., Trials.READY[duel].lv)
 			var t1 := 0.; var left := 1.
@@ -140,13 +142,13 @@ func think():
 	var bd := 1e9
 	var B = g.boss
 	for f in g.targets():
-		if f is Vespera.Bell and not f.real: continue
+		if (f is Vespera.Bell or f is King.Guard) and not f.real: continue
 		var d: float = f.global_position.distance_to(P.position) - (6. if f.is_in_group("seal") else 0.)
 		if B and B.sealed() and not f.is_in_group("seal"): continue
 		if f.awake and d < bd and (d < 12 or B):
 			bd = d
 			T = f
-	if B and B.phase == 3 and B.exposed <= 0:
+	if B and (B.phase == 3 or B is King and B.phase == 2) and B.exposed <= 0:
 		for q in B.graves:
 			if q.visible:
 				T = null
@@ -165,12 +167,21 @@ func think():
 			return
 		else:
 			tp = go[0]
+			if g.q().kind == "suns" and g.S.prog.size() < 3: var su: Array = g.q().at[g.S.prog.size()]; tp = Vector3(su[0], 0, su[1])
 	if B is Bellkeeper: # behind a pillar for the final toll
 		if B.s == "final" and B.t > 0:
 			for i in 6:
 				var w_ := i / 6. * TAU + PI / 6.; var c_: Vector2 = Game.AR + Vector2(sin(w_), cos(w_)) * 13.4; var o_ := (c_ - Vector2(B.position.x, B.position.z)).normalized(); var p_ := c_ + o_ * 1.9
 				if i == 0 or p_.distance_to(Vector2(P.position.x, P.position.z)) < Vector2(tp.x, tp.z).distance_to(Vector2(P.position.x, P.position.z)): tp = Vector3(p_.x, 0, p_.y)
 			T = null
+	if B is King: # on the blue road while the army comes, on a crown sign when he judges
+		if not B.march.is_empty() and B.march.t > -1.2 and B.march.t < 5.:
+			var dr := Vector2(sin(B.march.q), cos(B.march.q)); var sd := Vector2(cos(B.march.q), -sin(B.march.q)); var me := Vector2(P.position.x, P.position.z) - Game.AR; var u: float = -16. + maxf(0., B.march.t) * King.PACE
+			if absf(me.dot(sd) - B.march.gap) > 1.3 and me.dot(dr) > u - 1.: var pt: Vector2 = Game.AR + dr * me.dot(dr) + sd * B.march.gap; tp = Vector3(pt.x, 0, pt.y); T = null
+		if B.s == "judge" and B.t > 0 and B.judged.size():
+			var near_: Vector3 = B.judged[0]
+			for c in B.judged: if c.distance_to(P.position) < near_.distance_to(P.position): near_ = c
+			tp = near_; T = null; dodge = false
 	if B is Nyx and T == null and B.sealed() and B.seals.is_empty(): # she hangs from the roof: keep moving, out of the way
 		T = null
 		var w1 := t * .35; tp = Vector3(Game.AR.x + sin(w1) * 8., 0, Game.AR.y + cos(w1) * 8.)
@@ -183,7 +194,7 @@ func think():
 		P.roll()
 		return
 	var n: Dictionary = g.nearest()
-	if not T and not n.is_empty() and n.label not in ["Greet", "Fish", "Go in", "Ride back to Hearthcross", "Ride to Cherry Blossom Valley"] and not (n.label == "Ride to the Lava Caldera" and Lands.now() >= 2) and not (n.label == "Ride to the Crystal Underworld" and Lands.now() == 3) and not (n.label.begins_with("Ride to") and not g.q().id.substr(0, 4) == ("ch04" if "Underworld" in n.label else "ch03" if "Caldera" in n.label else "ch02")) and (d < 2.6 or n.label in ["Cleanse the grave", "Put out the vow candle"]):
+	if not T and not n.is_empty() and not (n.label.begins_with("Touch the ") and g.q().kind == "suns" and n.label != "Touch the %s sun" % Desert.SUN[mini(2, g.S.prog.size())]) and n.label not in ["Greet", "Fish", "Go in", "Ride back to Hearthcross", "Ride to Cherry Blossom Valley"] and not (n.label == "Ride to the Lava Caldera" and Lands.now() >= 2) and not (n.label == "Ride to the Crystal Underworld" and Lands.now() == 3) and not (n.label == "Ride to the Sunscorched Desert" and Lands.now() == 4) and not (n.label.begins_with("Ride to") and not g.q().id.substr(0, 4) == ("ch05" if "Desert" in n.label else "ch04" if "Underworld" in n.label else "ch03" if "Caldera" in n.label else "ch02")) and (d < 2.6 or n.label in ["Cleanse the grave", "Claim the standard", "Put out the vow candle"]):
 		n.go.call()
 		return
 	if d > (1.6 if T else .8):

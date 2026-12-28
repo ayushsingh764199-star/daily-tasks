@@ -1005,7 +1005,7 @@ func tick(dt: float):
 		mb = Game.I.legend
 	bossbox.visible = Game.I.state == "play" and ((b != null and not b.over) or mb != null)
 	if b:
-		boss_n.text = "Vespera, the Mourning Bride" if b is Vespera else "The Bellkeeper, Herald of the Final Toll" if b is Bellkeeper else "Nyx, the Ceiling Dweller" if b is Nyx else "Morthael, the Grave God"
+		boss_n.text = "Vespera, the Mourning Bride" if b is Vespera else "The Bellkeeper, Herald of the Final Toll" if b is Bellkeeper else "Nyx, the Ceiling Dweller" if b is Nyx else "The Forgotten King" if b is King else "Morthael, the Grave God"
 		bars.boss.value = b.hp / b.top
 		boss_s.text = b.status()
 	elif mb:
@@ -1409,7 +1409,7 @@ func screen(n: String):
 			t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			v.add_child(t)
-			text.call("Open now: the Open Grassland, the Haunted Forest, Cherry Blossom Valley, the Lava Caldera and the Crystal Underworld. The other realms come in later updates.")
+			text.call("Open now: the Open Grassland, the Haunted Forest, Cherry Blossom Valley, the Lava Caldera, the Crystal Underworld and the Sunscorched Desert. The other realms come in later updates.")
 		"journal":
 			head.call("Journal")
 			Pages.journal(self, v)
@@ -1597,11 +1597,14 @@ func screen(n: String):
 			var hers: bool = Game.I.guardian() == "vespera"
 			var his: bool = Game.I.guardian() == "bellkeeper"
 			var nyx: bool = Game.I.guardian() == "nyx"
-			head.call("Moonveil Cathedral" if hers else "The Basalt Citadel" if his else "The Hanging Labyrinth" if nyx else "The Gravewood Ossuary", false)
-			text.call("The petals have stopped in the air. Somebody in there is singing, a little flat." if hers else "The chains on the bridge are shaking. In there, something enormous is counting." if his else "It is very quiet under the arch. Then somebody that you miss says your name, from above." if nyx else "Something very old is standing in the fog. It has been waiting.", 36)
-			text.call("Recommended level %d. You are level %d, with %d health potions." % [22 if hers else 28 if his else 34 if nyx else 15, S.level, S.pots.health_small])
+			var king: bool = Game.I.guardian() == "king"
+			head.call("Moonveil Cathedral" if hers else "The Basalt Citadel" if his else "The Hanging Labyrinth" if nyx else "The Throne Without a Name" if king else "The Gravewood Ossuary", false)
+			text.call("The petals have stopped in the air. Somebody in there is singing, a little flat." if hers else "The chains on the bridge are shaking. In there, something enormous is counting." if his else "It is very quiet under the arch. Then somebody that you miss says your name, from above." if nyx else "Candles, and a long red carpet. At the end of it, somebody stands up. He seems to be hoping that you will introduce yourself first." if king else "Something very old is standing in the fog. It has been waiting.", 36)
+			text.call("Recommended level %d. You are level %d, with %d health potions." % [22 if hers else 28 if his else 34 if nyx else 40 if king else 15, S.level, S.pots.health_small])
 			if hers:
 				text.call("Watch the petals. They only fall on what is real: the true bride, and the true bells.", 30, GOLD)
+			if king:
+				text.call("Break only the guard with the burning crown. Stand on the blue road when the army comes, and on a crown sign when he judges you.", 30, GOLD)
 			if nyx:
 				text.call("Watch the floor for the circle, not the ceiling for her. When she misses, she lies open. When she climbs, cut the four threads that hold her.", 30, GOLD)
 			if his:
@@ -1638,6 +1641,13 @@ func screen(n: String):
 				text.call("You carry the Topaz of Resonance. Inside the bell somebody has scratched eight signs in a ring. One of them is broken, and one of them is yours.", 36)
 				text.call("3070 experience, 1385 gold, 2 blue diamonds and 7 forge ore.", 30, GOLD)
 				text.call("It is quiet in the caldera, for the first time in twenty years. Go back to Brann.")
+				v.add_child(button("Keep playing", func(): close(); Game.I.setup(); Game.I.roam(), true))
+				return
+			if Game.I.god == "king":
+				head.call("Idris Amar rests", false)
+				text.call("You carry the Sapphire of Dominion. When you hold it up, you can hear every person in Saffron Court remembering something at the same time. It sounds like a market.", 36)
+				text.call("4190 experience, 1945 gold, 2 blue diamonds and 11 forge ore.", 30, GOLD)
+				text.call("The throne is empty. Go back to Nadira. She will want to know how it is spelt.")
 				v.add_child(button("Keep playing", func(): close(); Game.I.setup(); Game.I.roam(), true))
 				return
 			if Game.I.god == "nyx":
@@ -1887,7 +1897,7 @@ func talk(id: String):
 	var T: Dictionary = Game.D.TALK[id]
 	var q := Game.I.q()
 	var first: bool = not id in S.met
-	var L: Array = (T.first if first else Words.KEEP[id][Ember.stage() if Ember.TALK.has(id) else Deep.stage() if Deep.TALK.has(id) else Vale.stage() if Vale.TALK.has(id) else Words.stage()] if Words.KEEP.has(id) else T.again).duplicate()
+	var L: Array = (T.first if first else Words.KEEP[id][Ember.stage() if Ember.TALK.has(id) else Deep.stage() if Deep.TALK.has(id) else Sand.stage() if Sand.TALK.has(id) else Vale.stage() if Vale.TALK.has(id) else Words.stage()] if Words.KEEP.has(id) else T.again).duplicate()
 	var after := []
 	if first:
 		S.met.append(id)
@@ -1914,6 +1924,12 @@ func talk(id: String):
 	if id == "brann" and q.id == "ch04_0":
 		L = ["Put your hand on the wall. …There. Two short, and then one more. It’s been going since the night that the bell stopped.", "It isn’t ours. Ours came up. We counted. So somebody else is down there, on the other side.", "There’s a door at the bottom of the old shaft. We never opened it. The other side of it has a town called Prismhold, or it used to.", "Ask for Orin. He’s a crystal smith. And if somebody down there calls you by your name, look UP before you answer. That’s all that the last letter said."]
 		after.append(func(): Underworld.ride_over())
+	if id == "orin" and q.id == "ch05_0":
+		L = ["That’s sand. In a CAVE. …Give me that. Who makes a crown and doesn’t sign it?", "Somebody did sign it. Look, there, under my glass. Five letters. And somebody’s taken a file to them. That’s not wear. That’s work.", "There’s only one place with sand that colour. Behind the knocking door there’s a stair, and it goes up for a day and a half, and at the top it’s so bright that you’ll cry. They call it Saffron Court.", "Ask for Nadira. She digs up names. And if a kind man asks you for something small, say NO. My uncle said yes. He came home, and he didn’t know what a spoon was."]
+		after.append(func(): Desert.ride_over())
+	if id == "nadira" and q.id == "ch05_6":
+		L = ["It’s stopped. Did you feel that? The sun went down, and nobody came.", "Idris. Idris AMAR. Five letters! Oh, you silly old man. It was on the nursery wall. It says ‘PAPA IS IDRIS’. It’s got ARROWS.", "He’d done something terrible. I know. I’ve got the list. But somebody ought to say it to him, properly, just once. I’d like it to be me.", "Then come to the square. I’ve something to shout at a friend of mine. It’s about a bucket."]
+		after.append(func(): if Chapters.finished(Chapters.all()[5]): screen("chapter"))
 	if id == "orin" and q.id == "ch04_6":
 		L = ["She’s down? She’s… is she in one piece? Good. Good. I’ll bring my small tools.", "She taught me to climb. I was a fat little boy, and nobody else would. She tied me to her own belt.", "Eight hands. I’ll have to go slowly. I’m not going to cut a single one of them. I’m going to ASK them to let go.", "Come up to the square after. They want to say something to you. They’ve been practising. Try to look surprised."]
 		after.append(func(): if Chapters.finished(Chapters.all()[4]): screen("chapter"))
@@ -2056,7 +2072,7 @@ func topics(f: Folk, words: String, used: Array):
 	if Game.woods(f.home) and st == 0:
 		st = 1
 	if not f.kid and not "about" in used:
-		b.add_child(button(("About the bride" if not Vale.after() else "About the day after") if Valley.here(f.home.x) else ("About the bell" if not Ember.after() else "About the quiet") if Lands.of(f.home.x) == 2 else ("About the ceiling" if not Deep.after() else "About the eight") if Lands.of(f.home.x) == 3 else "About " + Words.NAME[st], about.bind(f, st, used + ["about"])))
+		b.add_child(button(("About the bride" if not Vale.after() else "About the day after") if Valley.here(f.home.x) else ("About the bell" if not Ember.after() else "About the quiet") if Lands.of(f.home.x) == 2 else ("About the ceiling" if not Deep.after() else "About the eight") if Lands.of(f.home.x) == 3 else ("About the king" if not Sand.after() else "About Idris") if Lands.of(f.home.x) == 4 else "About " + Words.NAME[st], about.bind(f, st, used + ["about"])))
 	if not "news" in used and ("who" in used or "mind" in used or "about" in used): # never more answers than a hand has fingers
 		b.add_child(button("Any news?", func(): Game.fx.play("talk"); topics(f, Souls.news().pick_random(), used + ["news"])))
 	b.add_child(button("Goodbye", talk_done, a.is_empty()))
@@ -2353,7 +2369,7 @@ func lines(id: String, T: Dictionary, L: Array, i: int, after: Array, ask: Array
 		b.add_child(button("Not now", done))
 		b.add_child(button("I’ll do it", func(): Game.S.side[sd.id] = {"got": []}; Game.I.sides(); toast(sd.title, sd.text); done.call(); Game.I.save(), true))
 	else:
-		var a := Game.I.quests.about(T.name) if Ember.TALK.has(id) or Deep.TALK.has(id) else []
+		var a := Game.I.quests.about(T.name) if Ember.TALK.has(id) or Deep.TALK.has(id) or Sand.TALK.has(id) else []
 		if a.size() and a[0] != "wait" and (a[0] != "new" or Game.I.quests.can(a[1])):
 			var qb := button("Can I help?" if a[0] == "new" else "It’s done" if a[0] == "back" else "I’m here about something", helped.bind(Game.I.folk[id], a, []), true)
 			qb.name = "Quest"

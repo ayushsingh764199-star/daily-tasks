@@ -1,5 +1,17 @@
 # Changes
 
+## 0.17.0
+- **The Sunscorched Desert, the sixth land.** Dunes with wind ripples, sandstone cliffs and arches, an oasis with palms, a reed pond, three ruins, a great sundial and a throne hall that the sand has half swallowed. 17 places to find. Sandstorms take away the view for a while: follow the lamps and the standing stones.
+- **Saffron Court**: 23 houses to go into, 54 people with their own lives and voices, awnings over the street, camels, an inn, an archive, and the king's men who come for the tax at night.
+- **Chapter 5, A Crown Without a Name**, in 11 steps: a crown with the name filed off, three tablets, three pumps, the archive, the three suns.
+- **The Forgotten King**, as in the approved art: a bare skull, a crown of thorns, long white hair, black plate and a ruined red mantle. Four stone guards rise, and only one is real. Then three standards, while an army of blue light marches through the hall and leaves one safe road. Then he judges you: stand on a crown sign.
+- **Three villains on the way**, each with a film in their own voice: Kasim Vell, the Man Who Took a Little; Orhan Sool, He Carved Them Smiling; Samira Dane, the Last Scribe.
+- **20 side quests**, three of them from the kit (Caravan of the Dunes, Oasis Keeper, The Hidden Archive).
+- New enemies: royal husks, stone sentries, dune stalkers.
+- 9 films, two pieces of music, 544 spoken lines, 23 charms, a coat for Bramble, 18 chests, 10 waystones, bounties in the new land.
+- Fixed: in Prismhold you could not stand on roofs and walls. The game looked up their height in the wrong land.
+- The way in: speak to Orin in Prismhold after Nyx.
+
 ## 0.16.1
 - The test on the simulated Android phone now also visits Prismhold and the Hanging Labyrinth. Nothing changed for players.
 

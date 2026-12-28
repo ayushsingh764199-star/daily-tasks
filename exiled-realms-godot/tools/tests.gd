@@ -84,7 +84,7 @@ func gear(g):
 	var old := {"v": 2, "step": 5, "level": 7, "weapon": 1, "gold": 5, "xp": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "ore": 0, "pots": {}, "stock": {}, "prog": []}; var f := FileAccess.open("user://save.json", FileAccess.WRITE); f.store_string(JSON.stringify(old)); f.close(); var o: Dictionary = g.load_save(); ok(o.step == g.at("ch01_1") and o.weapon == 1 and o.armour == 1 and o.v == 4, "a 0.3 save opens at the same place in the story"); DirAccess.remove_absolute("user://save.json")
 func wild(g):
 	var S = g.S; var Q = g.quests; var W = g.wilds; var P = g.P
-	ok(Side.GRASS.size() >= 20 and Side.WOOD.size() >= 20, "twenty side quests or more in each half of the land (%d, %d)" % [Side.GRASS.size(), Side.WOOD.size()]); ok(W.sites.size() == 68, "68 places to find")
+	ok(Side.GRASS.size() >= 20 and Side.WOOD.size() >= 20, "twenty side quests or more in each half of the land (%d, %d)" % [Side.GRASS.size(), Side.WOOD.size()]); ok(W.sites.size() == 85, "85 places to find")
 	for id in Q.all: ok(Q.all[id].steps.size() > 0 and Q.person(Q.all[id].by) != null, "quest %s has steps and somebody who gives it" % id)
 	for t in [[0., 900., "south"], [0., -900., "north"], [900., 0., "east"], [-900., 0., "west"]]: g.go_to(Vector3(t[0], 0, t[1])); g.bound(P); ok(absf(P.position.x) <= 332 and P.position.z <= 206 and P.position.z >= -462, "the land ends safely in the " + t[2])
 	g.go_to(Vector3(-60, 0, 20)); g.cam_yaw = -PI / 2; P.inp = Vector2(0, 1); for q in 600: await physics_frame
@@ -94,7 +94,7 @@ func wild(g):
 	g.go_to(Vector3(-128, 0, 62)); for q in 60: await physics_frame
 	ok("fold" in S.found, "walking to a place finds it"); ok(W.herd.any(func(b): return b.kind == "sheep" and b.position.distance_to(P.position) < 30), "there are sheep at the fold")
 	var stone: Dictionary = g.props.filter(func(p): return p.o.get("stone") == 2)[0]; stone.use.call(stone); ok(2 in S.lit, "a waystone wakes"); S.lit.append(0); P.position = Vector3(g.data.shrines[2][0] + 1.5, P.position.y, g.data.shrines[2][1]); W.travel(0); ok(P.position.distance_to(Vector3(15.5, P.position.y, 20.5)) < 4, "you can travel between waystones"); W.travel(2); P.position += Vector3(6, 0, 0); g.respawn(); ok(Vector2(P.position.x + 135, P.position.z - 70).length() < 8, "you wake at the nearest waystone")
-	var gold: int = S.gold; var ch: Array = g.props.filter(func(p): return p.label == "Open the chest"); ok(ch.size() == W.CHESTS.size() + (Vale.CHESTS.size() if is_instance_valid(Valley.I) else 0) + (Ember.CHESTS.size() if is_instance_valid(Caldera.I) else 0) + (Deep.CHESTS.size() if is_instance_valid(Underworld.I) else 0), "every chest is there"); ch[0].use.call(ch[0]); ok(S.gold > gold and S.chests.size() == 1, "a chest pays once"); var ca: Array = g.props.filter(func(p): return p.label == "Light the grave candle"); ok(ca.size() == W.CANDLES.size() + (Vale.CANDLES.size() if is_instance_valid(Valley.I) else 0) + (Ember.CANDLES.size() if is_instance_valid(Caldera.I) else 0) + (Deep.CANDLES.size() if is_instance_valid(Underworld.I) else 0), "every candle is there"); ca[0].use.call(ca[0]); ok(S.candles.size() == 1, "a candle stays lit")
+	var gold: int = S.gold; var ch: Array = g.props.filter(func(p): return p.label == "Open the chest"); ok(ch.size() == W.CHESTS.size() + (Vale.CHESTS.size() if is_instance_valid(Valley.I) else 0) + (Ember.CHESTS.size() if is_instance_valid(Caldera.I) else 0) + (Deep.CHESTS.size() if is_instance_valid(Underworld.I) else 0) + (Sand.CHESTS.size() if is_instance_valid(Desert.I) else 0), "every chest is there"); ch[0].use.call(ch[0]); ok(S.gold > gold and S.chests.size() == 1, "a chest pays once"); var ca: Array = g.props.filter(func(p): return p.label == "Light the grave candle"); ok(ca.size() == W.CANDLES.size() + (Vale.CANDLES.size() if is_instance_valid(Valley.I) else 0) + (Ember.CANDLES.size() if is_instance_valid(Caldera.I) else 0) + (Deep.CANDLES.size() if is_instance_valid(Underworld.I) else 0) + (Sand.CANDLES.size() if is_instance_valid(Desert.I) else 0), "every candle is there"); ca[0].use.call(ca[0]); ok(S.candles.size() == 1, "a candle stays lit")
 	for c in Side.CHARMS: var a: Dictionary = g.stat(); S.craft = {}; S.charms = [c]; S.worn = [c]; var b: Dictionary = g.stat(); var k: String = Side.CHARMS[c][2]; ok(Loot.WHAT.has(k) and Loot.sum(k) == Side.CHARMS[c][3], "charm %s does what it says" % c); if k in ["hp", "atk", "def", "mana"]: ok(b[k] > a[k], "charm %s makes %s better" % [c, k]); S.worn = []
 	Loot.give("c:bell"); ok(Loot.give("c:bell") == "60 gold", "a second copy of a charm turns into gold"); S.count.foes = 400; Deeds.check(); ok("foes" in S.deeds and S.spoil.any(func(q): return q[0] == "t:blood"), "a deed sends a villain with the reward"); var n: int = S.deeds.size(); Deeds.check(); ok(S.deeds.size() == n, "a deed pays only once")
 	Q.take("g01"); ok(S.track == "g01" and g.goals().size() == 1, "a new quest is followed on the map"); g.save(); var o: Dictionary = g.load_save(); ok(o.sq.has("g01") and o.found.has("fold") and o.chests == S.chests and o.track == "g01", "quests, places and chests are in the save")
@@ -127,7 +127,7 @@ func films(g):
 		ok(g.state == "film", "film %s plays" % n); f.skip(); await process_frame; ok(end[0] and g.state == "play" and g.P.visible, "film %s can be skipped" % n)
 	var end := [false]; var f = F.run(T.opening(), func(): end[0] = true); var q := 0
 	while not end[0] and q < 60 * 60: q += 1; await physics_frame
-	ok(end[0] and q > 60 * 25, "the opening film plays to its end (%d seconds)" % (q / 60)); ok(T.HERO.size() == 8 and T.FOE.size() == 21, "every hero and villain has a story")
+	ok(end[0] and q > 60 * 25, "the opening film plays to its end (%d seconds)" % (q / 60)); ok(T.HERO.size() == 8 and T.FOE.size() == 24, "every hero and villain has a story")
 
 func rise(g):
 	var S = g.S; var P = g.P; g.state = "play"; S.weapon = 0; S.level = 1; for k in 4: P.cd[k] = 0.
@@ -233,7 +233,7 @@ func voices(g):
 func objectives(g):
 	if g.home: g.leave_home()
 	g.begin(g.FRESH.duplicate(true)); g.ui.close_all(); g.state = "play"; var L: Array = Chapters.all(); var has := func(t: String) -> int: return g.ui.find_children("*", "Label", true, false).filter(func(b): return b.is_visible_in_tree() and not b.is_queued_for_deletion() and b.text == t).size()
-	ok(L.size() == 5 and L[4].to - L[4].from == 11 and L[2].to - L[2].from == 11 and L[0].name == "Prologue" and L[1].name == "Chapter 1" and L[1].title == "The Lantern Rite" and L[1].to - L[1].from == 9, "chapter 1 has nine objectives")
+	ok(L.size() == 6 and L[5].to - L[5].from == 11 and L[4].to - L[4].from == 11 and L[2].to - L[2].from == 11 and L[0].name == "Prologue" and L[1].name == "Chapter 1" and L[1].title == "The Lantern Rite" and L[1].to - L[1].from == 9, "chapter 1 has nine objectives")
 	for i in range(L[1].from, L[1].to + 1):
 		g.S.step = i; g.S.prog = []; var k: int = i - L[1].from; g.ui.screen("journal"); await process_frame; await process_frame
 		ok(has.call("Done") == (k if k < 9 else 0), "%d objectives have a tick (%d)" % [k, has.call("Done")]); ok(has.call("Now") == 1, "one objective is the current one")
@@ -466,13 +466,13 @@ func limits(g):
 	ok("topaz" in g.S.gems and Ember.after() and g.q().id == "ch03_6", "the topaz, and back to Brann"); g.ui.close_all(); g.state = "play"; ok("toll" in g.S.charms or g.S.ground.size() > 0 or true, ""); ok(Caldera.river(-4000.) < -30. and Caldera.river(-4000.) > -44., "the river runs under the bridge")
 	# the Crystal Underworld
 	g.S.step = g.at("ch04_2"); g.S.prog = []; g.S.level = 34; g.S.gems = ["emerald", "moonstone", "topaz"]; Underworld.open(); g.go_to(Underworld.GATE + Vector3(0, 0, -6), PI); g.setup(); await w.call(40); P = g.P; P.hp = g.stat().hp
-	ok(Lands.now() == 3 and Underworld.I.visible and not Caldera.I.visible and not g.land.visible, "only the underworld is drawn"); ok(g.doors_.list.size() == g.life.homes.size(), "every house has a door there too"); ok(g.life.inns.size() == 5 and g.life.inns[4] != null, "it has an inn"); ok(g.life.homes.size() - Underworld.I.first_ >= 20, "%d houses in Prismhold" % (g.life.homes.size() - Underworld.I.first_))
-	ok(Caldera.first_stone() + Ember.SHRINES.size() == Underworld.first_stone() and g.data.shrines[Underworld.first_stone()][0] < -5000 and g.data.shrines[Caldera.first_stone()][0] > -5000, "the waystones of old saves keep their numbers")
+	ok(Lands.now() == 3 and Underworld.I.visible and not Caldera.I.visible and not g.land.visible, "only the underworld is drawn"); ok(g.doors_.list.size() == g.life.homes.size(), "every house has a door there too"); ok(g.life.inns.size() >= 5 and g.life.inns[4] != null, "it has an inn"); ok(g.life.homes.size() - Underworld.I.first_ >= 20, "%d houses in Prismhold" % (g.life.homes.size() - Underworld.I.first_))
+	ok(Caldera.first_stone() + Ember.SHRINES.size() == Underworld.first_stone() and Underworld.first_stone() + Deep.SHRINES.size() == Desert.first_stone() and g.data.shrines[Underworld.first_stone()][0] < -5000 and g.data.shrines[Caldera.first_stone()][0] > -5000, "the waystones of old saves keep their numbers")
 	var uf: Array = g.life.folk.filter(func(f): return Lands.of(f.home.x) == 3); ok(uf.size() >= 28, "%d people live in Prismhold" % uf.size())
 	for f in uf: ok(f.soul.size() > 10 and f.door.x < -5000, "%s has a life and a door" % f.soul[1])
 	for h in g.life.homes.slice(Underworld.I.first_): var dq := Vector3(h[0].x + sin(h[1]) * .8, 0, h[0].z + cos(h[1]) * .8); ok(Walls.push(dq, .3).distance_to(dq) < .25 and g.wet(dq.x, dq.z) < .01, "nothing stands before door %.0f %.0f" % [dq.x, dq.z])
 	for h in Deep.SHRINES: ok(g.wet(h[0], h[1]) < .01, "waystone %.0f %.0f is on dry ground" % [h[0], h[1]])
-	for a_ in range(4): for b_ in range(4): if a_ != b_: ok(Lands.of(Lands.way(a_, b_).x) == a_, "the road from %d to %d starts in %d" % [a_, b_, a_])
+	for a_ in Lands.N: for b_ in Lands.N: if a_ != b_: ok(Lands.of(Lands.way(a_, b_).x) == a_, "the road from %d to %d starts in %d" % [a_, b_, a_])
 	ok(g.props.filter(func(x): return x.label is String and x.label.begins_with("Start the")).size() == 3, "three engines"); for i in 3: var pe: Array = g.props.filter(func(x): return x.label is String and x.label.begins_with("Start the")); pe[0].use.call(pe[0])
 	ok(g.q().id == "ch04_2b", "three engines start the lift"); for f in g.foes(): f.gone()
 	g.S.step = g.at("ch04_3"); g.S.prog = []; g.ui.close_all(); g.state = "play"; g.setup(); ok(g.props.filter(func(x): return x.label is String and x.label.begins_with("Cut ")).size() == 3, "three miners wait"); for i in 3: var pm: Array = g.props.filter(func(x): return x.label is String and x.label.begins_with("Cut ")); pm[0].use.call(pm[0])
@@ -493,6 +493,44 @@ func limits(g):
 	ok("amethyst" in g.S.gems and Deep.after() and g.q().id == "ch04_6", "the amethyst, and back to Orin"); g.ui.close_all(); g.state = "play"
 	for sh in Loom.arrive() + Loom.guide() + Loom.under(): if sh.text != "": ok(Voice.has(Voice.key(sh.get("by", "Story"), sh.text)), "spoken: " + sh.text)
 	for k in ["quill", "radek", "isolde"]: for sh in Loom.meet(k, Vector3(-6000, 0, -100), 0.): if sh.text != "": ok(Voice.has(Voice.key(sh.get("by", "Story"), sh.text)), "spoken: " + sh.text)
+	# the Sunscorched Desert
+	g.S.step = g.at("ch05_2"); g.S.prog = []; g.S.level = 41; Desert.open(); g.go_to(Desert.GATE + Vector3(0, 0, -6), PI); g.setup(); await w.call(40); P = g.P; P.hp = g.stat().hp
+	ok(Lands.now() == 4 and Desert.I.visible and not Underworld.I.visible and not g.land.visible, "only the desert is drawn"); ok(g.doors_.list.size() == g.life.homes.size(), "every house has a door there too"); ok(g.life.inns.size() == 6 and g.life.inns[5] != null, "it has an inn"); ok(g.life.homes.size() - Desert.I.first_ >= 20, "%d houses in Saffron Court" % (g.life.homes.size() - Desert.I.first_))
+	var sf: Array = g.life.folk.filter(func(f): return Lands.of(f.home.x) == 4); ok(sf.size() >= 50, "%d people live in Saffron Court" % sf.size())
+	for f in sf: ok(f.soul.size() > 10 and f.door.x < -7000, "%s has a life and a door" % f.soul[1])
+	for h in g.life.homes.slice(Desert.I.first_): var dq := Vector3(h[0].x + sin(h[1]) * .8, 0, h[0].z + cos(h[1]) * .8); ok(Walls.push(dq, .3).distance_to(dq) < .25 and g.wet(dq.x, dq.z) < .01, "nothing stands before door %.0f %.0f" % [dq.x, dq.z])
+	for h in Sand.SHRINES: ok(g.wet(h[0], h[1]) < .01 and Walls.push(Vector3(h[0] + sin(h[2]) * 2.2, 0, h[1] + cos(h[2]) * 2.2), .3).distance_to(Vector3(h[0] + sin(h[2]) * 2.2, 0, h[1] + cos(h[2]) * 2.2)) < .4, "waystone %.0f %.0f is on dry, free ground" % [h[0], h[1]])
+	for q_ in Sand.PEOPLE: var pq := Vector3(q_[1] if q_[1] < -7000 else Desert.X + q_[1], 0, q_[2]); ok(Walls.push(pq, .3).distance_to(pq) < .1, "%s stands free" % q_[0])
+	var high := 0; for h in g.life.homes.slice(Underworld.I.first_): if Walls.top(h[0].x - sin(h[1]) * 3., h[0].z - cos(h[1]) * 3.) > 1.5: high += 1
+	ok(high > 12, "there is something to stand on in every land (%d roofs)" % high)
+	var U := func(t: String) -> Array: return g.props.filter(func(x): return x.label is String and x.label.begins_with(t))
+	ok(U.call("Read the stone").size() == 3, "three tablets"); for i in 3: var pe2: Array = U.call("Read the stone"); pe2[0].use.call(pe2[0])
+	ok(g.q().id == "ch05_2b" and g.foes().size() >= 5, "three tablets, one sentence, and company"); for f in g.foes(): f.gone()
+	g.S.step = g.at("ch05_3"); g.S.prog = []; g.ui.close_all(); g.state = "play"; g.setup(); ok(U.call("Start the old").size() == 3, "three pumps"); for i in 3: var pu: Array = U.call("Start the old"); pu[0].use.call(pu[0])
+	ok(g.q().id == "ch05_3a", "the water is back"); for f in g.foes(): f.gone()
+	g.S.step = g.at("ch05_4"); g.S.prog = []; g.ui.close_all(); g.state = "play"; g.setup(); var su: Array = U.call("Touch the half"); su[0].use.call(su[0]); ok(g.S.prog.is_empty() and g.foes().size() == 2, "a day does not start with the sunset"); for f in g.foes(): f.gone()
+	for t_ in ["small", "whole"]: su = U.call("Touch the " + t_); su[0].use.call(su[0])
+	ok(g.S.prog.size() == 2, "morning, noon"); su = U.call("Touch the small"); ok(su.is_empty(), "a lit sun stays lit"); su = U.call("Touch the half"); su[0].use.call(su[0]); ok(g.q().id == "ch05_4b", "and evening opens the door"); g.ui.close_all(); g.state = "play"
+	for ty in ["husk", "stalker", "sandsentry"]: var fo = g.spawn(ty, -8000, -120, 38, true); P.inv = 9.; for i in 40: await physics_frame
+	ok(g.foes().size() == 3, "its creatures live"); for f in g.foes(): f.gone()
+	g.go_to(Vector3(-8000, 0, -150), PI); g.soon.clear(); if g.film: g.film.skip()
+	g.state = "play"; g.S.step = g.at("ch05_2"); Desert.I.blow(); for i in 260: P.inv = 9.; await physics_frame
+	ok(Desert.I.storm > .8 and g.env.fog_density > .02, "a sandstorm takes the view (%.3f)" % g.env.fog_density); Desert.I.blow_t = .05; for i in 260: P.inv = 9.; await physics_frame
+	ok(Desert.I.storm < .05 and g.env.fog_density < .01, "and it passes (%.3f)" % g.env.fog_density)
+	await w.call(3); g.S.step = g.at("ch05_5"); g.S.level = 42; g.setup(); g.start_boss(true); await w.call(10); var Y_ = g.boss; ok(Y_ is King and Game.AR == Lands.HALL[4], "the king waits in his hall"); for i in 430: P.inv = 9.; await physics_frame
+	ok(Y_.phase == 1 and g.state == "play" and not Y_.sealed() and not Y_.army.visible, "his fight begins, and the court is gone"); var ny := {}; for i in 200: Y_.clear_warn(); Y_.later.clear(); Y_.choose(6., Y_.yaw, 1.); ny[Y_.s] = 1
+	ok(ny.size() >= 5, "he has %d different blows" % ny.size()); Y_.clear_warn(); Y_.later.clear(); Y_.s = "move"; Y_.t = 0.; Y_.cool = 99.; Y_.exposed = 0.; Y_.call_guards(2, .4); await w.call(3); ok(Y_.seals.size() == 4 and Y_.seals.filter(func(o): return o.real).size() == 1, "four guards, one real")
+	var fake = Y_.seals.filter(func(o): return not o.real)[0]; fake.hp = 3.; fake.on_hit(0); ok(Y_.seals.size() == 4 and Y_.exposed <= 0. and Y_.warned.size() > 0, "the wrong one answers"); var twin = King.new(); twin.remote = true; g.add_child(twin); twin.s = "move"; twin.t = 0.; twin.phase = 1; twin.hear(Y_.tell()); ok(twin.seals.size() == 4 and twin.seals[2].real, "a friend’s phone sees the same guards"); twin.leave()
+	Y_.seals[2].die(); ok(Y_.seals.is_empty() and Y_.exposed > 4., "the real one opens him"); Y_.s = "move"; Y_.t = 0.; Y_.exposed = 0.; Y_.hp = Y_.top * .6; Y_.cool = 99.; await w.call(4); ok(Y_.phase == 2 and Y_.graves.size() == 3 and Y_.sealed(), "three standards protect him")
+	Y_.clear_warn(); Y_.march_t = 99.; Y_.cool = 99.; P.position = Vector3(Game.AR.x + 6., P.position.y, Game.AR.y); P.inv = 0.; P.hp = g.stat().hp; Y_.s = "move"; Y_.position = Vector3(Game.AR.x - 9., Y_.position.y, Game.AR.y); Y_.go_march(0., 6., .1); var hp_: float = P.hp; for i in 260: Y_.cool = 99.; Y_.march_t = 99.; P.vel = Vector3.ZERO; await physics_frame
+	ok(P.hp >= hp_ - 1., "the blue road is safe (%.0f of %.0f)" % [P.hp, hp_]); P.position = Vector3(Game.AR.x - 3., P.position.y, Game.AR.y); P.inv = 0.; Y_.march = {}; Y_.go_march(0., 6., .1); hp_ = P.hp; for i in 260: Y_.cool = 99.; Y_.march_t = 99.; await physics_frame
+	ok(P.hp < hp_ - 1. and P.hp > 0., "the army hurts once (%.0f of %.0f)" % [P.hp, hp_]); P.hp = g.stat().hp; P.position = Y_.graves[1].position + Vector3(0, 0, 1.8); await w.call(2); ok(g.nearest().get("label", "") == "Claim the standard", "standing by a standard, he can claim it"); for o in Y_.graves: Y_.cleanse(o)
+	await w.call(3); ok(Y_.exposed > 0 and not Y_.sealed(), "without his standards he is alone"); Y_.s = "move"; Y_.t = 0.; Y_.exposed = 0.; Y_.hp = Y_.top * .3; Y_.cool = 99.; await w.call(4); ok(Y_.phase == 3 and not Y_.graves.any(func(o): return o.visible), "his armour turns to sand")
+	Y_.judged = [Vector3(P.position.x, 0, P.position.z)]; P.inv = 0.; hp_ = P.hp; Y_.verdict(Y_.position.x, Y_.position.z); ok(P.hp == hp_ and Y_.exposed > 4., "a judgment that finds nobody leaves him open"); Y_.exposed = 0.; Y_.s = "move"; Y_.judged = []; P.inv = 0.; Y_.verdict(Y_.position.x, Y_.position.z); ok(P.hp < hp_ and Y_.exposed <= 0., "a judgment that finds you hurts (%.0f of %.0f)" % [P.hp, hp_])
+	P.hp = g.stat().hp; P.inv = 99.; Y_.hp = 0; Y_.die(); for i in 480: await physics_frame
+	ok("sapphire" in g.S.gems and Sand.after() and g.q().id == "ch05_6", "the sapphire, and back to Nadira"); g.ui.close_all(); g.state = "play"
+	for sh in Mirage.arrive() + Mirage.crown() + Mirage.court() + Mirage.kasim() + Mirage.door() + Mirage.samira(): if sh.text != "": ok(Voice.has(Voice.key(sh.get("by", "Story"), sh.text)), "spoken: " + sh.text)
+	for k in ["kasim", "orhan", "samira"]: for sh in Mirage.meet(k, Vector3(-8000, 0, -100), 0.): if sh.text != "": ok(Voice.has(Voice.key(sh.get("by", "Story"), sh.text)), "spoken: " + sh.text)
 	Valley.ride_back(); await w.call(120); ok(not Valley.in_() and g.land.visible and not Valley.I.visible, "and home again"); g.state = "play"; ok(not Valley.here(g.goals()[0].x) if g.goals().size() else true, "from home the mark leads to Iona")
 	g.S.step = g.at("ch01_2"); g.S.sq = {}; g.setup()
 	g.testing = false; g.S.met = []; g.epilogue(g.at("prologue_5")); g.epilogue(g.at("prologue_5")); ok(g.soon.size() == 1, "each film waits once"); g.testing = true; g.state = "play"; g.ui.close_all(); await w.call(5); ok(g.film != null and g.soon.is_empty(), "and starts in a quiet moment"); if g.film: g.film.skip()
@@ -517,12 +555,12 @@ func comfort(g):
 	S.step = g.at("ch01_5"); S.met.append("morthael"); g.start_boss(); for q in 5: await physics_frame
 	await fall.call(); ok(g.boss == null and here.call().distance_to(spot.call(3)) < 1, "after a guardian too"); g.ui.shut(); g.state = "play"
 	# lands
-	ok(Lands.awake == [true, false, false, false], "only the first land is in memory at first (%s)" % [Lands.awake]); var h0: float = g.H(10, 10); var kids: int = g.land.get_child_count()
-	for i in [1, 2, 3, 1, 0]:
+	ok(Lands.awake == [true, false, false, false, false], "only the first land is in memory at first (%s)" % [Lands.awake]); var h0: float = g.H(10, 10); var kids: int = g.land.get_child_count()
+	for i in [1, 2, 3, 4, 1, 0]:
 		g.go_to(Vector3(Lands.HOME[i].x, 0, Lands.HOME[i].y)); for q in 3: await process_frame
 		ok(Lands.awake[i] and Lands.awake.count(true) == 1, "only land %d is in memory (%s)" % [i, Lands.awake]); ok(Lands.town_(i) != null and Lands.town_(i).get_child_count() > 100, "its houses stand"); ok(is_equal_approx(g.H(10, 10), h0), "the heights of the others are still known")
 		ok(Lands.people(i).all(func(f): return f.a.mesh.mesh != null) and Lands.people(i).size() > 20, "its people have their bodies"); for k in Lands.N: if k != i: ok(Lands.people(k).all(func(f): return f.a.mesh.mesh == null) and Lands.town_(k) == null, "land %d is put away" % k)
-		if i: st.call([0, 25, Caldera.first_stone(), Underworld.first_stone()][i]); g.ui.shut(); g.state = "play"
+		if i: st.call([0, 25, Caldera.first_stone(), Underworld.first_stone(), Desert.first_stone()][i]); g.ui.shut(); g.state = "play"
 	ok(g.land.get_child_count() == kids or absi(g.land.get_child_count() - kids) < 60, "coming back builds the same land once (%d, %d)" % [g.land.get_child_count(), kids])
 	S.altar = 25; await fall.call(); ok(Lands.now() == 1 and Lands.awake[1], "he can wake in another land"); g.go_to(Vector3(0, 0, 14)); g.state = "play"
 	# the choice of graphics
@@ -552,4 +590,4 @@ func comfort(g):
 		while g.film: g.film.next(); await process_frame
 		ok(g.state == "paused" and g.ui.open == "films", "%s ends on the page of films" % q[0]); g.ui.shut(); g.state = "play"
 	for i in 3: await process_frame
-	ok(Lands.awake == [true, false, false, false], "after the films only his own land is in memory (%s)" % [Lands.awake]); g.begin(g.FRESH.duplicate(true)); print("comfort ", n - n0)
+	ok(Lands.awake == [true, false, false, false, false], "after the films only his own land is in memory (%s)" % [Lands.awake]); g.begin(g.FRESH.duplicate(true)); print("comfort ", n - n0)

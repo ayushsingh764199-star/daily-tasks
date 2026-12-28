@@ -17,7 +17,7 @@ static func legs(a: Actor, s: Dictionary, sp: float, dt: float, b := 0., low := 
 	if a.kind == "threadling":
 		Spider.legs(a, s, sp, dt, low, bite)
 		return
-	var dog := a.kind in ["wolf", "wolf2", "dog", "cwolf"]
+	var dog := a.kind in ["wolf", "wolf2", "dog", "cwolf", "stalker"]
 	s.ph = fmod(s.ph + dt * (2.8 + sp * (1.5 if dog else 1.9)) * clampf(sp * 3, 0, 1), TAU * 8)
 	s.g = lerpf(s.g, b, minf(1, dt * 1.8))
 	var ph: float = s.ph
@@ -65,7 +65,7 @@ func tick(dt: float):
 		return
 	a.shadow(d < 22)
 	var scare := 2.2 if kind == "sheep" else 8. if not P.crouch else 3.
-	if d < scare and P.speed > .4 and run <= 0 and not hold and kind != "dog":
+	if d < scare and P.speed > .4 and run <= 0 and not hold and kind != "dog" and kind != "camel":
 		var q := atan2(position.x - P.position.x, position.z - P.position.z) + randf_range(-.5, .5)
 		to = position + Vector3(sin(q), 0, cos(q)) * (6 if kind == "sheep" else 18)
 		run = 1.6 if kind == "sheep" else 3.

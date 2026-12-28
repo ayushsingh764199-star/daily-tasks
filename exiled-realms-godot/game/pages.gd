@@ -106,7 +106,7 @@ static func sheet(u: Ui) -> Texture2D:
 	if i == 0:
 		return u.land_tex
 	if not sheets.has(i):
-		sheets[i] = load("res://ui/land_%s.png" % ["", "v", "c", "u"][i])
+		sheets[i] = load("res://ui/land_%s.png" % ["", "v", "c", "u", "s"][i])
 	return sheets[i]
 static func whole(size: Vector2):
 	fit_ = size.y / (H - 14.) if size.x < 10 else minf(size.x / W, size.y / (H - 14.))
@@ -152,7 +152,8 @@ static func paint(u: Ui, m: Control, mark := Vector2.INF):
 	word.call("Cherry Blossom Valley", at.call(Valley.X, -432), 30, Color(1, .9, .93, .85))
 	word.call("Lava Caldera", at.call(Caldera.X, -432), 30, Color(1, .86, .7, .85))
 	word.call("Crystal Underworld", at.call(Underworld.X, -432), 30, Color(.86, .82, 1., .85))
-	for q in [["Prismhold", Underworld.X, 92], ["The Hanging Labyrinth", Underworld.X, -338], ["Moonpetal", Valley.X, 92], ["Moonveil Cathedral", Valley.X, -338], ["Emberforge", Caldera.X, 92], ["Basalt Citadel", Caldera.X, -338], ["Hearthcross", 0, -14], ["Lantern Hollow", 0, -122], ["The Ossuary", 0, -228]]:
+	word.call("Sunscorched Desert", at.call(Desert.X, -432), 30, Color(1., .92, .72, .85))
+	for q in [["Saffron Court", Desert.X, 92], ["The Throne Without a Name", Desert.X, -338], ["Prismhold", Underworld.X, 92], ["The Hanging Labyrinth", Underworld.X, -338], ["Moonpetal", Valley.X, 92], ["Moonveil Cathedral", Valley.X, -338], ["Emberforge", Caldera.X, 92], ["Basalt Citadel", Caldera.X, -338], ["Hearthcross", 0, -14], ["Lantern Hollow", 0, -122], ["The Ossuary", 0, -228]]:
 		word.call(q[0], at.call(q[1], q[2]), 25, Ui.INK)
 	for s in Game.I.wilds.sites:
 		var p: Vector2 = at.call(s.p.x, s.p.z)
@@ -183,12 +184,14 @@ static func paint(u: Ui, m: Control, mark := Vector2.INF):
 			var a: Array = Game.data.shrines[i]
 			ico.call("stone", at.call(a[0], a[1]), 30.)
 	var Q := Game.I.quests
-	var home := [0, 0, 0, 0, 0]
+	var home := [0, 0, 0, 0, 0, 0]
 	for n in Q.givers:
 		var a := Q.about(n)
 		if a.size() and a[0] == "new":
 			var p := Q.spot(n)
-			if zoom < 3.4 and Underworld.town(p):
+			if zoom < 3.4 and Desert.town(p):
+				home[5] += 1
+			elif zoom < 3.4 and Underworld.town(p):
 				home[4] += 1
 			elif zoom < 3.4 and Caldera.town(p):
 				home[3] += 1
@@ -200,9 +203,9 @@ static func paint(u: Ui, m: Control, mark := Vector2.INF):
 				home[1] += 1
 			else:
 				ico.call("ask", at.call(p.x, p.z), 30., Color("#ffd27a"))
-	for i in 5: # from far away, one sign for the whole village
+	for i in 6: # from far away, one sign for the whole village
 		if home[i]:
-			var p: Vector2 = at.call([16, 13, Valley.X + 24, Caldera.X + 24, Underworld.X + 24][i], [-16, -110, 30, 30, 30][i])
+			var p: Vector2 = at.call([16, 13, Valley.X + 24, Caldera.X + 24, Underworld.X + 24, Desert.X + 24][i], [-16, -110, 30, 30, 30, 30][i])
 			ico.call("ask", p, 30., Color("#ffd27a"))
 			word.call(str(home[i]), p + Vector2(30, 8), 24, Color("#ffd27a"))
 	for p in Game.I.props:
@@ -292,6 +295,7 @@ static func journal(u: Ui, v: VBoxContainer):
 	r.add_child(u.heading("Finished", "deed"))
 	r.add_child(u.card("Open Grassland: %d of %d" % [gr, Side.GRASS.size()], "Haunted Forest: %d of %d. Cherry Blossom Valley: %d of %d" % [wo, Side.WOOD.size(), Vale.SIDE.filter(func(x): return x.id in S.sqd).size(), Vale.SIDE.size()], null))
 	r.add_child(u.card("Lava Caldera: %d of %d" % [Ember.SIDE.filter(func(x): return x.id in S.sqd).size(), Ember.SIDE.size()], "Crystal Underworld: %d of %d" % [Deep.SIDE.filter(func(x): return x.id in S.sqd).size(), Deep.SIDE.size()], null))
+	r.add_child(u.card("Sunscorched Desert: %d of %d" % [Sand.SIDE.filter(func(x): return x.id in S.sqd).size(), Sand.SIDE.size()], "Beyond the knocking door.", null))
 	if S.count.get("bounty", 0) or S.veil:
 		r.add_child(u.card("Bounties: %d" % int(S.count.get("bounty", 0)), "The Veil: floor %d of 100" % int(S.veil), null))
 	if S.sqd.size():
@@ -381,14 +385,14 @@ static func seen() -> Array:
 		if k in S.met or Trials.beaten(k):
 			var p := Vector3(Trials.READY[k].at[0], 0, Trials.READY[k].at[1])
 			l.append([Mini.WHO[k].name, "How you met", func(): return Lands.meet(k, p, 0.), k])
-	for q in [["morthael", "Morthael", func(): return Tale.grave()], ["vespera", "Vespera", func(): return Reel.bride()], ["bellkeeper", "The Bellkeeper", func(): return Cinder.keeper()], ["nyx", "Nyx", func(): return Loom.guide()]]:
+	for q in [["morthael", "Morthael", func(): return Tale.grave()], ["vespera", "Vespera", func(): return Reel.bride()], ["bellkeeper", "The Bellkeeper", func(): return Cinder.keeper()], ["nyx", "Nyx", func(): return Loom.guide()], ["king", "The Forgotten King", func(): return Mirage.crown()]]:
 		if q[0] in S.met or Trials.beaten(q[0]):
 			l.append([q[1], "Before the battle", q[2], ""])
-	for q in [["film:valley", "ch02_1", "Cherry Blossom Valley", func(): return Reel.arrive()], ["film:caldera", "ch03_1", "The Lava Caldera", func(): return Cinder.arrive()], ["film:under", "ch04_1", "The Crystal Underworld", func(): return Loom.arrive()]]:
+	for q in [["film:valley", "ch02_1", "Cherry Blossom Valley", func(): return Reel.arrive()], ["film:caldera", "ch03_1", "The Lava Caldera", func(): return Cinder.arrive()], ["film:under", "ch04_1", "The Crystal Underworld", func(): return Loom.arrive()], ["film:desert", "ch05_1", "The Sunscorched Desert", func(): return Mirage.arrive()]]:
 		if q[0] in S.met or past.call(q[1]):
 			l.append([q[2], "The first day there", q[3], ""])
 	const NAME := {"garrick": ["What the girls heard", "After Garrick"], "orsa": ["The bell that rang alone", "After Orsa"], "aldric": ["The empty armour", "After Aldric"], "grass": ["Hearthcross bows", "The end of the grassland"], "forest": ["The forest bows", "The end of Chapter 1"],
-		"tobin": ["The empty chair", "After Tobin"], "vow": ["The vow stone", "Chapter 2"], "lucan": ["The groom", "After Lucan"], "valley": ["The valley bows", "The end of Chapter 2"], "hask": ["Forty-one", "After Hask"], "bells": ["Three bells", "Chapter 3"], "dorn": ["The open gate", "After Dorn"], "caldera": ["The caldera bows", "The end of Chapter 3"], "quill": ["Four thousand maps", "After Quill"], "web": ["The dark thread", "Chapter 4"], "isolde": ["A good one", "After Isolde"], "under": ["Prismhold bows", "The end of Chapter 4"]}
+		"tobin": ["The empty chair", "After Tobin"], "vow": ["The vow stone", "Chapter 2"], "lucan": ["The groom", "After Lucan"], "valley": ["The valley bows", "The end of Chapter 2"], "hask": ["Forty-one", "After Hask"], "bells": ["Three bells", "Chapter 3"], "dorn": ["The open gate", "After Dorn"], "caldera": ["The caldera bows", "The end of Chapter 3"], "quill": ["Four thousand maps", "After Quill"], "web": ["The dark thread", "Chapter 4"], "isolde": ["A good one", "After Isolde"], "under": ["Prismhold bows", "The end of Chapter 4"], "kasim": ["Biscuit", "After Kasim"], "door": ["The shadow at noon", "Chapter 5"], "samira": ["Five letters", "After Samira"], "court": ["The memories come home", "The end of Chapter 5"]}
 	for id in Epilogue.HAS:
 		var k: String = Epilogue.HAS[id]
 		if past.call(id) and not (k == "garrick" and Quests.fin("w18")):

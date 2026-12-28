@@ -31,4 +31,7 @@
 - **"Show the way" instead of jumping to a friend**, because of the owner's rule: travel only between touched waystones.
 - **Eight hands** (0.16.0). The kit says that a cave guide followed lost voices until the void folded her path into a web. The builder joined this to the caldera: Nyssa Vail went in after the forty-one of Emberforge, with eight people on one rope, and she never let go. Quill, Radek and Isolde are new and not in the kit; each let one small thing go wrong. Nyx's name, face, body, place, voice line and three phases are the kit's.
 - **Nyx is level 37 in the story, not 39.** The kit gives her 39, but the hero is 34 to 36 when he reaches her. Rematches go higher.
+- **The memory tax** (0.17.0). The kit says that the king sold his people's memories for a reign without end. The builder gave him a reason: a daughter, Noor, whom everybody else was beginning to forget. He paid first, with his name. Kasim, Orhan and Samira are new and not in the kit.
+- **The Forgotten King is level 43 in the story, not 47**, for the same reason as Nyx. Rematches go higher.
+- **Safe places are blue** in the king's fight: the road through his army and the crown signs. Red and gold still mean danger.
 - **The cave's ceiling is one light sheet of rock**, not a second landscape. It is far above the hero everywhere, and it costs little to draw.

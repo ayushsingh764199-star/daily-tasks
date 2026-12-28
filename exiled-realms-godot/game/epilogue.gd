@@ -26,6 +26,10 @@ static func film(k: String) -> Array:
 		"web": return Loom.web()
 		"isolde": return Loom.isolde()
 		"under": return Loom.under()
+		"kasim": return Mirage.kasim()
+		"door": return Mirage.door()
+		"samira": return Mirage.samira()
+		"court": return Mirage.court()
 	return forest()
 static func all() -> Array:
 	return HAS.values()

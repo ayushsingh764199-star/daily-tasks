@@ -111,4 +111,4 @@ static func bark(v: Node3D, k: String, what: String, now := false):
 	next_ = randf_range(9., 15.)
 	Game.I.voice(v, full(k), last)
 static func full(k: String) -> String:
-	return "Morthael" if k == "morthael" else "Vespera" if k == "vespera" else "The Bellkeeper" if k == "bellkeeper" else "Nyx" if k == "nyx" else Mini.WHO[k].name
+	return "Morthael" if k == "morthael" else "Vespera" if k == "vespera" else "The Bellkeeper" if k == "bellkeeper" else "Nyx" if k == "nyx" else "The Forgotten King" if k == "king" else Mini.WHO[k].name

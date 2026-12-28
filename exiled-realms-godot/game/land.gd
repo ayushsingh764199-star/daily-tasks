@@ -36,7 +36,7 @@ var cell := Vector2i(999, 999)
 var body: RID
 var shapes := []
 static func h(x: float, z: float) -> float:
-	var v := 0 if x >= -900. else 1 if x > -3000. else 2 if x > -5000. else 3
+	var v := 0 if x >= -900. else 1 if x > -3000. else 2 if x > -5000. else 3 if x > -7000. else 4
 	var m: PackedFloat32Array = maps.get(v, maps[0])
 	var a := clampf(x + OX - FAR * v, 0, N - 1.01)
 	var b := clampf(z + OZ, 0, N - 1.01)
@@ -45,7 +45,7 @@ static func h(x: float, z: float) -> float:
 	var u := a - i
 	return lerpf(lerpf(m[k], m[k + 1], u), lerpf(m[k + N], m[k + N + 1], u), b - int(b))
 func open(data: Dictionary, back := false):
-	name = ["Land", "Valley", "Caldera", "Under"][id]
+	name = ["Land", "Valley", "Caldera", "Under", "Desert"][id]
 	if id:
 		ox = OX - FAR * id
 		dir = Lands.DIR[id]
@@ -75,6 +75,9 @@ func open(data: Dictionary, back := false):
 		q.set_shader_parameter("hm", ht)
 		q.set_shader_parameter("wm", wt)
 		q.set_shader_parameter("tm", tt)
+		if id == 4: # sand instead of earth
+			q.set_shader_parameter("a4", load("res://tex/sand_ah.png"))
+			q.set_shader_parameter("n4", load("res://tex/sand_nr.png"))
 		m.append(q)
 	# the lowest and highest point of every square, so the phone can skip what is out of sight
 	var n := N / T
@@ -163,6 +166,9 @@ func water(tint: Texture2D):
 	if id == 3: # black water, with the light of the crystals in it
 		m.set_shader_parameter("deep", Color("#0a1a34"))
 		m.set_shader_parameter("shallow", Color("#3a6a86"))
+	if id == 4: # clear green water over pale sand
+		m.set_shader_parameter("deep", Color("#0c4a52"))
+		m.set_shader_parameter("shallow", Color("#4fb0a0"))
 	m.set_shader_parameter("tm", tint)
 	m.set_shader_parameter("org", Vector2(ox, OZ))
 	const C := 8
@@ -258,11 +264,11 @@ func _exit_tree():
 	shapes = []
 ## Trees: the real ones within 66 metres, a painted picture of each one beyond that.
 func forest(data: Dictionary):
-	for k in ["under/tree_u0", "under/tree_u1", "under/tree_u2"] if id == 3 else ["caldera/tree_c0", "caldera/tree_c1", "caldera/tree_c2"] if id == 2 else ["valley/tree_b0", "valley/tree_b1", "valley/tree_b2", "tree_g0", "tree_g1", "tree_d0", "tree_d2", "tree_d4"] if id == 1 else ["tree_g0", "tree_g1", "tree_g2", "tree_d0", "tree_d1", "tree_d2", "tree_d3", "tree_d4"]:
+	for k in ["desert/tree_s0", "desert/tree_s1", "desert/tree_s2"] if id == 4 else ["under/tree_u0", "under/tree_u1", "under/tree_u2"] if id == 3 else ["caldera/tree_c0", "caldera/tree_c1", "caldera/tree_c2"] if id == 2 else ["valley/tree_b0", "valley/tree_b1", "valley/tree_b2", "tree_g0", "tree_g1", "tree_d0", "tree_d2", "tree_d4"] if id == 1 else ["tree_g0", "tree_g1", "tree_g2", "tree_d0", "tree_d1", "tree_d2", "tree_d3", "tree_d4"]:
 		kinds.append([load("res://world/%s_trunk.res" % k), load("res://world/%s_leaves.res" % k)])
 	var m := ShaderMaterial.new()
 	m.shader = load("res://mat/fartree.gdshader")
-	m.set_shader_parameter("tex", load("res://tex/fartrees%s.png" % (["", "_v", "_c", "_u"][id])))
+	m.set_shader_parameter("tex", load("res://tex/fartrees%s.png" % (["", "_v", "_c", "_u", "_s"][id])))
 	var q := QuadMesh.new()
 	q.size = Vector2(1, 1)
 	q.center_offset = Vector3(0, .5, 0)

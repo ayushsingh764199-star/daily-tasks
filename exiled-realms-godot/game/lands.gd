@@ -1,42 +1,42 @@
 class_name Lands
-## Every land of the game, side by side from east to west. 0 = the first land, 1 = Cherry Blossom Valley, 2 = the Lava Caldera, 3 = the Crystal Underworld.
-const N := 4
-const X := [0., -2000., -4000., -6000.]
-const DIR := ["res://world/", "res://world/valley/", "res://world/caldera/", "res://world/under/"]
-const FILE := ["world", "valley", "caldera", "under"]
-const HALL := [Vector2(0, -205), Vector2(-2000, -300), Vector2(-4000, -300), Vector2(-6000, -300)] # where each guardian waits
-const DOOR := [Vector3(1.5, 0, -176), Vector3(-1998.5, 0, -272), Vector3(-3998.5, 0, -268), Vector3(-5998.5, 0, -262)] # outside his gate
-const HOME := [Vector2(0, 14), Vector2(-2000, 58), Vector2(-4000, 58), Vector2(-6000, 58)] # where the fallen wake up
-const GATE := [Vector3(16.4, 0, -10.2), Vector3(-2000, 0, 178), Vector3(-4000, 0, 178), Vector3(-6000, 0, 178)] # the road in
-const NAME := ["Open Grassland", "Cherry Blossom Valley", "Lava Caldera", "Crystal Underworld"]
-const TOWN := ["Hearthcross", "Moonpetal", "Emberforge", "Prismhold"]
-const BOSS := ["morthael", "vespera", "bellkeeper", "nyx"]
-const GEM := ["emerald", "moonstone", "topaz", "amethyst"]
-const STEP := ["ch01_5", "ch02_5", "ch03_5", "ch04_5"] # the step of the story that each guardian ends
-const GLOW := ["#5affa0", "#cfe4ff", "#ffb84a", "#a87aff"]
-const LEVEL := [0, 16, 26, 32] # recommended for walking about
-const FOE := [6, 17, 27, 33]
-const REALM := ["", "in the valley", "in the caldera", "in the underworld"]
-const BEASTS := [[], ["hollow", "hollow", "echo"], ["sentry", "crawler", "crawler"], ["threadling", "cwolf", "sentinel"]] # who lives there
-const CHIEF := ["", "hollow", "sentry", "sentinel"]
+## Every land of the game, side by side from east to west. 0 = the first land, 1 = Cherry Blossom Valley, 2 = the Lava Caldera, 3 = the Crystal Underworld, 4 = the Sunscorched Desert.
+const N := 5
+const X := [0., -2000., -4000., -6000., -8000.]
+const DIR := ["res://world/", "res://world/valley/", "res://world/caldera/", "res://world/under/", "res://world/desert/"]
+const FILE := ["world", "valley", "caldera", "under", "desert"]
+const HALL := [Vector2(0, -205), Vector2(-2000, -300), Vector2(-4000, -300), Vector2(-6000, -300), Vector2(-8000, -300)] # where each guardian waits
+const DOOR := [Vector3(1.5, 0, -176), Vector3(-1998.5, 0, -272), Vector3(-3998.5, 0, -268), Vector3(-5998.5, 0, -262), Vector3(-7998.5, 0, -250)] # outside his gate
+const HOME := [Vector2(0, 14), Vector2(-2000, 58), Vector2(-4000, 58), Vector2(-6000, 58), Vector2(-8000, 58)] # where the fallen wake up
+const GATE := [Vector3(16.4, 0, -10.2), Vector3(-2000, 0, 178), Vector3(-4000, 0, 178), Vector3(-6000, 0, 178), Vector3(-8000, 0, 178)] # the road in
+const NAME := ["Open Grassland", "Cherry Blossom Valley", "Lava Caldera", "Crystal Underworld", "Sunscorched Desert"]
+const TOWN := ["Hearthcross", "Moonpetal", "Emberforge", "Prismhold", "Saffron Court"]
+const BOSS := ["morthael", "vespera", "bellkeeper", "nyx", "king"]
+const GEM := ["emerald", "moonstone", "topaz", "amethyst", "sapphire"]
+const STEP := ["ch01_5", "ch02_5", "ch03_5", "ch04_5", "ch05_5"] # the step of the story that each guardian ends
+const GLOW := ["#5affa0", "#cfe4ff", "#ffb84a", "#a87aff", "#5a9aff"]
+const LEVEL := [0, 16, 26, 32, 38] # recommended for walking about
+const FOE := [6, 17, 27, 33, 38]
+const REALM := ["", "in the valley", "in the caldera", "in the underworld", "in the desert"]
+const BEASTS := [[], ["hollow", "hollow", "echo"], ["sentry", "crawler", "crawler"], ["threadling", "cwolf", "sentinel"], ["stalker", "husk", "sandsentry"]] # who lives there
+const CHIEF := ["", "hollow", "sentry", "sentinel", "sandsentry"]
 static func of(x: float) -> int:
-	return 0 if x >= -900. else 1 if x > -3000. else 2 if x > -5000. else 3
+	return 0 if x >= -900. else 1 if x > -3000. else 2 if x > -5000. else 3 if x > -7000. else 4
 static func realm(i: int) -> Node3D:
-	return (Valley.I if is_instance_valid(Valley.I) else null) if i == 1 else (Caldera.I if is_instance_valid(Caldera.I) else null) if i == 2 else (Underworld.I if is_instance_valid(Underworld.I) else null) if i == 3 else null
+	return (Valley.I if is_instance_valid(Valley.I) else null) if i == 1 else (Caldera.I if is_instance_valid(Caldera.I) else null) if i == 2 else (Underworld.I if is_instance_valid(Underworld.I) else null) if i == 3 else (Desert.I if is_instance_valid(Desert.I) else null) if i == 4 else null
 static func ready_(x: float) -> bool:
 	var i := of(x)
 	return i == 0 or realm(i) != null
 static func open(x: float) -> Node3D:
-	return Valley.open() if of(x) == 1 else Caldera.open() if of(x) == 2 else Underworld.open() if of(x) == 3 else null
+	return Valley.open() if of(x) == 1 else Caldera.open() if of(x) == 2 else Underworld.open() if of(x) == 3 else Desert.open() if of(x) == 4 else null
 ## Where the hero is, also while he is inside a house.
 static func now() -> int:
 	return of(Game.here().x) if Game.P != null else 0
 static func town(p: Vector3) -> bool:
-	return Valley.town(p) or Caldera.town(p) or Underworld.town(p)
+	return Valley.town(p) or Caldera.town(p) or Underworld.town(p) or Desert.town(p)
 static func side(x: float) -> int:
 	return of(x)
 ## --- only the land you are in is kept in memory: its ground, trees, buildings and people's bodies. What the game must know about the others stays ---
-static var awake := [true, false, false, false]
+static var awake := [true, false, false, false, false]
 static func ground(i: int) -> Land:
 	return Game.land if i == 0 else realm(i).land if realm(i) else null
 static func holder(i: int) -> Node3D: # what carries the buildings
@@ -60,7 +60,7 @@ static func build(i: int):
 	if Game.I.env:
 		Power.thin(n)
 static func book_(i: int) -> Dictionary:
-	return Game.data if i == 0 else Valley.data if i == 1 else Caldera.data if i == 2 else Underworld.data
+	return Game.data if i == 0 else Valley.data if i == 1 else Caldera.data if i == 2 else Underworld.data if i == 3 else Desert.data
 static func wake(i: int):
 	if awake[i] or ground(i) == null:
 		return
@@ -97,16 +97,22 @@ static func rebuild(): # another kind of buildings, after a change of the settin
 			build(i)
 ## The story data of a land.
 static func book(i: int):
-	return Vale if i == 1 else Ember if i == 2 else Deep
+	return Vale if i == 1 else Ember if i == 2 else Deep if i == 3 else Sand
 ## A film of the land a villain belongs to.
 static func meet(k: String, p: Vector3, yw: float) -> Array:
-	return Loom.meet(k, p, yw) if Deep.WHO.has(k) else Cinder.meet(k, p, yw) if Ember.WHO.has(k) else Reel.meet(k, p, yw) if Vale.WHO.has(k) else Tale.meet(k, p, yw)
+	return Mirage.meet(k, p, yw) if Sand.WHO.has(k) else Loom.meet(k, p, yw) if Deep.WHO.has(k) else Cinder.meet(k, p, yw) if Ember.WHO.has(k) else Reel.meet(k, p, yw) if Vale.WHO.has(k) else Tale.meet(k, p, yw)
 static func grave(k: String) -> Array: # the film before a guardian
-	return {"morthael": Tale.grave, "vespera": Reel.bride, "bellkeeper": Cinder.keeper, "nyx": Loom.guide}[k].call()
+	return {"morthael": Tale.grave, "vespera": Reel.bride, "bellkeeper": Cinder.keeper, "nyx": Loom.guide, "king": Mirage.crown}[k].call()
 static func who(k: String) -> int: # which land a guardian belongs to
 	return maxi(0, BOSS.find(k))
 ## The way from one land to the next: always through the road the lands share.
 static func way(a: int, b: int) -> Vector3:
+	if a == 4:
+		return GATE[4] + Vector3(-2.6 if b == 3 else 2.6, 0, 3)
+	if a == 3 and b == 4:
+		return GATE[3] + Vector3(0, 0, 6)
+	if a == 0 and b == 4:
+		return Vector3(25.4, 0, -10.2)
 	if a == 3:
 		return GATE[3] + Vector3(-2.6 if b == 2 else 2.6, 0, 3)
 	if a == 2 and b == 3:

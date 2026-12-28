@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://tex/rock_ah.png" id="1_3mkly"]
+[ext_resource type="Texture2D" path="res://tex/rock_n.png" id="2_06g2t"]
+
+[resource]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.8784314, 0.6431373, 0.44705883, 1)
+albedo_texture = ExtResource("1_3mkly")
+roughness = 0.95
+normal_enabled = true
+normal_texture = ExtResource("2_06g2t")

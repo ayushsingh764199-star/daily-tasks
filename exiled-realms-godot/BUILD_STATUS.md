@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.16.1, 28 December 2026. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.17.0, 29 December 2026. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -8,13 +8,16 @@ Version 0.16.1, 28 December 2026. The order of work is in `PLAN.md`. Follows `07
 | 1 | Hearthcross, Haunted Forest, Kael, Morthael, quests, save and retry, plus the owner's requests: town, night raids, inns, horse, three villains, films, open world, 40 side quests, bounties and the Veil | Built. **Gate still open:** needs a 15-minute play test on a real phone |
 | 2 | Local Wi-Fi rooms: 2, then 4, then 8 players, AI fills empty places | One open world for up to 8 (0.15.0), with companions in the empty places. Tested with four copies on one computer. **Gate still open:** needs real phones |
 | 3 | All eight heroes with their own models, moves and weapons | Playable (0.11.0): seven new models, seven weapon families in six forms, 28 special attacks, voices. Not built: personal quests, armour looks for the seven, skill trees |
-| 4 | Regions and guardians 1 to 4 | Guardians 1 to 4 are built. Cherry Blossom Valley with Vespera (0.12.0) and the Lava Caldera with the Bellkeeper (0.13.0) are built. The Crystal Underworld with Nyx came in 0.16.0. Not built: the valley and caldera weapons and armour from the kit |
+| 4 | Regions and guardians 1 to 5 | Guardians 1 to 5 are built. Cherry Blossom Valley with Vespera (0.12.0) and the Lava Caldera with the Bellkeeper (0.13.0) are built. The Crystal Underworld with Nyx came in 0.16.0, the Sunscorched Desert with the Forgotten King in 0.17.0. Not built: the valley and caldera weapons and armour from the kit |
 | 5 | Other regions, all 46 NPCs, 48 weapons, 240 armour pieces, guardians 5 to 8 | Not started. Kael's 6 blades are in |
 | 6 | Sovereign's Exile, Aurevon, endings (plan for the last battle: `FINALE.md`), New Game+ | Not started |
 | 7 | Final art, sound, speed, store checks | Not started |
 
 ## Tested
 
+- 0.17.0: `tools/bot.gd` walked Chapter 5 in three pieces, from Orin to the end, without script errors. It cannot walk round a cliff by itself, so on the way from Orhan to the oasis it was put back in the village. It died four or five times against Kasim and Samira at levels 43 to 46; both were made a little weaker after that.
+- 0.17.0 duels at the level and gear asked for: Kasim 7 of 8, Orhan 2 of 4, Samira 9 of 16. The Forgotten King 6 of 8 (the script knows the blue road and the crown signs).
+- 0.17.0: `tools/qtest.gd` played all 20 new side quests from start to reward. `tools/duo_desert.gd`: two copies fight Kasim, Samira and the king together, 28 checks. `tools/budget.gd`: 4 places at 5 graphics levels, all inside the limits. `tools/kboss.gd` takes pictures of the fight, the places and the films.
 - 0.16.0: `tools/bot.gd` walked Chapter 4 from Quill to Nyx's defeat and the way back, without falling and without script errors (it gained levels on the way, from 33 to 43). It skips reading and films.
 - 0.16.0 duels at the level and gear asked for: Quill 4 of 8, Radek 6 of 8, Isolde 4 of 8. Nyx 7 of 12. The script does not think, so a careful player should do better.
 - 0.16.0: `tools/qtest.gd` played all 20 new side quests from start to reward. `tools/duo_under.gd`: two copies fight Quill, Isolde and Nyx together, 28 checks.
@@ -49,7 +52,7 @@ Version 0.16.1, 28 December 2026. The order of work is in `PLAN.md`. Follows `07
 
 ## Known limits
 
-- 0.16.1, 0.16.0, 0.15.0, 0.14.2, 0.14.1, 0.14.0, 0.13.0, 0.12.0, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
+- 0.17.0, 0.16.1, 0.16.0, 0.15.0, 0.14.2, 0.14.1, 0.14.0, 0.13.0, 0.12.0, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
 - 0.5.0 has a new signing key, so 0.4 must be uninstalled first, which deletes its save. The key is now kept in the build cache. If GitHub clears that cache, this happens again.
 - **Length.** The goal for the finished game is 100 hours. This version has three guardians of nine and is much shorter. No real player has timed it.
 - The kit aims for 200 to 350 draw calls and 200,000 to 500,000 triangles. Very low and Low keep to that, but for some Low views with up to 450 draw calls. Auto may draw up to 600,000 triangles and 640 calls.

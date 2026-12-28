@@ -30,7 +30,7 @@ static func open(data: Dictionary, id := 0):
 				near[k].append(i)
 ## Height of the highest thing here, in metres above the ground. 0 = bare ground.
 static func top(x: float, z: float) -> float:
-	var v := 0 if x >= -900. else 1 if x > -3000. else 2
+	var v := Lands.of(x)
 	var i := int((x + 384. + 2000. * v) * 4.)
 	var j := int((z + 512.) * 4.)
 	if i < 0 or j < 0 or i >= 3072 or j >= 3072 or not tops.has(v):
