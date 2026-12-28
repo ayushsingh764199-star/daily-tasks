@@ -1,5 +1,8 @@
 # Changes
 
+## 0.16.1
+- The test on the simulated Android phone now also visits Prismhold and the Hanging Labyrinth. Nothing changed for players.
+
 ## 0.16.0
 - **The Crystal Underworld, the fifth land.** A closed limestone cave with a rock ceiling, crystal veins, four lakes, a gorge with a stone bridge, three lift engines, three fallen galleries and 17 places to find. No sky: only what the crystals give.
 - **Prismhold**, a mining town on two levels: 23 houses to go into, 55 people with their own lives, voices and worries, an inn, the miners' guild, and threadlings that come over the bridge at night.

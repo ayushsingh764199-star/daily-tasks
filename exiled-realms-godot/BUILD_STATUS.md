@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.16.0, 28 December 2026. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.16.1, 28 December 2026. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -49,7 +49,7 @@ Version 0.16.0, 28 December 2026. The order of work is in `PLAN.md`. Follows `07
 
 ## Known limits
 
-- 0.16.0, 0.15.0, 0.14.2, 0.14.1, 0.14.0, 0.13.0, 0.12.0, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
+- 0.16.1, 0.16.0, 0.15.0, 0.14.2, 0.14.1, 0.14.0, 0.13.0, 0.12.0, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
 - 0.5.0 has a new signing key, so 0.4 must be uninstalled first, which deletes its save. The key is now kept in the build cache. If GitHub clears that cache, this happens again.
 - **Length.** The goal for the finished game is 100 hours. This version has three guardians of nine and is much shorter. No real player has timed it.
 - The kit aims for 200 to 350 draw calls and 200,000 to 500,000 triangles. Very low and Low keep to that, but for some Low views with up to 450 draw calls. Auto may draw up to 600,000 triangles and 640 calls.
