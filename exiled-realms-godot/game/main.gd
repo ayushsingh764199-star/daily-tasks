@@ -266,6 +266,7 @@ func _ready():
 	Ember.join()
 	Deep.join()
 	Sand.join()
+	Marsh.join()
 	data.shrines.append_array(Vale.SHRINES)
 	data.sites.append_array(Vale.SITES)
 	data.shrines.append_array(Ember.SHRINES)
@@ -274,12 +275,14 @@ func _ready():
 	data.sites.append_array(Deep.SITES)
 	data.shrines.append_array(Sand.SHRINES)
 	data.sites.append_array(Sand.SITES)
+	data.shrines.append_array(Marsh.SHRINES)
+	data.sites.append_array(Marsh.SITES)
 	if FileAccess.file_exists("user://settings.json"):
 		var c = JSON.parse_string(FileAccess.get_file_as_string("user://settings.json"))
 		if c is Dictionary:
 			cfg.merge(c, true)
 			cfg.fps = int(cfg.fps)
-	Lands.awake = [true, false, false, false, false]
+	Lands.awake = [true, false, false, false, false, false]
 	var fresh_ := Power.first(cfg)
 	Power.lite = Power.SET.get(cfg.gfx, Power.SET.Auto).lite
 	party = Party.new()
@@ -383,7 +386,7 @@ func self_test():
 		im.save_png("user://shot_%s.png" % n)
 		print("shot ", n, " ", im.get_size(), " fps ", Engine.get_frames_per_second(), " at ", Time.get_ticks_msec())
 	await shot.call("1_title")
-	for t in [["2_village", 1, 6, 0., 15.], ["3_forest", 9, 8, 1., -100.], ["5_fields", 9, 9, -112., 74.], ["4_boss", 15, 12, 0., -176.], ["6_valley", 21, 18, -2000., 62.], ["7_caldera", 32, 28, -4000., 62.], ["8_underworld", 44, 34, -6000., 62.], ["9_labyrinth", 44, 34, -6000., -285.], ["91_desert", 55, 42, -8000., 62.], ["92_throne", 55, 42, -8000., -288.]]:
+	for t in [["2_village", 1, 6, 0., 15.], ["3_forest", 9, 8, 1., -100.], ["5_fields", 9, 9, -112., 74.], ["4_boss", 15, 12, 0., -176.], ["6_valley", 21, 18, -2000., 62.], ["7_caldera", 32, 28, -4000., 62.], ["8_underworld", 44, 34, -6000., 62.], ["9_labyrinth", 44, 34, -6000., -285.], ["91_desert", 55, 42, -8000., 62.], ["92_throne", 55, 42, -8000., -288.], ["93_swamp", 66, 48, -10000., 62.], ["94_theatre", 66, 48, -10000., -286.]]:
 		var s := FRESH.duplicate(true)
 		s.step = t[1]
 		s.level = t[2]
@@ -478,10 +481,14 @@ const LOOKS := [ # meadow at dawn, forest at night, the ossuary under the moon
 	# the desert at noon
 	{"top": "#2f6cb4", "mid": "#a9c4d8", "low": "#f6dcae", "sun_c": "#ffe9c0", "sun": "#ffe2b0", "e": 2.15, "dir": Vector3(-.46, .72, .38), "amb": 1.35, "fog": "#e8d2a8", "dens": .0030, "hd": .008, "exp": .72, "cl": .22, "cc": "#fff6e6", "st": .0, "rim": "#ffc8a0", "disc": 1.0, "moon": .0},
 	# the hall without a name, under the moon
-	{"top": "#070c1e", "mid": "#26365e", "low": "#4a5a86", "sun_c": "#e0e8ff", "sun": "#b4c8ff", "e": 1.55, "dir": Vector3(.34, .70, -.40), "amb": 2.5, "fog": "#2a3656", "dens": .0070, "hd": .018, "exp": 1.02, "cl": .25, "cc": "#24304e", "st": 1.0, "rim": "#ffc8a0", "disc": .0, "moon": 1.0}]
+	{"top": "#070c1e", "mid": "#26365e", "low": "#4a5a86", "sun_c": "#e0e8ff", "sun": "#b4c8ff", "e": 1.55, "dir": Vector3(.34, .70, -.40), "amb": 2.5, "fog": "#2a3656", "dens": .0070, "hd": .018, "exp": 1.02, "cl": .25, "cc": "#24304e", "st": 1.0, "rim": "#ffc8a0", "disc": .0, "moon": 1.0},
+	# the swamp, on a good day
+	{"top": "#53646a", "mid": "#8a9a90", "low": "#b8b89a", "sun_c": "#fff0cc", "sun": "#ffe8c4", "e": 1.05, "dir": Vector3(-.52, .50, .30), "amb": 1.75, "fog": "#8d9a8c", "dens": .0095, "hd": .030, "exp": .86, "cl": .95, "cc": "#a8b0a4", "st": .0, "rim": "#ffc8a0", "disc": .6, "moon": .0},
+	# the theatre, with its lights on
+	{"top": "#080a14", "mid": "#2c2c44", "low": "#4a3a44", "sun_c": "#dfe6ff", "sun": "#b0bee8", "e": 1.55, "dir": Vector3(.30, .72, .36), "amb": 3.1, "fog": "#2a2630", "dens": .0085, "hd": .014, "exp": 1.05, "cl": .45, "cc": "#22222e", "st": .8, "rim": "#ffc8a0", "disc": .0, "moon": 1.0}]
 func look(f: float, a: float, dk: float, n := 0.):
-	var D2: Dictionary = LOOKS[[2, 2, 6, 8, 10][realm]]
-	var D0: Dictionary = LOOKS[[0, 4, 5, 7, 9][realm]]
+	var D2: Dictionary = LOOKS[[2, 2, 6, 8, 10, 12][realm]]
+	var D0: Dictionary = LOOKS[[0, 4, 5, 7, 9, 11][realm]]
 	var c := func(k):
 		return Color(D0[k]).lerp(Color(LOOKS[3][k]), n).lerp(Color(LOOKS[1][k]), f).lerp(Color(D2[k]), a)
 	var m := func(k):
@@ -917,7 +924,7 @@ func respawn():
 	if by != "" and not testing and not party.guest():
 		ui.screen("fallen")
 func music():
-	fx.sing("bride" if boss is Vespera else "bell" if boss is Bellkeeper else "nyx" if boss is Nyx else "king" if boss is King else "boss%d" % maxi(1, boss.phase) if boss else "boss1" if mini else "fight" if not fight.is_empty() or deep or quests.live.values().any(func(L): return L.w >= 0 and L.foes.size() > 2) else "forest" if forest(P.position.z) > .5 else ["meadow", "valley", "caldera", "under", "desert"][Lands.now()])
+	fx.sing("bride" if boss is Vespera else "bell" if boss is Bellkeeper else "nyx" if boss is Nyx else "king" if boss is King else "puppeteer" if boss is Puppeteer else "boss%d" % maxi(1, boss.phase) if boss else "boss1" if mini else "fight" if not fight.is_empty() or deep or quests.live.values().any(func(L): return L.w >= 0 and L.foes.size() > 2) else "forest" if forest(P.position.z) > .5 else ["meadow", "valley", "caldera", "under", "desert", "swamp"][Lands.now()])
 # --- every step ---
 func _physics_process(dt: float):
 	if state == "load" or (state == "paused" and not party.live()): # with friends, the world never stops
@@ -1203,7 +1210,7 @@ func setup():
 		escort = null
 		var A: Array = a.get("at", [0., -181.])
 		if Lands.ready_(A[0]):
-			prop(A[0], A[1], {"vespera": "Enter the cathedral", "bellkeeper": "Cross the drawbridge", "nyx": "Step through the arch", "king": "Walk up to the throne"}.get(a.get("boss"), "Enter the ossuary"), func(_p): save(); ui.screen("ready"), {"q": 1, "y": 2.4, "c": "#ff6a4a"})
+			prop(A[0], A[1], {"vespera": "Enter the cathedral", "bellkeeper": "Cross the drawbridge", "nyx": "Step through the arch", "king": "Walk up to the throne", "puppeteer": "Go on to the stage"}.get(a.get("boss"), "Enter the ossuary"), func(_p): save(); ui.screen("ready"), {"q": 1, "y": 2.4, "c": "#ff6a4a"})
 	if a.id.begins_with("ch02") or S.step > at("ch02_0"):
 		Valley.roads()
 	if a.id.begins_with("ch03") or S.step > at("ch03_0"):
@@ -1212,6 +1219,8 @@ func setup():
 		Underworld.roads()
 	if a.id.begins_with("ch05") and a.id != "ch05_0" or S.step > at("ch05_0"):
 		Desert.roads()
+	if a.id.begins_with("ch06") and a.id != "ch06_0" or S.step > at("ch06_0"):
+		Swamp.roads()
 	for i in range(1, Lands.N):
 		if Lands.realm(i):
 			Lands.realm(i).setup(a)
@@ -1317,7 +1326,11 @@ func start_raid(land_ := -1):
 	life.alarm = true
 	life.ring(5)
 	fight.land = land_
-	if land_ == 4:
+	if land_ == 5:
+		fight.merge({"west": true, "at": Vector2(Swamp.X, 8), "waves": [["marion", "marion", "drowner"], ["marion", "croc", "drowner", "marion"]]}, true)
+		party.shout("They are walking nicely", "Marionettes are coming over the bridge. Protect Reedhaven.", 4)
+		party.tell("Scissors! Everybody get your SCISSORS! And don’t CLAP!", 5)
+	elif land_ == 4:
 		fight.merge({"west": true, "at": Vector2(Desert.X, 10), "waves": [["husk", "stalker", "husk"], ["husk", "sandsentry", "stalker", "husk"]]}, true)
 		party.shout("The king’s men at the gate", "They have come for the tax. Protect Saffron Court.", 4)
 		party.tell("Doors! DOORS! Think of something boring! Don’t let them see that you’ve got any!", 5)
@@ -1450,7 +1463,7 @@ func mini_down(m: Mini):
 	var gift: String = Vale.GIFT[k]
 	if not gift.get_slice(":", 1) in S.charms:
 		spoils.put(gift, m.position)
-	for w in ["p:1", "o:1"] + (["f:moon:2"] if Vale.WHO.has(k) else ["f:moon:3"] if Ember.WHO.has(k) else ["f:moon:4"] if Deep.WHO.has(k) else ["f:moon:5"] if Sand.WHO.has(k) else []):
+	for w in ["p:1", "o:1"] + (["f:moon:2"] if Vale.WHO.has(k) else ["f:moon:3"] if Ember.WHO.has(k) else ["f:moon:4"] if Deep.WHO.has(k) else ["f:moon:5"] if Sand.WHO.has(k) else ["f:moon:6"] if Marsh.WHO.has(k) else []):
 		spoils.put(w, m.position)
 	fx.play("gem")
 	await get_tree().create_timer(3.6 if not testing else .3).timeout
@@ -1476,7 +1489,7 @@ func mini_won(k: String, at_: Vector3):
 	var gift: String = Vale.GIFT[k]
 	if not gift.get_slice(":", 1) in S.charms:
 		spoils.put(gift, at_)
-	for w in ["p:1", "o:1"] + (["f:moon:2"] if Vale.WHO.has(k) else ["f:moon:3"] if Ember.WHO.has(k) else ["f:moon:4"] if Deep.WHO.has(k) else ["f:moon:5"] if Sand.WHO.has(k) else []):
+	for w in ["p:1", "o:1"] + (["f:moon:2"] if Vale.WHO.has(k) else ["f:moon:3"] if Ember.WHO.has(k) else ["f:moon:4"] if Deep.WHO.has(k) else ["f:moon:5"] if Sand.WHO.has(k) else ["f:moon:6"] if Marsh.WHO.has(k) else []):
 		spoils.put(w, at_)
 	ui.toast(c.name + " rests", "%d gold, 1 blue diamond and %d experience" % [c.gold, c.xp], 4)
 	music()
@@ -1843,7 +1856,7 @@ func steps(dt: float):
 	var z := 1 + Lands.now() if Lands.now() else 1 if forest(P.position.z) > .5 else 0
 	if z != zone and boss == null and mini == null and fight.is_empty():
 		if zone >= 0:
-			ui.toast(["Open Grassland", "Haunted Forest", "Cherry Blossom Valley", "Lava Caldera", "Crystal Underworld", "Sunscorched Desert"][z], ["", "Recommended level 8 and up", "Recommended level 16 and up", "Recommended level 25 and up", "Recommended level 32 and up", "Recommended level 38 and up"][z])
+			ui.toast(["Open Grassland", "Haunted Forest", "Cherry Blossom Valley", "Lava Caldera", "Crystal Underworld", "Sunscorched Desert", "Blackwater Swamp"][z], ["", "Recommended level 8 and up", "Recommended level 16 and up", "Recommended level 25 and up", "Recommended level 32 and up", "Recommended level 38 and up", "Recommended level 45 and up"][z])
 	if z != zone and boss == null and fight.is_empty():
 		zone = z
 		music()
@@ -1905,7 +1918,7 @@ func story_goals() -> Array:
 	if a.kind == "talk":
 		for w in a.who:
 			if not w in S.prog:
-				c.append(folk[w].position if folk.has(w) else (Caldera.GATE if Ember.TALK.has(w) else Underworld.GATE if Deep.TALK.has(w) else Desert.GATE if Sand.TALK.has(w) else Valley.GATE))
+				c.append(folk[w].position if folk.has(w) else (Caldera.GATE if Ember.TALK.has(w) else Underworld.GATE if Deep.TALK.has(w) else Desert.GATE if Sand.TALK.has(w) else Swamp.GATE if Marsh.TALK.has(w) else Valley.GATE))
 	if a.kind == "arm":
 		c.append(folk.bram.position)
 	if a.kind == "raid" and (mini or not S.hold): # while he waits at the gate, the mark is on him alone
@@ -2057,7 +2070,7 @@ func start_boss(filmed := false):
 	cine.tween_resource.duration = .01
 	state = "cine"
 	Words.quiet_()
-	boss = Vespera.new() if god == "vespera" else Bellkeeper.new() if god == "bellkeeper" else Nyx.new() if god == "nyx" else King.new() if god == "king" else Boss.new()
+	boss = Vespera.new() if god == "vespera" else Bellkeeper.new() if god == "bellkeeper" else Nyx.new() if god == "nyx" else King.new() if god == "king" else Puppeteer.new() if god == "puppeteer" else Boss.new()
 	boss.remote = party.guest()
 	add_child(boss)
 	cine.priority = 30
@@ -2083,8 +2096,8 @@ func finish_boss():
 		Trials.won()
 		return
 	var bride: bool = god == "vespera"
-	var r: Dictionary = {"xp": 2510., "gold": 1105., "diamonds": 2.} if bride else {"xp": 3070., "gold": 1385., "diamonds": 2.} if god == "bellkeeper" else {"xp": 3630., "gold": 1665., "diamonds": 2.} if god == "nyx" else {"xp": 4190., "gold": 1945., "diamonds": 2.} if god == "king" else D.BOSS.reward.duplicate()
-	r.ore = 5 if bride else 7 if god == "bellkeeper" else 9 if god == "nyx" else 11 if god == "king" else 3
+	var r: Dictionary = {"xp": 2510., "gold": 1105., "diamonds": 2.} if bride else {"xp": 3070., "gold": 1385., "diamonds": 2.} if god == "bellkeeper" else {"xp": 3630., "gold": 1665., "diamonds": 2.} if god == "nyx" else {"xp": 4190., "gold": 1945., "diamonds": 2.} if god == "king" else {"xp": 4750., "gold": 2225., "diamonds": 2.} if god == "puppeteer" else D.BOSS.reward.duplicate()
+	r.ore = 5 if bride else 7 if god == "bellkeeper" else 9 if god == "nyx" else 11 if god == "king" else 13 if god == "puppeteer" else 3
 	var gem := Lands.GEM[Lands.who(god)] as String
 	if not gem in S.gems:
 		S.gems.append(gem)
@@ -2102,6 +2115,8 @@ func finish_boss():
 		spoils.put("c:thread", Vector3(AR.x, 0, AR.y))
 	if god == "king" and not "crown" in S.charms:
 		spoils.put("c:crown", Vector3(AR.x, 0, AR.y))
+	if god == "puppeteer" and not "strings" in S.charms:
+		spoils.put("c:strings", Vector3(AR.x, 0, AR.y))
 	if party.guest() and int(party.mine.get("step", -1)) == was:
 		party.mine.step = S.step
 		party.mine.prog = []

@@ -1,6 +1,7 @@
 class_name Guide
 ## Everything that tells the player what to do: first-time hints, the guide page and the side quest page.
 const TIPS := {
+	"swamp": ["Mind the plank", "Green pools burn: they are old greasepaint. Brown water is only wet. Two of the logs have eyes. And if somebody’s smile never changes, look for a string.", "trail"],
 	"desert": ["A loud sun", "When the wind gets up, the sand takes away the view. Follow the lamps and the standing stones. It passes.", "sun"],
 	"under": ["No sky", "Look up. When dust trickles down, step aside: the ceiling is about to fall. A thread that glows is bait.", "stone"],
 	"caldera": ["Fire", "Lava burns. Stay on the stone. The vents hiss before they blow: wait, then walk.", "horse"],

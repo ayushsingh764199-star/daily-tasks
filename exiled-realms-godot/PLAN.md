@@ -8,7 +8,7 @@ Any new chat can go on from here: read this file, then `BUILD_STATUS.md`, `DECIS
 - [ ] **Part 2b, internet play.** The free choices were told to the owner on 28 December 2026: a Cloudflare relay (the builder's pick), Epic Online Services, or the Tailscale app. **Waiting for his choice.** It does not hold up the other parts.
 - [x] **Part 3, Crystal Underworld and Nyx (0.16.0)** (kit: level 34, amethyst, the Hanging Labyrinth). To do before part 11: Moonpetal and Emberforge have about 32 people each; the rule says 50 or more.
 - [x] **Part 4, Sunscorched Desert and the Forgotten King (0.17.0)** (sapphire, the Throne Without a Name). The kit says level 42 / 47; the story hero arrives at about 43, so the king's kit level is brought down to 43.
-- [ ] **Part 5, Blackwater Swamp and the Puppeteer** (50 / 55, garnet, the Drowned Theatre).
+- [x] **Part 5, Blackwater Swamp and the Puppeteer (0.18.0)** (garnet, the Drowned Theatre). The kit says level 50 / 55; the story hero arrives at about 48, so the Puppeteer is level 50 in the story.
 - [ ] **Part 6, Frost Peaks and Abaddon** (60 / 65, frost diamond, the Silent Maw).
 - [ ] **Part 7, Cursed Wasteland and the Unborn God** (70 / 75, void opal, the Gate of the Hollow Sky).
 - [ ] **Part 8, Sovereign's Exile, Aurevon**, the last battle with all eight heroes, the endings (`FINALE.md`).
@@ -23,6 +23,8 @@ Then: add it to `Lands`, `tools/budget.gd` and `tests.gd`, make its light copies
 How part 3 was made, in this order: `tools/make/underworld.py` and `spires.py` (land), `tools/build_valley.tscn -- under`, `tools/bake_trees.tscn -- under`, `umap.py` (map), `tools/people/ucast.py` and `spider.py`, `tools/build_people.gd`, `under_music.py`, then `game/deep.gd` (words and numbers), `underworld.gd` (land), `loom.gd` (films), `nyx.gd` and `spider.gd` (guardian), `tools/lines.gd` and `voices.py`. Everything that depends on a land goes through the lists in `game/lands.gd`.
 
 How part 4 was made: `desert.py`, `palms.py`, `sand_tex.py`, `dmap.py`, `tools/people/dcast.py` and `dune.py`, `sand_music.py`, then `game/sand.gd` (words and numbers), `desert.gd` (the realm), `mirage.gd` (films), `king.gd`. New in the lists: search for `Desert`, `Sand` and `Mirage` to see every place that must know a land. Duels must run alone: two copies at once spoil the result.
+
+How part 5 was made: `swamp.py`, `cypress.py`, `wmap.py`, `tools/people/bcast.py` and `marsh.py`, `marsh_music.py`, then `game/marsh.gd` (words and numbers), `swamp.gd` (the realm), `masque.gd` (films), `puppeteer.gd`. Search for `Swamp`, `Marsh` and `Masque`. In a wet land, let a script look for dry ground for chests, camps and candles.
 
 ## Rules that never change
 - No approved design is replaced and no feature removed without the owner's yes.

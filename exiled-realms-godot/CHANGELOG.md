@@ -1,5 +1,16 @@
 # Changes
 
+## 0.18.0
+- **Blackwater Swamp, the seventh land.** Black water, cypress trees with their knees in it, reeds, a rope ferry, seven green pools that burn a little, crocodile country, a prop wagon, a costume barge, dressing tents, and a round theatre that stood under the river for eleven years. 17 places to find.
+- **Reedhaven**: a town on planks with 23 houses to go into, 54 people with their own lives and voices, an inn, and marionettes that come over the bridge at night.
+- **Chapter 6, The Borrowed Will**, in 12 steps: oak for the ferry, three people who are asked the same question (one of them has a line that is not hers), three torn acts, four doors.
+- **The Puppeteer**, as in the approved art: a faceless porcelain mask, a wooden halo, long hands and strings. First three marionettes, and the one with the red ring must be stopped. Then he ties you to his stage, and you must break the anchor that pulls you. Then there are three of him, and only one has a shadow.
+- **Three villains on the way**, each with a film in their own voice: Lorcan Pike, the Voice Behind the Curtain; Delphine Arrow, She Learned Every Line; Hobb Carrow, the Man With the Key.
+- **20 side quests**, among them the kit's three.
+- New enemies: marionettes, the drowned, crocodiles.
+- 10 films, two pieces of music, 568 spoken lines, new charms, a lantern for Bramble, 18 chests, 10 waystones, bounties in the new land.
+- The way in: speak to Nadira in Saffron Court after the Forgotten King.
+
 ## 0.17.0
 - **The Sunscorched Desert, the sixth land.** Dunes with wind ripples, sandstone cliffs and arches, an oasis with palms, a reed pond, three ruins, a great sundial and a throne hall that the sand has half swallowed. 17 places to find. Sandstorms take away the view for a while: follow the lamps and the standing stones.
 - **Saffron Court**: 23 houses to go into, 54 people with their own lives and voices, awnings over the street, camels, an inn, an archive, and the king's men who come for the tax at night.

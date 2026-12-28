@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://mat/build.gdshader" id="1_b6cs3"]
+[ext_resource type="Texture2D" path="res://tex/thatch_a.png" id="2_c0ukk"]
+[ext_resource type="Texture2D" path="res://tex/thatch_n.png" id="3_a70xb"]
+[ext_resource type="Texture2D" path="res://tex/thatch_orm.png" id="4_t7esy"]
+[ext_resource type="Texture2D" path="res://tex/stain.png" id="5_yrvhb"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_b6cs3")
+shader_parameter/albedo = ExtResource("2_c0ukk")
+shader_parameter/bump = ExtResource("3_a70xb")
+shader_parameter/orm = ExtResource("4_t7esy")
+shader_parameter/stain = ExtResource("5_yrvhb")
+shader_parameter/tint = Color(0.8235295, 0.782353, 0.6117647, 1.5)
+shader_parameter/grime = 0.55
+shader_parameter/moss = 0.22
+shader_parameter/deep = 1.2

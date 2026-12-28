@@ -14,7 +14,7 @@ var blow_t := 0. # how long this one still lasts
 var camels := []
 var water: Array = []
 static func here(x: float) -> bool:
-	return x < -7000.
+	return x < -7000. and x > -9000.
 static func town(p: Vector3) -> bool:
 	return absf(p.x - X) < 60 and p.z > -44 and p.z < 104
 static func open() -> Desert:
@@ -209,7 +209,7 @@ static func roads():
 		G.prop(GATE.x + 2.6, GATE.z + 3., "Ride back to Hearthcross", func(_p): Valley.ride_back(), {"back6": 1, "mark": false})
 		G.prop(GATE.x - 2.6, GATE.z + 3., "Ride to the Crystal Underworld", func(_p): Underworld.ride_over(), {"back7": 1, "mark": false})
 static func first_stone() -> int:
-	return Game.data.shrines.size() - Sand.SHRINES.size()
+	return Game.data.shrines.size() - Marsh.SHRINES.size() - Sand.SHRINES.size()
 static func ride_over():
 	var G := Game.I
 	Game.fx.play("ui", 1.6)

@@ -31,7 +31,7 @@ func go():
 	await process_frame; await process_frame
 	while current_scene == null or current_scene.state == "load": await process_frame
 	g = current_scene; g.testing = true; U = g.ui; var a := OS.get_cmdline_user_args(); var only := a.slice(a.find("--test") + 1); var s = g.FRESH.duplicate(true); s.step = g.at("ch01_5"); s.level = 14; s.weapon = 1; s.armour = 2; s.horse = true; s.pos = [0, 15]; s.time = 10.; g.begin(s); S = g.S; g.Engine if false else null; await wait(5)
-	var Q = g.quests; Valley.open(); Caldera.open(); Underworld.open(); Desert.open(); await wait(3)
+	var Q = g.quests; Valley.open(); Caldera.open(); Underworld.open(); Desert.open(); Swamp.open(); await wait(3)
 	for id in Q.all:
 		var q: Dictionary = Q.all[id]; if Q.person(q.by) == null: fail(id + " giver missing " + q.by)
 		var it: String = q.get("item", ""); if it != "":
@@ -48,7 +48,7 @@ func go():
 	for h in Side.HERMITS: if spot_ok([h[1], h[2]], "hermit %s" % h[5][1], .2) == "inside": fail("hermit %s inside, try %s" % [h[5][1], clear_([h[1], h[2]])])
 	for h in g.data.shrines: spot_ok([h[0] + sin(h[2]) * 2.2, h[1] + cos(h[2]) * 2.2], "stone %s" % [h], .2)
 	print("places checked, bad ", bad)
-	var order: Array = Q.all.keys(); order.erase("w20"); order.append("w20"); for v in ["v19", "v20", "e19", "e20", "u19", "u20", "d19", "d20"]: order.erase(v); order.append(v)
+	var order: Array = Q.all.keys(); order.erase("w20"); order.append("w20"); for v in ["v19", "v20", "e19", "e20", "u19", "u20", "d19", "d20", "r19", "r20"]: order.erase(v); order.append(v)
 	order.erase("w18"); order.insert(order.size() - 1, "w18")
 	if only.has("bounty"):
 		order = []; only = []
@@ -65,8 +65,10 @@ func go():
 		if id[0] == "e": S.step = g.at("ch03_5"); S.level = maxi(S.level, 29)
 		if id[0] == "u": S.step = g.at("ch04_5"); S.level = maxi(S.level, 34)
 		if id[0] == "d": S.step = g.at("ch05_5"); S.level = maxi(S.level, 40)
+		if id[0] == "r": S.step = g.at("ch06_5"); S.level = maxi(S.level, 47)
 		if id in ["u19", "u20"]: S.gems = ["emerald", "moonstone", "topaz", "amethyst"]
 		if id in ["d19", "d20"]: S.gems = ["emerald", "moonstone", "topaz", "amethyst", "sapphire"]
+		if id in ["r19", "r20"]: S.gems = ["emerald", "moonstone", "topaz", "amethyst", "sapphire", "garnet"]
 		if id in ["e19", "e20"]: S.gems = ["emerald", "moonstone", "topaz"]
 		if id in ["v19", "v20"]: S.gems = ["emerald", "moonstone"]
 		for n in q.get("after", []): if not n in ["boss", "bride", "toll", "thread", "crown"] and not Q.fin(n): S.sqd.append(n)
@@ -86,7 +88,8 @@ func go():
 			match st.k:
 				"find", "use", "order", "talk", "fish", "race":
 					if st.has("npc"):
-						var o = Q.person(st.npc); o.inside = false; o.hide = false; o.a.visible = true; await to(o.position + Vector3(1.5, 0, .8)); U.meet(o); await wait(1); if not press(["I’m here about something"]): fail(id + " nothing to say to " + st.npc); break
+						var o = Q.person(st.npc); o.inside = false; o.hide = false; o.a.visible = true; await to(o.position + Vector3(1.5, 0, .8)); (U.meet(o) if o.soul.size() > 9 else U.talk(st.npc.to_lower())); await wait(2); if o.soul.size() < 10: for z in 12: if press(["Next"]): await wait(1)
+						if not press(["I’m here about something"]): fail(id + " nothing to say to " + st.npc); break
 						await chat(); continue
 					if st.k == "race" and L.t > 0: await to(Q.target(id)); continue
 					var t: Vector3 = Q.target(id); await to(t + Vector3(.9, 0, .5)); var n = g.nearest(); if n.is_empty() or n.label not in [st.get("act", ""), "Fish", "Start the race"] and not n.label.begins_with("Talk to"): fail("%s nothing to press at %s, found %s" % [id, t, n.get("label", "none")]); break
@@ -102,7 +105,8 @@ func go():
 					await to(Q.target(id)); await wait(3)
 					if L.has("foes"): for e in L.foes: if is_instance_valid(e) and e.hp > 0: e.die()
 					if st.k == "back":
-						var o = Q.person(q.by); o.inside = false; o.a.visible = true; await to(o.position + Vector3(1.5, 0, .8)); U.meet(o); await wait(1); if not press(["It’s done"]): fail(id + " cannot finish"); break
+						var o = Q.person(q.by); o.inside = false; o.a.visible = true; await to(o.position + Vector3(1.5, 0, .8)); (U.meet(o) if o.soul.size() > 9 else U.talk(q.by.to_lower())); await wait(2); if o.soul.size() < 10: for z in 12: if press(["Next"]): await wait(1)
+						if not press(["It’s done"]): fail(id + " cannot finish"); break
 						await chat()
 				"lead":
 					if not L.get("go"):

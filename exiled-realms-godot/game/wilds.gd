@@ -15,10 +15,10 @@ const TALES := [ # people met on the road
 	["f05", "Woman with a lantern", "I’m looking for my brother. He has a scar here. …No? Well. I’ve asked four thousand people. You’re the first who stopped.", "talk"],
 	["f10", "Gambler", "Heads you win thirty, tails I do. It’s a fair coin. It’s a FAIRLY fair coin.", "coin"]]
 ## Both lands in one list, so that numbers in old saves stay true.
-static var chests_: Array = CHESTS + Vale.CHESTS + Ember.CHESTS + Deep.CHESTS + Sand.CHESTS
-static var candles_: Array = CANDLES + Vale.CANDLES + Ember.CANDLES + Deep.CANDLES + Sand.CANDLES
-static var camps_: Array = CAMPS + Vale.CAMPS + Ember.CAMPS + Deep.CAMPS + Sand.CAMPS
-static var deer_: Array = DEER + Vale.DEER + Ember.DEER + Deep.DEER + Sand.DEER
+static var chests_: Array = CHESTS + Vale.CHESTS + Ember.CHESTS + Deep.CHESTS + Sand.CHESTS + Marsh.CHESTS
+static var candles_: Array = CANDLES + Vale.CANDLES + Ember.CANDLES + Deep.CANDLES + Sand.CANDLES + Marsh.CANDLES
+static var camps_: Array = CAMPS + Vale.CAMPS + Ember.CAMPS + Deep.CAMPS + Sand.CAMPS + Marsh.CAMPS
+static var deer_: Array = DEER + Vale.DEER + Ember.DEER + Deep.DEER + Sand.DEER + Marsh.DEER
 ## Is this place in a land that is not open yet?
 static func shut(x: float) -> bool:
 	return not Lands.ready_(x)

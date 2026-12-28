@@ -30,6 +30,11 @@ static func film(k: String) -> Array:
 		"door": return Mirage.door()
 		"samira": return Mirage.samira()
 		"court": return Mirage.court()
+		"pike": return Masque.pike()
+		"delphine": return Masque.delphine()
+		"stage": return Masque.stage()
+		"hobb": return Masque.hobb()
+		"bow": return Masque.bow()
 	return forest()
 static func all() -> Array:
 	return HAS.values()

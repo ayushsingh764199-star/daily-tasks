@@ -19,7 +19,7 @@ var mouth: Mouth
 var real := "" # the motion that is really playing
 var seed_ := randi()
 var count := 0 # how many motions were started
-const PEOPLE := ["morthael", "deer", "horse", "horse1", "horse2", "horse3", "wolf", "wolf2", "dog", "sheep", "boar", "crawler", "threadling", "cwolf", "nyx", "stalker", "camel"] # these are not people
+const PEOPLE := ["morthael", "deer", "horse", "horse1", "horse2", "horse3", "wolf", "wolf2", "dog", "sheep", "boar", "crawler", "threadling", "cwolf", "nyx", "stalker", "camel", "croc", "puppeteer"] # these are not people
 ## Old names on the left, recorded human motion on the right, with the speed (m/s) it was walked at.
 const WALKS := {"r_walk": 1.28, "r_walk2": 1.50, "r_jog": 3.21, "r_run2": 4.35, "r_back": .65, "r_sneak": .93, "r_dead": .43, "r_dead2": .53, "r_limp": .49, "h_walk": 1.28, "h_jog": 3.21, "h_run": 4.35}
 const REST := {"w_stand": ["r_wait4", "r_idle", "r_wait4", "r_wait2", "w_stand"], "w_talk": ["r_talk", "r_talk2", "r_talk", "w_talk"], "k_Unarmed_Idle": ["p_guard"]}
@@ -38,9 +38,12 @@ func _init(k: String, tint := Color.WHITE, cloak := true):
 			mat = q
 		mesh.set_surface_override_material(i, q)
 		mats.append(q)
+	if kind == "puppeteer":
+		face_ = porcelain()
+		hold("head", face_)
 	outline()
 	blob()
-	if kind in ["garrick", "orsa", "aldric", "morthael", "tobin", "odile", "lucan", "vespera", "hask", "wenna", "dorn", "bellkeeper", "quill", "radek", "isolde", "nyx", "kasim", "orhan", "samira", "king"]:
+	if kind in ["garrick", "orsa", "aldric", "morthael", "tobin", "odile", "lucan", "vespera", "hask", "wenna", "dorn", "bellkeeper", "quill", "radek", "isolde", "nyx", "kasim", "orhan", "samira", "king", "pike", "delphine", "hobb", "puppeteer"]:
 		aura()
 	for i in sk.get_bone_count():
 		bones[sk.get_bone_name(i)] = i
@@ -53,6 +56,7 @@ func _init(k: String, tint := Color.WHITE, cloak := true):
 			Heroes.clips(lib)
 			stand("w_stand", {"uaL": Vector3(.04, 0, .05), "uaR": Vector3(.04, 0, -.05), "faL": Vector3(-.10, 0, 0), "faR": Vector3(-.10, 0, 0)}, {"chest": Vector3(.022, .05, .012), "head": Vector3(.03, .30, .02), "hips": Vector3(0, .02, .014), "uaL": Vector3(.03, 0, .015), "uaR": Vector3(.03, 0, -.015), "thL": Vector3(0, 0, -.014), "thR": Vector3(0, 0, -.014)})
 			stand("w_fold", {"uaL": Vector3(-.42, 0, -.10), "uaR": Vector3(-.42, 0, .10), "faL": Vector3(-1.35, 0, -.75), "faR": Vector3(-1.45, 0, .75), "chest": Vector3(-.03, 0, 0)}, {"chest": Vector3(.02, .04, .01), "head": Vector3(.03, .34, .02), "hips": Vector3(0, .02, .012)})
+			stand("w_hang", {"uaL": Vector3(-.25, 0, 1.45), "uaR": Vector3(-.25, 0, -1.25), "faL": Vector3(-.65, 0, .55), "faR": Vector3(-.95, 0, -.35), "haL": Vector3(.7, 0, 0), "haR": Vector3(.8, 0, 0), "chest": Vector3(.22, 0, .05), "head": Vector3(.52, 0, .28), "thL": Vector3(-.20, 0, .05), "shL": Vector3(.40, 0, 0), "thR": Vector3(.05, 0, -.04), "shR": Vector3(.22, 0, 0), "ftL": Vector3(.5, 0, 0), "ftR": Vector3(.5, 0, 0)}, {"chest": Vector3(.04, .06, .03), "head": Vector3(.08, .16, .10), "uaL": Vector3(.06, 0, .10), "uaR": Vector3(.06, 0, -.10), "faL": Vector3(.12, 0, .05), "faR": Vector3(.10, 0, .05), "thL": Vector3(.10, 0, 0), "thR": Vector3(.08, 0, 0), "shL": Vector3(.12, 0, 0)})
 			stand("w_bow", {"hips": Vector3(.38, 0, 0), "thL": Vector3(-.38, 0, 0), "thR": Vector3(-.38, 0, 0), "chest": Vector3(.52, 0, 0), "head": Vector3(.34, 0, 0), "uaR": Vector3(-.55, 0, .30), "faR": Vector3(-1.55, 0, .85), "uaL": Vector3(.45, 0, .10), "faL": Vector3(-.25, 0, 0)}, {"chest": Vector3(.012, .01, .004)})
 			stand("w_mourn", {"uaL": Vector3(-.30, 0, -.06), "faL": Vector3(-1.1, 0, -.55), "uaR": Vector3(-.10, 0, -.10), "faR": Vector3(-.25, 0, 0), "chest": Vector3(.10, 0, 0), "head": Vector3(.22, 0, .10)}, {"chest": Vector3(.03, .05, .02), "head": Vector3(.05, .14, .05), "hips": Vector3(0, .02, .014)})
 		ap = AnimationPlayer.new()
@@ -163,10 +167,28 @@ func wake():
 		for k in bodies[kind][1][i]:
 			mats[i].set_shader_parameter(k, bodies[kind][1][i][k])
 		mesh.set_surface_override_material(i, mats[i])
+var face_: MeshInstance3D # only the Puppeteer: an egg of cracked porcelain, with nothing on it
+static func porcelain() -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var q := SphereMesh.new()
+	q.radius = .5
+	q.height = 1.
+	q.radial_segments = 28
+	q.rings = 18
+	m.mesh = q
+	var t := StandardMaterial3D.new()
+	t.albedo_texture = load("res://tex/porcelain.png")
+	t.roughness = .38
+	t.metallic_specular = .5
+	m.material_override = t
+	m.scale = Vector3(.190, .325, .215)
+	m.position = Vector3(0, .085, .055)
+	m.rotation = Vector3(.10, PI, 0)
+	return m
 ## Without sun shadows everybody stands on a soft round shade.
 static var shade: QuadMesh
 func slim(): # the many villagers get simpler sooner
-	mesh.lod_bias = (.45 if kind[0] in ["f", "v", "e", "u", "s"] and kind.length() == 3 else .6 if kind in ["bram", "mara", "silas", "iona", "rowan", "traveler", "maeve", "ren", "asha", "brann", "sena", "korr", "orin", "nell", "irik", "nadira", "farid", "zara"] else 1.) * Power.thick
+	mesh.lod_bias = (.45 if kind[0] in ["f", "v", "e", "u", "s", "b"] and kind.length() == 3 else .6 if kind in ["bram", "mara", "silas", "iona", "rowan", "traveler", "maeve", "ren", "asha", "brann", "sena", "korr", "orin", "nell", "irik", "nadira", "farid", "zara", "mirela", "halen", "edda"] else 1.) * Power.thick
 func blob():
 	if shade == null:
 		shade = QuadMesh.new()
@@ -187,12 +209,12 @@ func blob():
 func shadow(on: bool):
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 ## A thin light round the outline: warm for friends, cold or red for enemies, strongest for a villain.
-const EDGE := {"nadira": "#ffc98a:.50", "farid": "#ffc98a:.50", "zara": "#ffc98a:.50", "kasim": "#ffc870:.9", "orhan": "#fff0d8:.8", "samira": "#8aa0ff:.9", "king": "#a8c4ff:.8", "husk": "#ffc060:.6", "sandsentry": "#ffc060:.6", "stalker": "#ff8a4a:.6", "bram": "#ffc98a:.50", "mara": "#ffc98a:.50", "silas": "#ffc98a:.50", "iona": "#ffc98a:.50", "rowan": "#ffc98a:.50", "traveler": "#ffc98a:.50",
+const EDGE := {"mirela": "#ffc98a:.50", "halen": "#ffc98a:.50", "edda": "#ffc98a:.50", "pike": "#b8ffc8:.8", "delphine": "#ffa0b8:.8", "hobb": "#8ae8d0:.8", "puppeteer": "#ff9aa0:.55", "marion": "#ffb070:.6", "drowner": "#7affe0:.7", "croc": "#d8e07a:.5", "nadira": "#ffc98a:.50", "farid": "#ffc98a:.50", "zara": "#ffc98a:.50", "kasim": "#ffc870:.9", "orhan": "#fff0d8:.8", "samira": "#8aa0ff:.9", "king": "#a8c4ff:.8", "husk": "#ffc060:.6", "sandsentry": "#ffc060:.6", "stalker": "#ff8a4a:.6", "bram": "#ffc98a:.50", "mara": "#ffc98a:.50", "silas": "#ffc98a:.50", "iona": "#ffc98a:.50", "rowan": "#ffc98a:.50", "traveler": "#ffc98a:.50",
 	"garrick": "#ff6a3a:1.0", "orsa": "#8ab8ff:1.0", "aldric": "#8aff9a:.7", "tobin": "#ffb070:.9", "odile": "#ff8a9a:.9", "lucan": "#dfe8ff:.9", "vespera": "#ffd0e0:1.1", "maeve": "#ffc98a:.50", "ren": "#ffc98a:.50", "asha": "#ffc98a:.50", "orin": "#ffc98a:.50", "nell": "#ffc98a:.50", "irik": "#ffc98a:.50", "quill": "#cbb8ff:.9", "radek": "#ffc870:.9", "isolde": "#e0d0ff:.9", "nyx": "#b090ff:.9", "threadling": "#b090ff:.7", "cwolf": "#a0a8ff:.6", "sentinel": "#a07aff:.7", "brann": "#ffc98a:.50", "sena": "#ffc98a:.50", "korr": "#ffc98a:.50", "hask": "#ffa050:.9", "wenna": "#ffe08a:.9", "dorn": "#ffb48a:.9", "bellkeeper": "#ff9a4a:.45", "sentry": "#ff7a2a:.6", "crawler": "#ff7a2a:.6", "morthael": "#9affc0:.90",
 	"raider": "#ff5a3a:.42", "raider2": "#ff5a3a:.42", "raider3": "#ff5a3a:.42", "z1": "#b8e07a:.45", "z2": "#b8e07a:.45", "z3": "#b8e07a:.45", "z4": "#c08aff:.8", "wisp": "#8ad8ff:.5", "revenant": "#8ad8ff:.6", "wolf": "#ff8a6a:.30", "wolf2": "#ff8a6a:.30"}
 func outline(v := ""):
 	if v == "":
-		v = EDGE.get(kind, "#ffdcb0:.42" if kind[0] in ["f", "v", "e", "u", "s"] and kind.length() == 3 else "")
+		v = EDGE.get(kind, "#ffdcb0:.42" if kind[0] in ["f", "v", "e", "u", "s", "b"] and kind.length() == 3 else "")
 	if v != "":
 		var c := Color(v.get_slice(":", 0)).srgb_to_linear()
 		for q in mats:

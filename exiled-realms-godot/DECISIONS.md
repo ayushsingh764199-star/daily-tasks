@@ -35,3 +35,7 @@
 - **The Forgotten King is level 43 in the story, not 47**, for the same reason as Nyx. Rematches go higher.
 - **Safe places are blue** in the king's fight: the road through his army and the crown signs. Red and gold still mean danger.
 - **The cave's ceiling is one light sheet of rock**, not a second landscape. It is far above the hero everywhere, and it costs little to draw.
+- **The last night** (0.18.0). The kit says that a theatre director tried to keep his beloved performers forever, until he could no longer tell real people from wooden ones. The builder gave him a name (Auberon Vask), a last night in a flood, and doors that open inwards. Pike, Delphine and Hobb are new and not in the kit; each did only what they were told. The mask, the halo, the strings, the place, the three phases and the reward are the kit's.
+- **The Puppeteer is level 50 in the story, not 55**, for the same reason as Nyx and the king. Rematches go higher.
+- **Draven's script** (0.18.0). In the end film Draven finds that his past may have been written by somebody else, and he chooses to stay. Later chapters must answer who wrote it. Eight keyholes in a ring and a ninth chair are shown there too.
+- **The string only pulls.** When the Puppeteer ties the hero, he can still move, dodge and strike. Nobody loses control of his hero.
