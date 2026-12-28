@@ -11,7 +11,7 @@ GO() { adb shell am start -W -n $P/com.godot.game.GodotAppLauncher; }
 snap() { adb exec-out screencap -p > out/$1.png; echo "$1 pid $(adb shell pidof $P) $(date +%T)" >> out/info.txt; }
 tap() { adb shell input swipe $1 $2 $1 $2 ${3:-600}; }
 for i in $(seq 1 60); do sleep 10; adb logcat -d | grep -q "shots done" && break; [ -z "$(adb shell pidof $P)" ] && { echo "not running at $i" >> out/info.txt; GO >/dev/null; }; done
-snap screen; adb root; sleep 5; for n in 1_title 2_village 3_forest 4_boss 6_valley 7_caldera; do adb pull /data/data/$P/files/shot_$n.png out/$n.png 2>&1 | tail -1; done
+snap screen; adb root; sleep 5; for n in 1_title 2_village 3_forest 5_fields 4_boss 6_valley 7_caldera; do adb pull /data/data/$P/files/shot_$n.png out/$n.png 2>&1 | tail -1; done
 adb shell cmd thermalservice override-status 2; sleep 45; adb shell dumpsys meminfo $P | grep -E "TOTAL|Graphics" >> out/info.txt
 adb logcat -d | grep -E "godot|Terrain|Fatal signal|DEBUG  " | grep -v "broadcast\|AppIndexer\|AppFetcher\|unknown function\|Unknown function" | cut -c1-240 | tail -300 > out/log.txt
 exit 0

@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.14.0, 28 December 2026. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.14.1, 28 December 2026. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -22,6 +22,7 @@ Version 0.14.0, 28 December 2026. The order of work is in `PLAN.md`. Follows `07
 - `tools/bot.gd ... duel=<villain>`: repeated fights at the level and gear the game asks for. The script won 18 of 20 against Garrick, 16 of 20 against Orsa, 11 of 20 against Aldric and 7 of 16 against Morthael. In the valley, at the gear asked for: 6 of 8 against Tobin, 6 of 8 against Odile, 3 of 8 against Vespera. Lucan is close to these but moves a lot with small changes (1 to 8 of 8). In the caldera: 4 of 8 against Wenna and 4 of 8 against the Bellkeeper; Hask and Dorn were made a little harder after 7 and 8 of 8, and not measured again. Unprepared (level 4, no armour) it won 8 of 20 against Garrick. With one companion it won 20 of 20 against Garrick. The other companion numbers were measured in 0.9.0, before Aldric and Morthael got stronger.
 - `tools/ram.gd` pushes the hero at every house: he got into 0 of 67. `tools/agile.gd` checks climbing, swimming, diving and doors.
 - A speech recogniser understood about nine of ten words of the villains' lines.
+- On the simulated Android 13 phone in OpenGL (0.14.0): all three lands and Morthael are drawn, with ground, and the game hears it when the phone reports that it is warm. It used 434 MB.
 - Pictures drawn with the same renderer the phone uses, on a computer.
 - Android 13 test phone on GitHub (a simulated phone, Intel build, OpenGL mode): see the last workflow run. It has no graphics chip, so its speed means nothing.
 
@@ -42,7 +43,7 @@ Version 0.14.0, 28 December 2026. The order of work is in `PLAN.md`. Follows `07
 
 ## Known limits
 
-- 0.14.0, 0.13.0, 0.12.0, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
+- 0.14.1, 0.14.0, 0.13.0, 0.12.0, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
 - 0.5.0 has a new signing key, so 0.4 must be uninstalled first, which deletes its save. The key is now kept in the build cache. If GitHub clears that cache, this happens again.
 - **Length.** The goal for the finished game is 100 hours. This version has three guardians of nine and is much shorter. No real player has timed it.
 - The kit aims for 200 to 350 draw calls and 200,000 to 500,000 triangles. Very low and Low keep to that, but for some Low views with up to 450 draw calls. Auto may draw up to 600,000 triangles and 640 calls.

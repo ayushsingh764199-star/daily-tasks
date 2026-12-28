@@ -497,6 +497,7 @@ func comfort(g):
 	ok(g.land.get_child_count() == kids or absi(g.land.get_child_count() - kids) < 60, "coming back builds the same land once (%d, %d)" % [g.land.get_child_count(), kids])
 	S.altar = 25; await fall.call(); ok(Lands.now() == 1 and Lands.awake[1], "he can wake in another land"); g.go_to(Vector3(0, 0, 14)); g.state = "play"
 	# the choice of graphics
+	ok(is_equal_approx(Power.listed("MemTotal:        3670016 kB"), 3.5) and Power.memory() > .5, "the phone's memory is read (%.1f GB)" % Power.memory())
 	for q in [[2.7, "PowerVR Rogue GE8320", "Very low"], [3.6, "Adreno (TM) 610", "Very low"], [3.7, "Mali-G52 MC2", "Very low"], [5.5, "Mali-G57 MC2", "Low"], [7.3, "Adreno (TM) 619", "Low"], [7.3, "Mali-G52", "Low"], [7.4, "Mali-G78", "Medium"], [7.4, "Adreno (TM) 650", "Low" if false else "Medium"], [11.2, "Adreno (TM) 830", "Auto"], [11.2, "Adreno (TM) 750", "Auto"], [11., "Samsung Xclipse 940", "Auto"], [11., "Immortalis-G720", "Auto"], [-1., "Something new", "Auto"]]: ok(Power.choose(q[0], q[1]) == q[2], "%s with %s GB gets %s, not %s" % [q[1], q[0], q[2], Power.choose(q[0], q[1])])
 	var W = g.power; var was: String = g.cfg.gfx; Power.hot = -1; g.cfg.gfx = "Auto"; g.cfg.cool = false; g.apply_gfx(); ok(Power.step == 1, "Auto starts by saving a little")
 	ok(W.judge(1 / 60., .012, 1 / 60.) == 2, "steady 60, but the chip is busy: draw less"); W.good = 0; ok(W.judge(1 / 60., .005, 1 / 60.) == 1, "steady and easy: leave it"); W.judge(1 / 40., .02, 1 / 60.); ok(W.judge(1 / 40., .02, 1 / 60.) == 2, "too slow: draw less")

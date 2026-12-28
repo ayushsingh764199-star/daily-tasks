@@ -1,5 +1,8 @@
 # Changes
 
+## 0.14.1
+- Fixed: the first start could not read how much memory an Android phone has, so weak phones with an unknown chip were given Auto. Found on the simulated phone.
+
 ## 0.14.0
 - **You wake at the last waystone you touched**, not at the nearest one. It counts when you wake one, rest at one or travel to one, in every land, and it is saved. After a villain or a guardian, "Try again" still takes you straight back to the fight. Before the first waystone you wake in the village.
 - **A cooler phone.** Auto now draws less as soon as the graphics chip is busy for more than six tenths of the time, also when the game runs at a steady 60. On Android 10 and newer it also asks the phone how warm it is and slows down before it gets hot. Pages that nobody touches run at 30 pictures a second. New setting **Cool phone**: 30 or 40 pictures a second and a softer picture.

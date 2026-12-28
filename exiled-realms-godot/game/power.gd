@@ -67,11 +67,22 @@ static func choose(ram: float, gpu_: String) -> String: # ram in gigabytes, as t
 	if c == 2:
 		return "Medium"
 	return "Auto"
+## The phone's memory in gigabytes. Godot does not know it on Android, but the system's own list does.
+static func memory() -> float:
+	var f := FileAccess.open("/proc/meminfo", FileAccess.READ)
+	if f:
+		for i in 5:
+			var l := f.get_line()
+			if l.begins_with("MemTotal"):
+				return listed(l)
+	return OS.get_memory_info().get("physical", -1) / 1073741824.
+static func listed(l: String) -> float: # "MemTotal:        3868444 kB"
+	return l.get_slice(":", 1).strip_edges().to_float() / 1048576.
 static func first(cfg: Dictionary) -> bool:
 	if cfg.get("picked") or not OS.has_feature("mobile"):
 		return false
 	cfg.picked = true
-	var ram: float = OS.get_memory_info().get("physical", -1) / 1073741824.
+	var ram := memory()
 	var n := RenderingServer.get_video_adapter_name()
 	var w := choose(ram, n)
 	print("phone: %.1f GB, %s, %d cores -> %s" % [ram, n, OS.get_processor_count(), w])
