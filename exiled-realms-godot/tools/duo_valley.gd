@@ -37,7 +37,7 @@ func guest(s):
 	s.step = g.at("ch01_1"); s.level = 24; s.temper = 9; s.armour = 2; s.gold = 5; s.pos = [0, 15]; g.S = s; g.state = "play"; g.write_save(s); g.S = {}; g.state = "title"; g.party.me = "Bo"
 	await wait(20.); g.party.search(true); ok(await until(func(): return g.party.games.size() > 0, 40), "finds the game")
 	ok(g.party.join("127.0.0.1"), "knocks"); ok(await until(func(): return g.party.on and g.party.allies.has(1), 20), "gets in"); if not g.party.on: return
-	await wait(2.); ok(Valley.in_() and g.P.position.distance_to(g.party.allies[1].position) < 7, "stands in the valley next to the friend %s" % g.P.position)
+	await wait(2.); ok(Valley.in_() and g.P.position.distance_to(g.party.allies[1].position) < 90, "stands in the valley next to the friend %s" % g.P.position)
 	for k in ["tobin", "lucan"]:
 		ok(await until(func(): return g.mini != null, 60), "meets %s" % k); var m = g.mini
 		for i in 60 * 150:

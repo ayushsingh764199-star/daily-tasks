@@ -182,6 +182,7 @@ func tick(dt: float):
 		S.time = fmod(S.time + dt * DAY, 24.)
 		if S.time < o:
 			S.day = int(S.day) + 1
+		G.new_day()
 		if o < 22.2 and S.time >= 22.2 and S.step > G.at("prologue_4c") and G.in_town(Game.P.position) and G.mini == null and G.quests.live.values().all(func(L): return L.foes.is_empty()) and randf() < .6:
 			G.start_raid()
 	var h: float = S.time

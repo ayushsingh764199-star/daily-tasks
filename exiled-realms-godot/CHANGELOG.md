@@ -1,5 +1,19 @@
 # Changes
 
+## 0.14.0
+- **You wake at the last waystone you touched**, not at the nearest one. It counts when you wake one, rest at one or travel to one, in every land, and it is saved. After a villain or a guardian, "Try again" still takes you straight back to the fight. Before the first waystone you wake in the village.
+- **A cooler phone.** Auto now draws less as soon as the graphics chip is busy for more than six tenths of the time, also when the game runs at a steady 60. On Android 10 and newer it also asks the phone how warm it is and slows down before it gets hot. Pages that nobody touches run at 30 pictures a second. New setting **Cool phone**: 30 or 40 pictures a second and a softer picture.
+- **Weaker phones.** On the first start the game looks at the memory and the graphics chip and chooses the graphics. New level **Very low** for phones with 3 or 4 GB: 30 pictures a second, simpler houses, soft round shades instead of sun shadows. The app now also holds a 32-bit version for older phones.
+- **Only the land you are in is in memory.** The others are put away when you leave.
+- **Limits for every land**: triangles, draw calls and memory for each graphics level, checked by `tools/budget.gd`. Hearthcross on Auto went from 644,000 triangles and 706 draw calls to about 434,000 and 536, with a picture that looks the same.
+- **Safe graphics (OpenGL)** had no ground on phones that allow only 16 pictures at once. It has now. Phones without Vulkan use it by themselves.
+- **Nothing is lost for good.** Films: watch every film you have seen or skipped again (More, Stories, Films). Chests fill again after three days, with less in them. Shops and inn boards are fresh every morning, not only after a night at an inn. Camps you have cleared are taken again after half a day.
+- Fixed: a bounty taken in the valley or the caldera could turn into a different one when the game was opened again, and its places all lay on one spot.
+- Fixed: grass could be drawn black by some graphics drivers.
+- Fixed: in Cherry Blossom Valley some trees at about 60 metres could be missing.
+- Fixed: the map page said that only the first two lands are open.
+- Enemies think with a small state machine of our own now, so LimboAI is no longer needed.
+
 ## 0.13.0
 - **The fourth land: the Lava Caldera.** Rivers of lava with only a few bridges, vents that hiss before they blow, burnt trees, Ashen Falls, three old bell towers and the Basalt Citadel with its moat and drawbridge. Its own map, light and music. Lava burns and throws you back; nobody swims in it.
 - **Emberforge**, a forge town of 22 houses you can enter, an inn, a shop, an open forge and cooling towers. Every time the great bell tolls, everybody forgets one name. 32 people live there. At night the dead shift comes over the bridge.

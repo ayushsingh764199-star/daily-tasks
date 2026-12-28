@@ -2,7 +2,7 @@
 
 A 3D action game for Android phones. Made with Godot 4.6.3.
 
-**What you can play now (0.13.0):** three open lands you can walk anywhere in, with 51 places to find. Hearthcross with more than 50 people to talk to, day and night, raids, inns, zombies at night and seven legendary animals. The main story through Cherry Blossom Valley and the Lava Caldera, up to the Bellkeeper, 80 side quests, endless bounties, and the Veil, a challenge of 100 floors. Houses can be entered, villains speak, and up to 8 friends on the same Wi-Fi can play the story together, with companions played by the phone in the empty places. You start as Kael, with nothing, and earn a blade and armour. After the prologue you can play any of the eight heroes.
+**What you can play now (0.14.0):** three open lands you can walk anywhere in, with 51 places to find. Hearthcross with more than 50 people to talk to, day and night, raids, inns, zombies at night and seven legendary animals. The main story through Cherry Blossom Valley and the Lava Caldera, up to the Bellkeeper, 80 side quests, endless bounties, and the Veil, a challenge of 100 floors. Houses can be entered, villains speak, and up to 8 friends on the same Wi-Fi can play the story together, with companions played by the phone in the empty places. You start as Kael, with nothing, and earn a blade and armour. After the prologue you can play any of the eight heroes.
 
 ## Built with
 
@@ -13,7 +13,6 @@ A 3D action game for Android phones. Made with Godot 4.6.3.
 | [CMU Motion Capture Database](http://mocap.cs.cmu.edu) | Walking, running, punching and resting motions | Free to use, see credits |
 | [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) | The spoken voices, made by a computer | Apache 2.0 |
 | [Phantom Camera](https://github.com/ramokz/phantom-camera) | Camera | MIT |
-| [LimboAI](https://github.com/limbonaut/limboai) | Enemy behaviour | MIT |
 | [Terrain3D](https://github.com/TokisanGames/Terrain3D) | Building the land and grass (not in the app) | MIT |
 | [ambientCG](https://ambientcg.com) and [cgbookcase](https://www.cgbookcase.com) | Ground, plant, wall and rock textures | CC0 |
 

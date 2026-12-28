@@ -28,9 +28,12 @@ func _ready():
 	land = Land.new()
 	land.id = 2
 	land.near_g = Game.land.near_g
+	Lands.awake[2] = true
 	add_child(land)
 	land.open(data)
-	add_child(load("res://world/caldera/caldera.scn").instantiate())
+	I = self
+	Lands.build(2)
+	Power.thin(land)
 	ash = puff(90, Vector3(17, 6, 17), .035, Color(1., .55, .22), 6.)
 	ash.gravity = Vector3(.10, .12, .05)
 	ash.direction = Vector3(.6, 1, .3)
@@ -106,7 +109,7 @@ func show_(on: bool):
 func follow(p: Vector3, all := false):
 	land.follow(p, all)
 	ash.position = p + Vector3(0, 3., 0)
-	ash.visible = Game.I.home == null and Game.I.cfg.gfx != "Low"
+	ash.visible = Game.I.home == null and not Game.I.cfg.gfx in ["Low", "Very low"]
 ## Lava burns, and the vents breathe: twelve seconds, and the last three of them are steam.
 func _physics_process(dt: float):
 	var G := Game.I
@@ -241,6 +244,7 @@ static func ride_over():
 		open()
 		if not first_stone() in Game.S.lit:
 			Game.S.lit.append(first_stone())
+			Game.S.altar = first_stone()
 		G.go_to(GATE + Vector3(0, 0, -6), PI)
 		G.wilds.begin()
 		G.setup()

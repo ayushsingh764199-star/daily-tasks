@@ -20,3 +20,8 @@
 - Story, names, prices, rewards and levels come from the kit's data and are not changed without the owner's yes.
 - **Changed at the owner's request (26 December 2026):** Kael starts with no weapon and no armour, though the kit gives him Gravebreaker and plate. Garrick Vane, Orsa and Ser Aldric are new. They are not in the kit.
 - **Backstories** grow out of the kit's dossiers. No approved fact was changed; the details were added.
+- **Waking up** (0.14.0, asked for by the owner): always at the last waystone touched, also after a villain or a guardian. Travelling to a waystone counts as touching it. A guest who falls in a friend's world stays in that land.
+- **Chests fill again** after three days with a little gold, so nothing in the world runs dry. The first treasure is found once.
+- **Light copies of the buildings** (`tools/build_lite.gd`) are used on every level but High. Side by side at the same places the difference could not be seen.
+- **Very low has no sun shadows.** They cost a quarter to a half of the picture.
+- **40 pictures a second** on fast screens and 30 on ordinary ones when the phone is hot: both divide the screen's own speed, so it stays even.

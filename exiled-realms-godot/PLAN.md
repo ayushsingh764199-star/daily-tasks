@@ -1,0 +1,30 @@
+# Plan
+
+The owner's order of work (28 December 2026). One version for each part: build, test, push, check the APK, then the next part. Tick a part when it is on `main` and the build is green.
+Any new chat can go on from here: read this file, then `BUILD_STATUS.md`, `DECISIONS.md`, `FINALE.md` and `CHANGELOG.md`. The approved design kit is a ZIP that only the owner has: ask for it. The repo is public, so the kit is never uploaded.
+
+- [x] **Part 1, fixes (0.14.0).** Wake at the last waystone touched. Auto graphics save power, "Cool phone". Very low for 3-4 GB, choice on first start, one land in memory, limits tested in every land, OpenGL fallback. Nothing lost for good. Bug check.
+- [ ] **Part 2, multiplayer like Minecraft (0.15.0).** The host opens his world, friends come and go at any time, explore, quest and fight together, also apart from each other. The world is saved; friends keep hero, level and items. Same Wi-Fi or hotspot first. Internet play: tell the owner the free choices first (no credit card), then build the one he picks.
+- [ ] **Part 3, Crystal Underworld and Nyx** (kit: level 34, guardian level 39, amethyst, the Hanging Labyrinth).
+- [ ] **Part 4, Sunscorched Desert and the Forgotten King** (42 / 47, sapphire, the Buried Dominion).
+- [ ] **Part 5, Blackwater Swamp and the Puppeteer** (50 / 55, garnet, the Drowned Theatre).
+- [ ] **Part 6, Frost Peaks and Abaddon** (60 / 65, frost diamond, the Silent Maw).
+- [ ] **Part 7, Cursed Wasteland and the Unborn God** (70 / 75, void opal, the Gate of the Hollow Sky).
+- [ ] **Part 8, Sovereign's Exile, Aurevon**, the last battle with all eight heroes, the endings (`FINALE.md`).
+- [ ] **Part 9**, all 48 weapons, 240 armour pieces, inventory, skill trees, hero quests, and the regions still missing: Luminous Mushroom Grove, Emerald Jungle, Shattered Badlands, Azure Archipelago, Golden Savanna, Frozen Sea.
+- [ ] **Part 10**, 300 challenge levels, each harder than the last and each proven possible by a test, and New Game+.
+- [ ] **Part 11**, last polish: sound, speed, balance, bugs.
+
+## Every new land (parts 3 to 7) needs
+Its land, map, light and music; a village with 20 or more houses to enter, 50 or more people, an inn and night attacks; a chapter; three small villains with films, sad stories, voices and attacks that cannot be foreseen; the guardian with the kit's phases, clue and reward; 20 or more side quests that travel; a film of people bowing, then a cliffhanger.
+Then: add it to `Lands`, `tools/budget.gd` and `tests.gd`, make its light copies with `tools/build_lite.gd`, and keep it inside `Power.LIMIT`.
+
+## Rules that never change
+- No approved design is replaced and no feature removed without the owner's yes.
+- The hero starts with nothing. Loot drops from kills. No real-money purchases, no loot boxes.
+- Weapon tiers: common, epic, legendary, mythic, prestige, God level, with better motions at each. **Check in part 9:** if the kit's names differ, ask the owner.
+- Twice as hard with friends. Films can be skipped, and watched again.
+- Jump and climb only with the jump button. Falling hurts. Travel only to touched waystones. Wake at the last one touched.
+- Clean screen, buttons that can be moved, mild fading blood, green for zombies.
+- Same package name and signing key, so the save stays. Pull before work and before a push. Never force-push.
+- Never say that something works if it was not tested.

@@ -97,7 +97,7 @@ func tick(dt: float):
 		return
 	if d >= 58:
 		return
-	a.shadow(d < 24)
+	a.shadow(d < (24. if Power.now().far > .7 else 12.))
 	if talking:
 		stand_talk(dt)
 		if mob:
@@ -169,7 +169,7 @@ func town(dt: float, d: float):
 	a.visible = far < 52
 	if far >= 90 and not shelter:
 		return
-	a.shadow(far < 16)
+	a.shadow(far < (16. if Power.now().far > .7 else 9.))
 	var P := Game.P
 	if shelter:
 		var q := Vector2(door.x - position.x, door.z - position.z).length()

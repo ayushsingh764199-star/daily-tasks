@@ -28,6 +28,7 @@ func run():
 	await limits(g)
 	await companions(g)
 	await stronger(g)
+	if "comfort" in OS.get_cmdline_user_args(): await comfort(g); print("%d checks, %d failed" % [n, bad]); quit(); return
 	if not quick: await town(g)
 	if not quick: await gear(g)
 	if not quick: await wild(g)
@@ -38,6 +39,7 @@ func run():
 	if not quick: await prize(g)
 	if not quick: await dead(g)
 	await houses(g)
+	await comfort(g)
 	voices(g)
 	await objectives(g)
 	print("%d checks, %d failed" % [n, bad]); quit(1 if bad else 0)
@@ -197,7 +199,7 @@ func houses(g):
 	var twice := names.keys().filter(func(k): return names[k] > 1); ok(twice.is_empty(), "nobody exists twice %s" % [twice])
 	# the two story houses
 	for q in [["prologue_3c", "vane"], ["ch01_2a", "orsa"]]:
-		g.go_to(Vector3(0, 0, 12)); g.S.step = g.at(q[0]); g.setup(); ok(g.goals().size() > 0 and g.goals()[-1].distance_to(Vector3(Words.VISIT[q[1]].at[0], 0, Words.VISIT[q[1]].at[1])) < 8, "%s is marked %s from %s, job %s, track %s, pin %s" % [q[1], g.goals(), P.position, g.S.job, g.S.track, g.pin]); var idx := -1
+		g.go_to(Vector3(0, 0, 12)); g.pin = {}; g.S.step = g.at(q[0]); g.setup(); ok(g.goals().size() > 0 and g.goals()[-1].distance_to(Vector3(Words.VISIT[q[1]].at[0], 0, Words.VISIT[q[1]].at[1])) < 8, "%s is marked %s from %s, job %s, track %s, pin %s" % [q[1], g.goals(), P.position, g.S.job, g.S.track, g.pin]); var idx := -1
 		for i in g.life.homes.size(): if Home.which(g.life.homes[i][0]) == q[1]: idx = i
 		g.go_in(idx); await physics_frame; var pr = g.props.filter(func(p): return p.o.has("scene")); ok(pr.size() == 1, "somebody waits in the %s house" % q[1]); pr[0].use.call(pr[0]); ok(g.state == "talk", "and talks")
 		for k in 12: g.ui.press_first("Next"); await process_frame
@@ -467,3 +469,57 @@ func limits(g):
 	g.testing = false; g.S.met = []; g.epilogue(g.at("prologue_5")); g.epilogue(g.at("prologue_5")); ok(g.soon.size() == 1, "each film waits once"); g.testing = true; g.state = "play"; g.ui.close_all(); await w.call(5); ok(g.film != null and g.soon.is_empty(), "and starts in a quiet moment"); if g.film: g.film.skip()
 	ok(Foe.ease_(11) == 1. and Foe.ease_(80) < .5, "high enemies are not sponges"); await w.call(5)
 	g.S.step = g.at("prologue_4c"); g.S.hold = true; g.setup(); g.P.position = Vector3(0, 0, -5); ok(g.story_goals()[-1].distance_to(Vector3(-6.2, g.story_goals()[-1].y, -30.5)) < 1. and not g.story_goals().any(func(x): return absf(x.z + 9.) < .1), "after a defeat the mark leads to Garrick"); g.S.hold = false
+
+## 0.14: waking at the last waystone, one land in memory at a time, choosing the graphics, and nothing lost for good.
+func comfort(g):
+	g.soon.clear(); if g.film: g.film.skip()
+	var P = g.P; var n0: int = n; g.begin(g.FRESH.duplicate(true)); var S = g.S; S.step = g.at("ch01_1"); S.level = 12; S.weapon = 1
+	var sh: Array = g.data.shrines; var spot := func(i: int) -> Vector2: return Vector2(sh[i][0] + sin(sh[i][2]) * 2.2, sh[i][1] + cos(sh[i][2]) * 2.2)
+	var fall := func(): P.hp = 0; g.respawn(); await physics_frame
+	var here := func() -> Vector2: return Vector2(P.position.x, P.position.z)
+	ok(g.altar() == -1, "a new hero has touched no waystone"); await fall.call(); ok(here.call().distance_to(Lands.HOME[0]) < 1, "before the first waystone he wakes in the village")
+	var st := func(i: int): g.go_to(Vector3(sh[i][0] + 2, 0, sh[i][1])); for p in g.props.duplicate(): if p.o.get("stone", -1) == i: g.wilds.stone(p, i)
+	g.wilds.begin(); st.call(0); st.call(3); g.ui.shut(); g.state = "play"; ok(int(S.altar) == 3 and S.lit.size() == 2, "touching a waystone wakes it and remembers it")
+	g.go_to(Vector3(sh[0][0] + 5, 0, sh[0][1])); await fall.call(); ok(here.call().distance_to(spot.call(3)) < 1, "he wakes at the last waystone he touched, not at the nearest")
+	st.call(0); g.ui.shut(); g.state = "play"; ok(int(S.altar) == 0, "touching an old waystone again counts"); g.go_to(Vector3(0, 0, -150)); await fall.call(); ok(here.call().distance_to(spot.call(0)) < 1, "also from deep in the forest")
+	g.go_to(Vector3(sh[0][0] + 1, 0, sh[0][1])); g.wilds.travel(3); ok(int(S.altar) == 3, "travelling to a waystone counts as touching it")
+	var o: Dictionary = JSON.parse_string(JSON.stringify(S)); ok(int(o.altar) == 3, "the waystone is in the save")
+	o.erase("altar"); var f0: Dictionary = g.FRESH.duplicate(true); f0.merge(o, true); g.S = f0; ok(g.altar() == 3, "an old save wakes at the waystone woken last"); g.S = S
+	S.step = g.at("ch01_5"); S.met.append("morthael"); g.start_boss(); for q in 5: await physics_frame
+	await fall.call(); ok(g.boss == null and here.call().distance_to(spot.call(3)) < 1, "after a guardian too"); g.ui.shut(); g.state = "play"
+	# lands
+	ok(Lands.awake == [true, false, false], "only the first land is in memory at first (%s)" % [Lands.awake]); var h0: float = g.H(10, 10); var kids: int = g.land.get_child_count()
+	for i in [1, 2, 1, 0]:
+		g.go_to(Vector3(Lands.HOME[i].x, 0, Lands.HOME[i].y)); for q in 3: await process_frame
+		ok(Lands.awake[i] and Lands.awake.count(true) == 1, "only land %d is in memory (%s)" % [i, Lands.awake]); ok(Lands.town_(i) != null and Lands.town_(i).get_child_count() > 100, "its houses stand"); ok(is_equal_approx(g.H(10, 10), h0), "the heights of the others are still known")
+		ok(Lands.people(i).all(func(f): return f.a.mesh.mesh != null) and Lands.people(i).size() > 20, "its people have their bodies"); for k in 3: if k != i: ok(Lands.people(k).all(func(f): return f.a.mesh.mesh == null) and Lands.town_(k) == null, "land %d is put away" % k)
+		if i: st.call(25 if i == 1 else Caldera.first_stone()); g.ui.shut(); g.state = "play"
+	ok(g.land.get_child_count() == kids or absi(g.land.get_child_count() - kids) < 60, "coming back builds the same land once (%d, %d)" % [g.land.get_child_count(), kids])
+	S.altar = 25; await fall.call(); ok(Lands.now() == 1 and Lands.awake[1], "he can wake in another land"); g.go_to(Vector3(0, 0, 14)); g.state = "play"
+	# the choice of graphics
+	for q in [[2.7, "PowerVR Rogue GE8320", "Very low"], [3.6, "Adreno (TM) 610", "Very low"], [3.7, "Mali-G52 MC2", "Very low"], [5.5, "Mali-G57 MC2", "Low"], [7.3, "Adreno (TM) 619", "Low"], [7.3, "Mali-G52", "Low"], [7.4, "Mali-G78", "Medium"], [7.4, "Adreno (TM) 650", "Low" if false else "Medium"], [11.2, "Adreno (TM) 830", "Auto"], [11.2, "Adreno (TM) 750", "Auto"], [11., "Samsung Xclipse 940", "Auto"], [11., "Immortalis-G720", "Auto"], [-1., "Something new", "Auto"]]: ok(Power.choose(q[0], q[1]) == q[2], "%s with %s GB gets %s, not %s" % [q[1], q[0], q[2], Power.choose(q[0], q[1])])
+	var W = g.power; var was: String = g.cfg.gfx; Power.hot = -1; g.cfg.gfx = "Auto"; g.cfg.cool = false; g.apply_gfx(); ok(Power.step == 1, "Auto starts by saving a little")
+	ok(W.judge(1 / 60., .012, 1 / 60.) == 2, "steady 60, but the chip is busy: draw less"); W.good = 0; ok(W.judge(1 / 60., .005, 1 / 60.) == 1, "steady and easy: leave it"); W.judge(1 / 40., .02, 1 / 60.); ok(W.judge(1 / 40., .02, 1 / 60.) == 2, "too slow: draw less")
+	Power.hot = 1; W.feel(); ok(Power.step == 2, "a warm phone draws less"); Power.hot = 2; W.feel(); ok(Power.step == 3 and W.rate() <= 40, "a hot phone draws fewer pictures"); Power.hot = -1; Power.step = 1
+	g.cfg.cool = true; g.apply_gfx(); ok(W.rate() in [30, 40] and Power.step >= 2 and root.scaling_3d_scale < .65, "Cool phone caps the pictures"); g.cfg.cool = false
+	for lv in Power.LEVELS: g.cfg.gfx = lv; g.apply_gfx(); ok(Power.LIMIT.has(lv) and Lands.town_(0) != null and Lands.town_(0).get_child_count() > 100, "graphics %s" % lv); ok(W.rate() == (30 if lv == "Very low" else 60), "%s runs at %d" % [lv, W.rate()]); await process_frame
+	g.cfg.gfx = was; g.apply_gfx()
+	# nothing is lost for good
+	g.wilds.begin(); var c: Dictionary = g.props.filter(func(p): return p.o.get("chest", -1) == 0)[0]; c.use.call(c); ok(Wilds.empty(0) and S.chests == [0], "a chest is empty after opening"); S.day = int(S.day) + 1; g.new_day(); ok(Wilds.empty(0), "and still empty the next day")
+	S.day = int(S.day) + 2; g.new_day(); ok(not Wilds.empty(0), "after three days it is full again"); c = g.props.filter(func(p): return p.o.get("chest", -1) == 0)[0]; ok(c.label != null, "and can be opened"); var gold: int = S.gold; c.use.call(c); ok(S.gold > gold and S.chests == [0], "it pays, and counts once")
+	S.stock.health_small = 0; S.jobs = ["x"]; S.day = int(S.day) + 1; g.new_day(); ok(S.stock.health_small == 12 and S.jobs.is_empty(), "a new day fills the shops and the boards")
+	for l in 3:
+		for d in 25:
+			for k in 3:
+				var id := "b%d_%d" % [d + 1, k]; var q: Dictionary = Bounty.make(id, 5 + d, l); ok(JSON.stringify(q) == JSON.stringify(Bounty.make(id, 5 + d, l)), "a bounty is always the same")
+				for x in q.steps: for a in (x.at if x.at[0] is Array else [x.at]): ok(Lands.of(a[0]) == l and g.wet(a[0], a[1]) < .3, "bounty %s of land %d lies in that land, on dry ground %s" % [id, l, a])
+	S.sq = {"b9_0": {"i": 0, "got": [], "lv": 20, "land": 1}}; g.quests.all_start(); var t0: String = JSON.stringify(g.quests.all.b9_0); g.go_to(Vector3(-2000, 0, 58)); g.quests.all_start(); ok(JSON.stringify(g.quests.all.b9_0) == t0 and g.quests.all.b9_0.land == 1, "a bounty does not change when you travel"); S.sq = {}; g.quests.all_start(); g.go_to(Vector3(0, 0, 14))
+	# films
+	S.step = g.at("end"); for k in Mini.WHO: S.met.append(k)
+	S.met.append_array(["vespera", "bellkeeper"]); var L: Array = Pages.seen(); ok(L.size() >= 9 + 3 + 2 + 2 + Epilogue.HAS.size() - 1, "every film can be watched again (%d)" % L.size())
+	for q in L:
+		g.state = "play"; Pages.watch(q); ok(g.state == "film" and g.film != null and g.film.shots.size() > 1, "%s plays" % q[0]); for i in 4: await physics_frame
+		while g.film: g.film.next(); await process_frame
+		ok(g.state == "paused" and g.ui.open == "films", "%s ends on the page of films" % q[0]); g.ui.shut(); g.state = "play"
+	for i in 3: await process_frame
+	ok(Lands.awake == [true, false, false], "after the films only his own land is in memory (%s)" % [Lands.awake]); g.begin(g.FRESH.duplicate(true)); print("comfort ", n - n0)

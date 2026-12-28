@@ -30,9 +30,12 @@ func _ready():
 	land = Land.new()
 	land.id = 1
 	land.near_g = Game.land.near_g
+	Lands.awake[1] = true
 	add_child(land)
 	land.open(data)
-	add_child(load("res://world/valley/valley.scn").instantiate())
+	I = self
+	Lands.build(1)
+	Power.thin(land)
 	petals = CPUParticles3D.new()
 	petals.amount = 110
 	petals.lifetime = 7.
@@ -77,7 +80,7 @@ func show_(on: bool):
 func follow(p: Vector3, all := false):
 	land.follow(p, all)
 	petals.position = p + Vector3(0, 4., 0)
-	petals.visible = Game.I.home == null and Game.I.cfg.gfx != "Low"
+	petals.visible = Game.I.home == null and not Game.I.cfg.gfx in ["Low", "Very low"]
 
 # --- the people of Moonpetal ---
 const BODY := {"m": ["v00", "v04", "v06", "v02"], "f": ["v01", "v05", "v03", "v07"]}
@@ -162,6 +165,7 @@ static func ride_over():
 		open()
 		if not 25 in Game.S.lit:
 			Game.S.lit.append(25)
+			Game.S.altar = 25
 		G.go_to(GATE + Vector3(0, 0, -6), PI)
 		G.wilds.begin()
 		G.setup()

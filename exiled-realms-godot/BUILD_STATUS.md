@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.13.0, 28 December 2026. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.14.0, 28 December 2026. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -15,7 +15,7 @@ Version 0.13.0, 28 December 2026. Follows `07_Technical/04_Implementation_Roadma
 
 ## Tested
 
-- `tools/tests.gd`: 1492 checks: all three lands and their villages, Chapters 2 and 3, lava, the three bells, the Bellkeeper's pillars and burning floor, the mirrors, Vespera's bells and doubles, horse armour, all eight heroes, real falls off a roof, all 58 chimneys, scrolling, jump and climb limits, falling, waystones, blood, every door, the end films, companions, losing and getting stronger, horde hunts, rematches, the strength maths, objectives, houses, voices, conversations, item drops, hides, leather work, legendary animals, zombies, map marks, guide pages, special attack levels, numbers, story order, rewards, saves, real finger touches on every button, the town, night raids, gear, the horse, films, the edges of the land, waystones, chests, charms, deeds, all 100 floors of the Veil and the second exile.
+- `tools/tests.gd`: 2648 checks: waking at the last waystone (also from another land, after a guardian, and from old saves), one land in memory at a time, the choice of graphics, saving when warm, chests that fill again, bounties in every land, every film again, all three lands and their villages, Chapters 2 and 3, lava, the three bells, the Bellkeeper's pillars and burning floor, the mirrors, Vespera's bells and doubles, horse armour, all eight heroes, real falls off a roof, all 58 chimneys, scrolling, jump and climb limits, falling, waystones, blood, every door, the end films, companions, losing and getting stronger, horde hunts, rematches, the strength maths, objectives, houses, voices, conversations, item drops, hides, leather work, legendary animals, zombies, map marks, guide pages, special attack levels, numbers, story order, rewards, saves, real finger touches on every button, the town, night raids, gear, the horse, films, the edges of the land, waystones, chests, charms, deeds, all 100 floors of the Veil and the second exile.
 - `tools/qtest.gd`: a script checks every quest place and plays all 80 side quests and 120 bounties from start to reward. It skips the walking and the fights.
 - `tools/bot.gd`: a script plays the whole story from the first talk to Morthael's defeat, and Chapter 2 from the end of Chapter 1 to Vespera's defeat (as Kael and as Seraphina), and Chapter 3 to the Bellkeeper's defeat (16 minutes, one death, without reading or exploring). It is not a person, so it says nothing about fun or difficulty.
 - `tools/duo.gd`: two copies of the game play the story together over the network: joining, shared enemies, falling and helping up, Aldric, Morthael, and companions beside a friend. 58 checks. `tools/duo_valley.gd` does the same in the valley with Tobin, Lucan and Vespera, and `tools/duo_caldera.gd` in the caldera with Hask, Dorn and the Bellkeeper: 28 checks each.
@@ -25,7 +25,14 @@ Version 0.13.0, 28 December 2026. Follows `07_Technical/04_Implementation_Roadma
 - Pictures drawn with the same renderer the phone uses, on a computer.
 - Android 13 test phone on GitHub (a simulated phone, Intel build, OpenGL mode): see the last workflow run. It has no graphics chip, so its speed means nothing.
 
+- `tools/budget.gd` (0.14.0): every land, looking all the way round from 13 places, at every graphics level, against the limits in `game/power.gd`. All 65 pictures are inside the limits, measured with a computer driver at phone detail.
+- Pictures of all three lands on Very low, in Vulkan and in OpenGL, on a computer. Travelling to another land takes about a quarter of a second there; a phone needs longer.
+- 0.14.0 against 0.13.0, 16 fights each: Tobin 13 and 11 won, Hask 8 and 13. No number was changed; the difference is chance.
+
 ## Not tested
+
+- **Heat (0.14.0).** The numbers that make heat are lower, and the saving steps are tested by script. How warm a real phone gets is not measured.
+- **Phones with 3 or 4 GB, and the 32-bit version (0.14.0).** Nobody has run the game on one. The steady 30 is a limit that is set, not a speed that was measured.
 
 - **Vulkan pictures on Android.** This is the normal mode on real phones. The game starts in it, but the test phone cannot show Vulkan pictures from any Godot app, not even a plain test screen.
 - Playing together on two real phones, or with more than two real players.
@@ -35,10 +42,10 @@ Version 0.13.0, 28 December 2026. Follows `07_Technical/04_Implementation_Roadma
 
 ## Known limits
 
-- 0.13.0, 0.12.0, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
+- 0.14.0, 0.13.0, 0.12.0, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
 - 0.5.0 has a new signing key, so 0.4 must be uninstalled first, which deletes its save. The key is now kept in the build cache. If GitHub clears that cache, this happens again.
 - **Length.** The goal for the finished game is 100 hours. This version has three guardians of nine and is much shorter. No real player has timed it.
-- About 570,000 triangles in the measured village view (775,000 before 0.8.0) are drawn per picture on Auto graphics, shadows included. The kit aims for 200,000 to 500,000. In Moonpetal the same measure is about 670,000, in Emberforge about 250,000. Low graphics draws less.
+- The kit aims for 200 to 350 draw calls and 200,000 to 500,000 triangles. Very low and Low keep to that, but for some Low views with up to 450 draw calls. Auto may draw up to 600,000 triangles and 640 calls.
 - Music has one piece per situation. The kit's 19 themes are briefs, and Morthael, Vespera and the Bellkeeper are the only guardians with their own so far.
 - What villagers say about the villains, and small greetings, are text with moving lips, without a recorded voice.
 - The chapter films tell the story as Kael, also when another hero is played.

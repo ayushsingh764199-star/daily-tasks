@@ -21,9 +21,9 @@ func _ready():
 				givers[q.by] = []
 			givers[q.by].append(q.id)
 func take_bounty(id: String):
-	var q := Bounty.make(id, maxi(2, Game.S.level))
+	var q := Bounty.make(id, maxi(2, Game.S.level), Lands.now())
 	all[id] = q
-	Game.S.sq[id] = {"i": 0, "got": [], "lv": q.lv}
+	Game.S.sq[id] = {"i": 0, "got": [], "lv": q.lv, "land": q.land}
 	Game.S.track = id
 	Game.ui.toast(q.t, step(id).t, 4)
 	Game.fx.play("gem")
@@ -253,7 +253,7 @@ func all_start():
 		stop(id)
 	for id in Game.S.sq.keys():
 		if id.begins_with("b"):
-			all[id] = Bounty.make(id, Game.S.sq[id].get("lv", 2))
+			all[id] = Bounty.make(id, int(Game.S.sq[id].get("lv", 2)), int(Game.S.sq[id].get("land", Lands.of(float(Game.S.pos[0])))))
 	for id in Game.S.sq.keys():
 		if all.has(id) and Lands.ready_(Lands.X[all[id].get("land", 0)]):
 			start(id)

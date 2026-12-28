@@ -92,7 +92,7 @@ var mini: Control
 var fps_l: Label
 var calm := 1.
 const TABS := [["menu", "Hero", "hero"], ["bag", "Bag", "bag"], ["map", "Map", "map"], ["journal", "Quests", "ask"], ["more", "More", "settings"]]
-const UNDER := {"side": "journal", "guide": "more", "tales": "more", "settings": "more"} # pages that live inside another one
+const UNDER := {"side": "journal", "guide": "more", "tales": "more", "films": "more", "settings": "more"} # pages that live inside another one
 static var kit := {}
 static func tx(n: String) -> Texture2D:
 	if not kit.has(n): # kept, or a picture used only while drawing would vanish again
@@ -1113,7 +1113,7 @@ func loading(k: float, t: String):
 ## Behind a page the world is not drawn: the phone stays cool and the page moves smoothly.
 func still(on: bool):
 	get_viewport().disable_3d = on
-	Engine.max_fps = 120 if on else int(Game.I.cfg.fps)
+	Engine.max_fps = 120 if on else Game.I.power.rate() if Game.I.power else 60
 func shut():
 	if panel:
 		still(false)
@@ -1405,7 +1405,7 @@ func screen(n: String):
 			t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			v.add_child(t)
-			text.call("Open Grassland and the Haunted Forest are open, and you can walk anywhere in them. The other realms come in later updates.")
+			text.call("Open now: the Open Grassland, the Haunted Forest, Cherry Blossom Valley and the Lava Caldera. The other realms come in later updates.")
 		"journal":
 			head.call("Journal")
 			Pages.journal(self, v)
@@ -1514,8 +1514,12 @@ func screen(n: String):
 				var jb := button("Doing it" if on else "Done today" if fin else "Take it", func(): Game.I.take_job(j[0]); close(); toast(j[2], "%d of them. A yellow mark shows the way." % j[5], 4), not on and not fin)
 				jb.disabled = on or fin or S.step < Game.I.at("prologue_2")
 				row.call(j[2], "%s\nPays %d gold%s and %d experience. Level %d." % [j[3], j[9], ", 1 blue diamond" if j[10] else "", j[11], j[8]], jb, INK, "work")
+		"films":
+			head.call("Films")
+			Pages.films(self, v)
 		"tales":
 			head.call("Stories")
+			row.call("Films", "Watch every film you have seen or skipped again.", button("Open", screen.bind("films"), true), GOLD, "stories")
 			title.call("The eight", "hero")
 			for r in D.HEROES:
 				tale(v, r[1], r[2], Tale.HERO[r[0]], "res://art/h_%s.jpg" % r[0])
@@ -1532,8 +1536,9 @@ func screen(n: String):
 			row.call("Buttons", "Move them anywhere and choose their size", button("Change buttons", edit_open, true))
 			var cyc := func(k: String, opts: Array, names := {}) -> Button:
 				return button(str(names.get(cf[k], cf[k])), cycle.bind(k, opts, sc))
-			row.call("Graphics", "Auto draws a little less if your phone gets slow", cyc.call("gfx", ["Auto", "Low", "Medium", "High"]))
-			row.call("Pictures per second", "60 stays cool. 120 is smoother but uses more battery.", cyc.call("fps", [60, 120], {}))
+			row.call("Graphics", "Auto draws less when your phone gets warm or slow. Very low is for phones with 3 or 4 GB of memory.", cyc.call("gfx", ["Auto", "Very low", "Low", "Medium", "High"]))
+			row.call("Cool phone", "Fewer pictures a second and a softer picture. The phone stays cooler and the battery lasts longer.", cyc.call("cool", [true, false], {true: "On", false: "Off"}))
+			row.call("Pictures per second", "60 stays cooler. 120 is smoother but makes the phone warm. Very low graphics always use 30.", cyc.call("fps", [60, 120], {}))
 			row.call("Safe graphics", "Turn on if the picture looks broken. Works after you close and reopen the game.", button("On" if Game.I.safe_gfx() else "Off", func(): Game.I.set_safe_gfx(not Game.I.safe_gfx()); screen("settings")))
 			row.call("Difficulty", "Changes damage and how early you’re warned", button(S.diff if not S.is_empty() else pick, next_diff.bind(sc)))
 			for q in [["Camera speed", "sens", .4, 2.], ["Music", "mus", 0., 1.], ["Sounds", "sfx", 0., 1.], ["Voices", "voc", 0., 1.]]:
@@ -1552,7 +1557,7 @@ func screen(n: String):
 		"credits":
 			head.call("Credits")
 			text.call("Story, characters and world: The Exiled Realms development kit.")
-			for c in [["Godot Engine", "MIT licence"], ["Cat’s Godot 4 Souls-Like Template, by Cat Prisbrey", "Fighting and movement motions, sword trail and many sounds. Public domain."], ["Carnegie Mellon University Motion Capture Database", "Walking, running, punches and resting motions of real people. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."], ["Kokoro speech model, by hexgrad", "The spoken voices are made by a computer with this model. Apache 2.0 licence."], ["KayKit Adventurers, by Kay Lousberg", "Spell and everyday motions. CC0."], ["Phantom Camera, by Marcus Skov and contributors", "Camera. MIT licence."], ["LimboAI, by Serhii Snitsaruk and contributors", "Enemy behaviour. MIT licence."], ["Terrain3D, by Cory Petkovsek, Roope Palmroos and contributors", "Used to build the land. MIT licence."], ["MakeHuman community, packed by Ara 3D", "Human bodies, skins, eyes and hair. CC0."], ["Poly Haven, ambientCG and cgbookcase", "Wall, roof, wood, cloth, ground, plant and rock pictures. CC0."], ["Alegreya Sans and Cinzel", "Fonts. SIL Open Font License."]]:
+			for c in [["Godot Engine", "MIT licence"], ["Cat’s Godot 4 Souls-Like Template, by Cat Prisbrey", "Fighting and movement motions, sword trail and many sounds. Public domain."], ["Carnegie Mellon University Motion Capture Database", "Walking, running, punches and resting motions of real people. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."], ["Kokoro speech model, by hexgrad", "The spoken voices are made by a computer with this model. Apache 2.0 licence."], ["KayKit Adventurers, by Kay Lousberg", "Spell and everyday motions. CC0."], ["Phantom Camera, by Marcus Skov and contributors", "Camera. MIT licence."], ["Terrain3D, by Cory Petkovsek, Roope Palmroos and contributors", "Used to build the land. MIT licence."], ["MakeHuman community, packed by Ara 3D", "Human bodies, skins, eyes and hair. CC0."], ["Poly Haven, ambientCG and cgbookcase", "Wall, roof, wood, cloth, ground, plant and rock pictures. CC0."], ["Alegreya Sans and Cinzel", "Fonts. SIL Open Font License."]]:
 				row.call(c[0], c[1], null)
 		"hero":
 			head.call(Heroes.row(arg_)[1], false)

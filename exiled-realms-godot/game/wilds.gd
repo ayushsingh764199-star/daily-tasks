@@ -126,7 +126,9 @@ func near_stone(i: int) -> String:
 			b = q.n
 	return "Moonpetal" if i == 26 else "Hearthcross" if i == 0 else "Lantern Hollow" if i == 1 else b
 func stone(p: Dictionary, i: int):
+	Game.S.altar = i # here he wakes up if he falls
 	if i in Game.S.lit:
+		Game.I.save()
 		Game.ui.stone = i
 		Game.ui.screen("stone")
 		return
@@ -135,7 +137,7 @@ func stone(p: Dictionary, i: int):
 	stone_glow[i].material_override = Boss.glow("#ff9a4a", 4)
 	Game.fx.play("ember")
 	Game.fx.burst(p.pos + Vector3.UP * .9, 40, "#ffae5a", 3, 2, .12, 1.2, -1)
-	Game.ui.toast(near_stone(i), "The waystone is awake. You can travel between waystones you have touched.", 4)
+	Game.ui.toast(near_stone(i), "The waystone is awake. If you fall, you wake here. You can travel between waystones you have touched.", 4)
 	Game.I.add_xp(20)
 	Deeds.check()
 	Game.I.save()
@@ -151,11 +153,28 @@ func travel(i: int):
 	if beside() < 0 or not (i in Game.S.lit or float(i) in Game.S.lit):
 		return
 	var s: Array = Game.data.shrines[i]
-	Game.I.go_to(Vector3(s[0] + sin(s[2]) * 2.2, 0, s[1] + cos(s[2]) * 2.2), s[2] + PI)
-	Game.ui.toast(near_stone(i), "", 3)
-	Game.fx.play("ward")
+	Game.S.altar = i
+	var go := func():
+		Game.I.go_to(Vector3(s[0] + sin(s[2]) * 2.2, 0, s[1] + cos(s[2]) * 2.2), s[2] + PI)
+		Game.ui.toast(near_stone(i), "", 3)
+		Game.fx.play("ward")
+	if Lands.of(s[0]) == Lands.now():
+		go.call()
+	else: # another land has to be loaded: behind a dark curtain
+		Game.ui.fade_in(go)
+## Three days after it was opened, a chest has something in it again. Not the first treasure, but some gold and now and then a potion or ore.
+const REFILL := 3
+static func empty(i: int) -> bool:
+	if not (i in Game.S.chests or float(i) in Game.S.chests):
+		return false
+	return int(Game.S.day) < int(Game.S.chest_day.get(str(i), 0)) + REFILL
+func refill():
+	for p in Game.I.props.duplicate():
+		if p.o.has("chest") and p.label == null and not empty(p.o.chest):
+			Game.I.unprop(p)
+			chest(p.o.chest)
 func chest(i: int):
-	var open_: bool = i in Game.S.chests or float(i) in Game.S.chests
+	var open_ := empty(i)
 	var g := Node3D.new()
 	var w: Material = load("res://mat/wood.tres")
 	var ir: Material = load("res://mat/iron.tres")
@@ -173,11 +192,14 @@ func chest(i: int):
 	lid.add_child(Game.I.shape(Quests.bx(.12, .16, .05), ir, Vector3(0, -.02, .58)))
 	if open_:
 		lid.rotation.x = -1.5
-	var p := Game.I.prop(chests_[i][0], chests_[i][1], null if open_ else "Open the chest", Callable(), {"wild": 1, "node": g, "mark": false})
+	var p := Game.I.prop(chests_[i][0], chests_[i][1], null if open_ else "Open the chest", Callable(), {"wild": 1, "node": g, "mark": false, "chest": i})
 	g.rotation.y = i * 1.7
 	p.use = func(_p):
 		p.label = null
-		Game.S.chests.append(i)
+		var again: bool = i in Game.S.chests or float(i) in Game.S.chests
+		if not again:
+			Game.S.chests.append(i)
+		Game.S.chest_day[str(i)] = int(Game.S.day)
 		var tw := create_tween()
 		tw.tween_property(lid, "rotation:x", -1.5, .5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		Game.fx.play("pick")
@@ -186,7 +208,9 @@ func chest(i: int):
 		var gold := roundi((randi_range(40, 90) if far else randi_range(18, 45)) * Game.boon("gold"))
 		Game.S.gold += gold
 		var more := ""
-		if i % 5 == 0:
+		if again:
+			more = Loot.give("p:1") if randf() < .3 else Loot.give("o:1") if randf() < .15 else ""
+		elif i % 5 == 0:
 			more = Loot.give("o:2")
 		elif i % 3 == 0:
 			more = Loot.give("o:1")
@@ -277,11 +301,12 @@ func tick(dt: float):
 				for f in camps[i].f:
 					if is_instance_valid(f) and f.hp > 0:
 						f.gone()
-				if camps[i].beaten:
+				if camps[i].beaten and flash_t < camps[i].get("back", 0.): # half a day of peace, then somebody moves in again
 					continue
 				camps.erase(i)
 			elif not camps[i].beaten and not camps[i].f.any(func(f): return is_instance_valid(f) and f.hp > 0):
 				camps[i].beaten = true
+				camps[i].back = flash_t + 480.
 				var g := roundi((12 + 5 * c[2]) * Game.boon("gold"))
 				Game.S.gold += g
 				Game.ui.say("The camp is quiet. You find %d gold." % g if c[3].has("raider") else "The path is safe again.", 3)

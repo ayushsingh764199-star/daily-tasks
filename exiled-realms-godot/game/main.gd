@@ -22,9 +22,10 @@ static func in_town(p: Vector3) -> bool:
 	return absf(p.x) < 52 and p.z > -39 and p.z < 47 or Lands.town(p)
 const FRESH := {"v": 4, "level": 1, "xp": 0, "gold": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "weapon": -2, "armour": 0, "horse": false, "time": 6.5, "job": null, "jobs": [], "known": {}, "picks": {}, "hold": false, "hero": "kael", "seen": {}, "ore": 0, "pots": {"health_small": 2, "mana_small": 0}, "stock": {"health_small": 12, "mana_small": 10, "rare_ore": 4}, "step": 0, "prog": [], "side": {}, "met": [], "ledger": [], "gems": [], "pos": [0, 15], "diff": "Normal",
 	"sq": {}, "sqd": [], "track": "main", "charms": [], "worn": [], "trails": ["ember"], "trail": "ember", "coats": ["bay"], "coat": "bay", "relics": [], "found": [], "lit": [], "chests": [], "candles": [], "deeds": [], "fish": {}, "count": {}, "day": 1, "bdone": [], "veil": 0, "temper": 0, "exile": 0,
-	"realm": 1, "hides": {"wolf": 0, "boar": 0, "deer": 0, "bone": 0, "moon": 0}, "craft": {}, "trophies": [], "legend": {}, "spoil": [], "ground": [], "tips": [], "mates": 0}
-var cfg := {"gfx": "Auto", "sens": 1., "shake": true, "sfx": .9, "mus": .8, "voc": 1., "left": false, "fp": false, "fps": 60, "buzz": true, "calm": false, "big": false, "blood": true, "lay": {}}
+	"realm": 1, "altar": -1, "chest_day": {}, "stock_day": 1, "hides": {"wolf": 0, "boar": 0, "deer": 0, "bone": 0, "moon": 0}, "craft": {}, "trophies": [], "legend": {}, "spoil": [], "ground": [], "tips": [], "mates": 0}
+var cfg := {"gfx": "Auto", "sens": 1., "shake": true, "sfx": .9, "mus": .8, "voc": 1., "left": false, "fp": false, "fps": 60, "cool": false, "buzz": true, "calm": false, "big": false, "blood": true, "lay": {}}
 var state := "load"
+var power: Power
 var world: Node3D
 var env: Environment
 var sun: DirectionalLight3D
@@ -73,9 +74,7 @@ var lamps := []
 var shots := []
 var sockets := []
 var veil: MeshInstance3D
-var scale_t := 0.
 var auto_t := 60.
-var slow := 0.
 var testing := false
 var plain := 1.
 static func H(x: float, z: float) -> float:
@@ -191,12 +190,12 @@ func load_save() -> Dictionary:
 			for k in o.count:
 				o.count[k] = int(o.count[k])
 			for k in o.sq.keys():
-				o.sq[k] = {"i": int(o.sq[k].i), "got": o.sq[k].got.map(func(x): return int(x)), "pick": o.sq[k].get("pick", 0), "lv": int(o.sq[k].get("lv", 1)), "paid": o.sq[k].get("paid", false)}
+				o.sq[k] = {"i": int(o.sq[k].i), "got": o.sq[k].got.map(func(x): return int(x)), "pick": o.sq[k].get("pick", 0), "lv": int(o.sq[k].get("lv", 1)), "paid": o.sq[k].get("paid", false), "land": int(o.sq[k].get("land", Lands.of(float(o.pos[0]))))}
 			for k in ["hides", "craft", "legend"]:
 				for x in o[k]:
 					o[k][x] = int(o[k][x])
 			o.spoil = o.spoil.map(func(x): return [x[0], int(x[1])])
-			for k in ["day", "veil", "temper", "exile"]:
+			for k in ["day", "veil", "temper", "exile", "altar", "stock_day"]:
 				o[k] = int(o[k])
 			for k in FRESH.hides:
 				o.hides[k] = int(o.hides.get(k, 0))
@@ -274,11 +273,18 @@ func _ready():
 		if c is Dictionary:
 			cfg.merge(c, true)
 			cfg.fps = int(cfg.fps)
+	Lands.awake = [true, false, false]
+	var fresh_ := Power.first(cfg)
+	Power.lite = Power.SET.get(cfg.gfx, Power.SET.Auto).lite
 	party = Party.new()
 	add_child(party)
 	party.me = Party.clean(cfg.get("name", "Kael"))
 	ui = Ui.new()
 	add_child(ui)
+	if fresh_:
+		save_cfg()
+		if "powervr" in RenderingServer.get_video_adapter_name().to_lower(): # these chips are not at ease with Vulkan
+			set_safe_gfx(true)
 	if crash_check():
 		ui.loading(0, "Safe graphics is now on. Close the game and open it again.")
 		return
@@ -295,11 +301,11 @@ func _ready():
 	land.open(data)
 	ui.loading(.45, "Building Hearthcross")
 	await step_frame()
-	world = load("res://world/world.scn").instantiate()
+	world = Node3D.new()
+	world.name = "World"
 	add_child(world)
-	for m in world.get_node("Built").get_children(): # small things cast no shadow of their own
-		if m.visibility_range_end > 0 or m.name.begins_with("ridge") or m.name.begins_with("log"):
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child((load("res://world/ring.scn") as PackedScene).instantiate())
+	Lands.build(0)
 	extras()
 	ui.loading(.65, "Waking the villagers")
 	await step_frame()
@@ -321,6 +327,8 @@ func _ready():
 	add_child(wilds)
 	horse = Mount.new()
 	add_child(horse)
+	power = Power.new()
+	add_child(power)
 	apply_gfx()
 	set_vol()
 	ui.loading(.9, "Lighting the lanterns")
@@ -365,7 +373,7 @@ func self_test():
 		im.save_png("user://shot_%s.png" % n)
 		print("shot ", n, " ", im.get_size(), " fps ", Engine.get_frames_per_second(), " at ", Time.get_ticks_msec())
 	await shot.call("1_title")
-	for t in [["2_village", 1, 6, 0., 15.], ["3_forest", 9, 8, 1., -100.], ["5_fields", 9, 9, -112., 74.], ["4_boss", 15, 12, 0., -176.]]:
+	for t in [["2_village", 1, 6, 0., 15.], ["3_forest", 9, 8, 1., -100.], ["5_fields", 9, 9, -112., 74.], ["4_boss", 15, 12, 0., -176.], ["6_valley", 21, 18, -2000., 62.], ["7_caldera", 32, 28, -4000., 62.]]:
 		var s := FRESH.duplicate(true)
 		s.step = t[1]
 		s.level = t[2]
@@ -373,6 +381,9 @@ func self_test():
 		s.weapon = 0 if t[1] > 4 else -1
 		s.armour = 2 if t[1] > 9 else 1 if t[1] > 4 else 0
 		begin(s)
+		if boss:
+			end_boss()
+			state = "play"
 		if t[1] == 15:
 			start_boss()
 		for i in (400 if t[1] == 15 else 90):
@@ -397,22 +408,7 @@ func set_vol():
 	AudioServer.set_bus_volume_db(2, linear_to_db(maxf(.0001, cfg.sfx)))
 	AudioServer.set_bus_volume_db(3, linear_to_db(maxf(.0001, cfg.voc)))
 func apply_gfx():
-	var g: String = cfg.gfx
-	Engine.max_fps = 120 if ui and ui.panel else int(cfg.fps)
-	var v := get_viewport()
-	v.scaling_3d_scale = {"Low": .6, "Medium": .75, "Auto": .77, "High": 1.}[g]
-	v.msaa_3d = Viewport.MSAA_DISABLED if g == "Low" else Viewport.MSAA_2X
-	env.glow_enabled = g != "Low"
-	sun.directional_shadow_max_distance = {"Low": 24., "Medium": 32., "Auto": 30., "High": 75.}[g]
-	v.mesh_lod_threshold = {"Low": 6., "Medium": 4., "Auto": 4.5, "High": 1.5}[g]
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if g != "High" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	RenderingServer.directional_shadow_atlas_set_size(1024 if g == "Low" else 2048 if g != "High" else 4096, true)
-	sun.shadow_enabled = true
-	if life:
-		life.most = {"Low": 20, "Medium": 26, "Auto": 30}.get(g, 60)
-	var r: float = {"Low": 7., "Medium": 10., "Auto": 10.5, "High": 18.}[g]
-	land.near_g = r
-	land.cell = Vector2i(999, 999)
+	power.apply()
 func light():
 	var we := WorldEnvironment.new()
 	env = Environment.new()
@@ -652,6 +648,8 @@ func begin(s: Dictionary):
 		pass
 ## The land around the camera: the first one, or the valley.
 func grounds(p: Vector3, all := false):
+	if film == null and state != "title" and Lands.of(p.x) != Lands.of(here().x): # the camera is still on its way
+		p = P.position if home == null else home.door
 	realm = Lands.of(p.x)
 	west = realm > 0
 	if boss == null and deep == null:
@@ -659,6 +657,13 @@ func grounds(p: Vector3, all := false):
 	for i in [1, 2]:
 		if i != realm and Lands.realm(i):
 			Lands.realm(i).show_(false)
+	if not west:
+		Lands.wake(0)
+	else:
+		Lands.open(p.x)
+		Lands.wake(realm)
+	if film == null and state != "title" and boss == null and realm == Lands.of(here().x):
+		Lands.others(realm)
 	land.visible = not west
 	world.visible = not west
 	if west:
@@ -819,6 +824,20 @@ func shake(v: float):
 	if cfg.shake and not cfg.calm:
 		shk = maxf(shk, v)
 var falls := [-1, 0] # the villain's step of the story, and how often he won there
+## Where he wakes up after a defeat: at the last waystone he touched, wherever that was. Before the first one, in the village.
+func wake_at() -> Vector2:
+	var i := altar()
+	var there := i >= 0 and (not party.guest() or Lands.of(data.shrines[i][0]) == Lands.now()) # a guest stays where his friends are
+	if not there:
+		return Lands.HOME[Lands.now()]
+	var q: Array = data.shrines[i]
+	return Vector2(q[0] + sin(q[2]) * 2.2, q[1] + cos(q[2]) * 2.2)
+## The number of that waystone, or -1. Saves from before 0.14 did not keep it: there it is the one woken last.
+static func altar() -> int:
+	var i := int(S.get("altar", -1))
+	if i < 0 and not S.lit.is_empty():
+		i = int(S.lit[-1])
+	return i if i >= 0 and i < data.shrines.size() else -1
 func respawn():
 	leave_home()
 	var by: String = god if boss else mini.type if mini else ""
@@ -841,36 +860,21 @@ func respawn():
 	P.unride()
 	P.a.play(P.anim("HeavyIdle"), .1)
 	if deep:
-		P.a.play(P.anim("HeavyIdle"), .1)
 		deep.leave()
-		P.position = Vector3(0, H(0, 12), 12)
-	var in__ := Lands.of(P.position.x)
-	var far_ := in__ > 0
-	var to: Vector2 = Lands.HOME[in__]
-	var bd := Vector2(P.position.x, P.position.z).distance_to(to)
-	for i in S.lit:
-		var q: Array = data.shrines[i]
-		var d := Vector2(P.position.x - q[0], P.position.z - q[1]).length()
-		if d < bd:
-			bd = d
-			to = Vector2(q[0] + sin(q[2]) * 2.2, q[1] + cos(q[2]) * 2.2)
 	if boss:
 		end_boss()
 		Foe.tokens = 0
 		setup()
-		to = Vector2(Lands.DOOR[Lands.who(god)].x, Lands.DOOR[Lands.who(god)].z)
 	elif not fight.is_empty() or mini:
 		fight = {}
 		if mini:
 			mini.gone()
 			mini = null
-			if woods(P.position):
-				to = Vector2(2, -106)
 		life.alarm = false
 		raid_t = -3
 		setup()
-	elif not far_ and forest(P.position.z) > .5 and bd > Vector2(P.position.x, P.position.z).distance_to(Vector2(2, -106)):
-		to = Vector2(2, -106)
+	var to := wake_at()
+	Lands.open(to.x)
 	P.position = Vector3(to.x, H(to.x, to.y), to.y)
 	P.reset_physics_interpolation()
 	focus.position = P.position + Vector3.UP * 1.6
@@ -879,6 +883,7 @@ func respawn():
 		f.gone()
 	Foe.tokens = 0
 	P.set_meta("ok", P.position)
+	grounds(P.position, true)
 	party.rally(true)
 	wilds.clear()
 	quests.reset_fights()
@@ -1019,35 +1024,6 @@ func _process(dt: float):
 		cine.look_at(Vector3(boss.position.x, lerpf(1., 4.9, smoothstep(.8, 4., t)), boss.position.z))
 	grounds(home.door if home else cam.global_position)
 	ui.tick(dt)
-	steady(dt)
-func steady(dt: float): # on Auto, draw slightly fewer pixels if the phone can't keep up
-	if cfg.gfx != "Auto" or testing or ui.panel:
-		return
-	slow = lerpf(slow, dt, .05)
-	scale_t += dt
-	if scale_t < 1.2 or state != "play" and state != "talk":
-		return
-	scale_t = 0
-	var v := get_viewport()
-	var want := 1. / Engine.max_fps
-	if slow > 1.18 * want:
-		good = 0
-		if v.scaling_3d_scale > .52: # far behind: a big step at once
-			v.scaling_3d_scale = maxf(.5, v.scaling_3d_scale - (.12 if slow > 1.6 * want else .06))
-		elif life.most > 16:
-			life.most = 16
-		elif v.msaa_3d != Viewport.MSAA_DISABLED:
-			v.msaa_3d = Viewport.MSAA_DISABLED
-		elif env.glow_enabled:
-			env.glow_enabled = false
-		elif slow > 1.4 * want and sun.shadow_enabled:
-			sun.shadow_enabled = false
-	elif slow < 1.05 * want: # steady again for a while: give a little sharpness back
-		good += 1
-		if good > 14 and v.scaling_3d_scale < .77:
-			good = 6
-			v.scaling_3d_scale += .04
-var good := 0
 # --- story ---
 func prop(x: float, z: float, label, use: Callable, o := {}) -> Dictionary:
 	var g: Node3D = o.get("node", Node3D.new())
@@ -1512,8 +1488,7 @@ func sleep(night: bool):
 		return
 	P.hp = stat().hp
 	P.mana = stat().mana
-	S.stock = FRESH.stock.duplicate()
-	S.jobs = []
+	new_day(true)
 	for f in foes():
 		f.gone()
 	roam()
@@ -1536,6 +1511,14 @@ func sleep(night: bool):
 		life.n = 1. if night else 0.
 		ui.toast("You rest at the inn", "Health and mana restored, new stock in the shops, new work on the board")
 		save()
+## Every morning, and after a night at an inn: full shops, new work on the boards, and chests that somebody has filled again.
+func new_day(now := false):
+	if not now and int(S.stock_day) == int(S.day):
+		return
+	S.stock_day = int(S.day)
+	S.stock = FRESH.stock.duplicate()
+	S.jobs = []
+	wilds.refill()
 func places():
 	for p in props.duplicate():
 		if p.o.has("fix"):
@@ -1701,7 +1684,7 @@ func way(dt: float):
 		fx.burst(Vector3(x, H(x, z) + .25, z), 2, "#ffc45a", .25, .5, .11, 1.3, -.4)
 func again():
 	var s := FRESH.duplicate(true)
-	for k in ["level", "xp", "gold", "dia", "sp", "off", "role", "sur", "ore", "pots", "weapon", "armour", "charms", "worn", "trails", "trail", "coats", "coat", "relics", "found", "lit", "deeds", "fish", "count", "known", "day", "veil", "temper", "exile", "diff", "hides", "craft", "trophies", "legend", "spoil", "ground", "tips"]:
+	for k in ["level", "xp", "gold", "dia", "sp", "off", "role", "sur", "ore", "pots", "weapon", "armour", "charms", "worn", "trails", "trail", "coats", "coat", "relics", "found", "lit", "deeds", "fish", "count", "known", "day", "veil", "temper", "exile", "diff", "hides", "craft", "trophies", "legend", "spoil", "ground", "tips", "altar"]:
 		s[k] = S[k]
 	s.exile = int(S.exile) + 1
 	s.seeded = true

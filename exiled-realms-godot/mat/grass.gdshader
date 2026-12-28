@@ -15,6 +15,6 @@ void vertex() {
 void fragment() {
 	vec3 c;
 	if (fine > .5) c = mix(vec3(.030, .062, .010), kind > 4.5 ? vec3(.30, .24, .11) : vec3(.17, .22, .06), h * h) * COLOR.rgb * 1.6;
-	else { vec4 t = texture(sheet, UV); ALPHA = t.a; ALPHA_SCISSOR_THRESHOLD = .36; c = t.rgb * COLOR.rgb * 1.18; }
+	else { vec4 t = texture(sheet, UV); if (t.a < .36) discard; c = t.rgb * COLOR.rgb * 1.18; }
 	c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, .82) * vec3(1.03, .97, .95); c *= mix(.45, 1.12, smoothstep(0.0, .7, h)); c = max(mix(c, vec3(dot(c, vec3(.3, .6, .1))) * vec3(.50, .62, .70), clamp(dusk, 0.0, 1.0) * .40) * (1.0 - .22 * dusk), vec3(0.0)); ALBEDO = c; ROUGHNESS = .95; AO = mix(.40, 1.0, h); BACKLIGHT = c * .55 * h * (1.0 - .45 * min(dusk, 1.0)); if (!FRONT_FACING) NORMAL = -NORMAL;
 }

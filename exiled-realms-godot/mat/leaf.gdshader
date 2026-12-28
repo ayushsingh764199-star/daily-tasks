@@ -3,10 +3,10 @@ render_mode cull_disabled, depth_draw_opaque, diffuse_lambert_wrap, specular_dis
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform float sway = .05;
 uniform float bend = 1.0;
-global uniform float wind; global uniform float dusk; global uniform vec3 eye;
+global uniform float wind; global uniform float dusk; global uniform vec3 eye; global uniform float crown;
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; float s = sin(TIME * 1.4 + w.x * .35 + w.z * .27) + .5 * sin(TIME * 3.1 + w.x * 1.3 + w.y * 1.7);
-	VERTEX.xz += s * sway * wind * bend; VERTEX.y += .3 * s * sway * wind; if (distance(MODEL_MATRIX[3].xz, eye.xz) > 66.0) VERTEX = vec3(0.0);
+	VERTEX.xz += s * sway * wind * bend; VERTEX.y += .3 * s * sway * wind; if (distance(MODEL_MATRIX[3].xz, eye.xz) > crown) VERTEX = vec3(0.0);
 }
 void fragment() {
 	float n = length(VERTEX); if (n < 3.2 && fract(sin(dot(floor(FRAGCOORD.xy), vec2(12.9898, 78.233))) * 43758.5453) > smoothstep(1.4, 3.2, n)) discard; // twigs in front of the camera melt away

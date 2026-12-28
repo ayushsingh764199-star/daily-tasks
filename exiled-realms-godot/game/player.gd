@@ -576,7 +576,7 @@ func hurt(n: float, from, big := false) -> bool:
 			knock = Vector3(position.x - from.x, 0, position.z - from.z).normalized() * (7. if big else 3.)
 	Game.fx.bleed(position + Vector3.UP * (jy + 1.2), Vector3.ZERO if from == null else (position - from).normalized(), 1. if hp <= 0 else .6 if big else .35, "red", jy)
 	if hp <= 0:
-		perish("You have fallen", "The oath holds. You wake at the last safe place.")
+		perish("You have fallen", "The oath holds. You wake at the last waystone you touched.")
 	return true
 func tick(dt: float):
 	var st := Game.stat()
@@ -940,7 +940,7 @@ func fell(h: float):
 		stun = .45
 		Game.fx.bleed(position + Vector3.UP * (jy + .3), Vector3.ZERO, .5, "red", jy)
 	if hp <= 0:
-		perish("The fall was too high", "The oath holds. You wake at the last safe place.")
+		perish("The fall was too high", "The oath holds. You wake at the last waystone you touched.")
 func perish(a_: String, b_: String):
 	hp = 0
 	dead = .01
@@ -1150,7 +1150,7 @@ func in_water(dt: float):
 			dead = .01
 			dive = 0
 			Game.fx.play("die")
-			Game.ui.toast("You have drowned", "The oath holds. You wake at the last safe place.", 4)
+			Game.ui.toast("You have drowned", "The oath holds. You wake at the last waystone you touched.", 4)
 	if (was > .3) != (under > .3):
 		Game.fx.play("splash")
 		Game.fx.burst(Vector3(position.x, SURF, position.z), 16, "#dfeef2", 2.4, 1.3, .09, .6, 9)

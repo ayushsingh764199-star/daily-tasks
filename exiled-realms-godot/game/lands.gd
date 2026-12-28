@@ -30,6 +30,66 @@ static func town(p: Vector3) -> bool:
 	return Valley.town(p) or Caldera.town(p)
 static func side(x: float) -> int:
 	return of(x)
+## --- only the land you are in is kept in memory: its ground, trees, buildings and people's bodies. What the game must know about the others stays ---
+static var awake := [true, false, false]
+static func ground(i: int) -> Land:
+	return Game.land if i == 0 else realm(i).land if realm(i) else null
+static func holder(i: int) -> Node3D: # what carries the buildings
+	return Game.I.world if i == 0 else realm(i)
+static func town_(i: int) -> Node:
+	return holder(i).get_node_or_null("Built") if holder(i) else null
+static func build(i: int):
+	var p: String = DIR[i] + ["world", "valley", "caldera"][i] + Power.lite + ".scn"
+	var n: Node = load(p).instantiate()
+	if i == 0: # the great ring stands on its own and always stays
+		var b := n.get_node("Built")
+		n.remove_child(b)
+		b.owner = null
+		n.free()
+		n = b
+		for m in n.get_children(): # small things cast no shadow of their own
+			if m.visibility_range_end > 0 or m.name.begins_with("ridge") or m.name.begins_with("log"):
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.name = "Built"
+	holder(i).add_child(n)
+	if Game.I.env:
+		Power.thin(n)
+static func book_(i: int) -> Dictionary:
+	return Game.data if i == 0 else Valley.data if i == 1 else Caldera.data
+static func wake(i: int):
+	if awake[i] or ground(i) == null:
+		return
+	awake[i] = true
+	ground(i).open(book_(i), true)
+	Power.thin(ground(i))
+	build(i)
+	for f in people(i):
+		f.process_mode = Node.PROCESS_MODE_INHERIT
+		f.a.wake()
+	Actor.bodies = {}
+static func rest(i: int):
+	if not awake[i] or ground(i) == null:
+		return
+	awake[i] = false
+	ground(i).shed()
+	var b := town_(i)
+	if b:
+		b.free()
+	for f in people(i):
+		f.a.rest()
+		f.process_mode = Node.PROCESS_MODE_DISABLED
+static func people(i: int) -> Array:
+	return (Game.life.folk + Game.I.folk.values() if Game.life else []).filter(func(f): return is_instance_valid(f) and of(f.home.x) == i and not f.follow)
+static func others(i: int):
+	for k in 3:
+		if k != i:
+			rest(k)
+static func rebuild(): # another kind of buildings, after a change of the settings
+	for i in 3:
+		var b := town_(i)
+		if b:
+			b.free()
+			build(i)
 ## The story data of a land.
 static func book(i: int):
 	return Vale if i == 1 else Ember

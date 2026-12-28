@@ -44,15 +44,16 @@ static func h(x: float, z: float) -> float:
 	var k := int(b) * N + i
 	var u := a - i
 	return lerpf(lerpf(m[k], m[k + 1], u), lerpf(m[k + N], m[k + N + 1], u), b - int(b))
-func open(data: Dictionary):
+func open(data: Dictionary, back := false):
 	name = ["Land", "Valley", "Caldera"][id]
 	if id:
 		ox = OX - FAR * id
 		dir = Lands.DIR[id]
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var hi_: Image = load(dir + "heights.res")
-	hh = hi_.get_data().to_float32_array()
-	maps[id] = hh
+	if not back:
+		hh = hi_.get_data().to_float32_array()
+		maps[id] = hh
 	var wi: Image = load(dir + "layers.res")
 	layers = wi.get_data()
 	var ti: Image = load(dir + "tint.res")
@@ -67,8 +68,9 @@ func open(data: Dictionary):
 	var m := []
 	for k in ["land", "land_far"]:
 		var q: ShaderMaterial = load("res://mat/%s.tres" % k)
-		if id:
-			q = q.duplicate()
+		q = q.duplicate()
+		if Power.simple():
+			q.shader = load("res://mat/land_light.gdshader")
 		q.set_shader_parameter("org", Vector2(ox, OZ))
 		q.set_shader_parameter("hm", ht)
 		q.set_shader_parameter("wm", wt)
@@ -109,7 +111,8 @@ func open(data: Dictionary):
 			add_child(mi)
 	water(tint)
 	walls(data)
-	Walls.open(data, id)
+	if not back:
+		Walls.open(data, id)
 	for l in 3:
 		tuft.append(load("res://world/tuft%d.res" % l))
 	plants = (load(dir + "plants.res") as Image).get_data()
@@ -160,21 +163,22 @@ func water(tint: Texture2D):
 	m.set_shader_parameter("tm", tint)
 	m.set_shader_parameter("org", Vector2(ox, OZ))
 	const C := 8
-	for by in N / 64:
-		for bx in N / 64:
+	const B := 128
+	for by in N / B:
+		for bx in N / B:
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
 			var any := false
-			for y in 64 / C:
-				for x in 64 / C:
+			for y in B / C:
+				for x in B / C:
 					var low := 9.
 					for j in range(0, C + 1, 2):
 						for i in range(0, C + 1, 2):
-							low = minf(low, hh[mini(by * 64 + y * C + j, N - 1) * N + mini(bx * 64 + x * C + i, N - 1)])
+							low = minf(low, hh[mini(by * B + y * C + j, N - 1) * N + mini(bx * B + x * C + i, N - 1)])
 					if low > -.5:
 						continue
 					any = true
-					var p := Vector3(bx * 64 + x * C - ox, -.55, by * 64 + y * C - OZ)
+					var p := Vector3(bx * B + x * C - ox, -.55, by * B + y * C - OZ)
 					for q in [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]:
 						st.set_normal(Vector3.UP)
 						st.set_tangent(Plane(1, 0, 0, 1))
@@ -229,6 +233,20 @@ func walls(data: Dictionary):
 			S.shape_set_data(c, Vector3(s[3], 3.6, s[4]))
 			shapes.append(c)
 			S.body_add_shape(bodies[key], c, Transform3D(Basis(Vector3.UP, atan2(s[6], s[5])), Vector3(s[0], y + 3, s[1])))
+## Give the memory back while the hero is in another land. Only the heights stay.
+func shed():
+	_exit_tree()
+	for l in [ground, flat, tuft, pool, kinds, done]:
+		l.clear()
+	for d in [grass, woods, trees, jobs]:
+		d.clear()
+	plants = PackedByteArray()
+	layers = PackedByteArray()
+	at = Vector2i(999, 999)
+	cell = at
+	last = Vector3.INF
+	for c in get_children():
+		c.free()
 func _exit_tree():
 	for t in jobs.values():
 		WorkerThreadPool.wait_for_task_completion(t)
@@ -269,6 +287,7 @@ func forest(data: Dictionary):
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("wood", 1)
 		mi.custom_aabb = AABB(Vector3(b.x * 128 - 8, -5, b.y * 128 - 8), Vector3(144, 110, 144))
 		add_child(mi)
 	var rock: Mesh = load("res://world/rock.res")
@@ -295,10 +314,13 @@ func many(mesh: Mesh, xf: Array) -> MultiMeshInstance3D:
 ## Called every frame with the place the camera is. all = lay everything out at once, for the start and for films.
 var last := Vector3.INF
 func follow(p: Vector3, all := false):
+	if ground.is_empty():
+		return
 	if last.distance_to(p) > 24:
 		all = true
 	last = p
 	RenderingServer.global_shader_parameter_set("eye", p)
+	RenderingServer.global_shader_parameter_set("crown", crown_())
 	var c := Vector2i(floori((p.x + ox) / 8), floori((p.z + OZ) / 8))
 	if c != at:
 		at = c
@@ -310,6 +332,7 @@ func tiles(p: Vector3):
 	var ci := floori((p.x + ox) / T)
 	var cj := floori((p.z + OZ) / T)
 	var k := 0
+	var near_: float = 1. if Power.now().far > .7 else .4
 	for dj in range(-6, 7):
 		for di in range(-6, 7):
 			var mi: MeshInstance3D = ground[k]
@@ -324,12 +347,14 @@ func tiles(p: Vector3):
 				continue
 			mi.visible = true
 			mi.position = Vector3(x, 0, z)
-			mi.mesh = flat[0 if d < 42 else 1 if d < 90 else 2]
+			mi.mesh = flat[0 if d < 42 * near_ else 1 if d < 90 * near_ else 2]
 			var a := lo[j * n + i]
 			mi.custom_aabb = AABB(Vector3(0, a, 0), Vector3(T, hi[j * n + i] - a, T))
+func crown_() -> float: # cherry crowns are heavier
+	return Power.crown * .8 if id == 1 else Power.crown
 func stand(p: Vector3, _all: bool):
 	var want := {}
-	var R := 62. if id == 1 else 74. # cherry crowns are heavier
+	var R := crown_() + 8.
 	for j in range(floori((p.z - R) / W), floori((p.z + R) / W) + 1):
 		for i in range(floori((p.x - R) / W), floori((p.x + R) / W) + 1):
 			var c := Vector2i(i, j)
@@ -351,7 +376,10 @@ func stand(p: Vector3, _all: bool):
 			by[k].append(Transform3D(Basis(Vector3.UP, t[4]).scaled(Vector3.ONE * t[5]), Vector3(t[1], t[2], t[3])))
 		for k in by:
 			for m in kinds[k]:
-				g.add_child(many(m, by[k]))
+				var mi := many(m, by[k])
+				if Power.lite and Power.now().far < .7: # only the big shadows on simple phones
+					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				g.add_child(mi)
 		add_child(g)
 		woods[c] = g
 func mow(p: Vector3, all: bool):

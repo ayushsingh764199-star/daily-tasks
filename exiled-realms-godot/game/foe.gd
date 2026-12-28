@@ -1,5 +1,5 @@
 class_name Foe extends CharacterBody3D
-## An ordinary enemy. LimboAI's state machine decides what it does: wander, chase, wind up, strike, reel or die.
+## An ordinary enemy. A small state machine decides what it does: wander, chase, wind up, strike, reel or die.
 static var KIND := {
 	"raider": {"hp": 150, "per": 22, "dmg": 42, "pd": 9, "sp": 3.5, "reach": 2.0, "wind": .78, "h": 2.15, "name": "Raider", "idle": "LightIdle", "walk": "LightWalking", "run": "LightRunning", "ready": ["SlashCharge", 0., 1.6], "hit": ["SlashRelease", .36, 1.25]},
 	"revenant": {"hp": 210, "per": 26, "dmg": 52, "pd": 9, "sp": 3.0, "reach": 2.15, "wind": .92, "h": 2.35, "name": "Thorn Revenant", "idle": "HurtIdle", "walk": "LightWalking", "run": "LightRunning", "ready": ["Slash1", .0, .42], "hit": ["Slash1", .47, 1.2]},
@@ -40,7 +40,7 @@ var turns_ := 0 # how many times in a row something was in the way
 var near_ := 1e9 # the closest it has come to the hero in this chase
 var lost := 0. # seconds without getting closer
 var sp := 0.
-var hsm: LimboHSM
+var hsm: Hsm
 var fl := false
 var st := {}
 var hitdone := false
@@ -131,24 +131,16 @@ func _ready():
 	if type == "archer" and elite.is_empty():
 		a.arm("stick")
 	act(c.idle)
-	hsm = LimboHSM.new()
-	add_child(hsm)
-	hsm.update_mode = LimboHSM.MANUAL
-	for s in ["idle", "chase", "wind", "strike", "stagger", "dead"]:
-		var q := LimboState.new().named(s).call_on_enter(Callable(self, "in_" + s)).call_on_update(Callable(self, "do_" + s))
-		hsm.add_child(q)
-		st[s] = q
-	hsm.add_transition(st.idle, st.chase, &"notice")
-	hsm.add_transition(st.chase, st.idle, &"lose")
-	hsm.add_transition(st.chase, st.wind, &"attack")
-	hsm.add_transition(st.wind, st.strike, &"release")
-	hsm.add_transition(st.strike, st.chase, &"done")
-	hsm.add_transition(st.stagger, st.chase, &"done")
-	hsm.add_transition(hsm.ANYSTATE, st.stagger, &"hit")
-	hsm.add_transition(hsm.ANYSTATE, st.dead, &"die")
-	hsm.initial_state = st.chase if awake else st.idle
-	hsm.initialize(self)
-	hsm.set_active(true)
+	hsm = Hsm.new(self)
+	hsm.way("idle", "chase", &"notice")
+	hsm.way("chase", "idle", &"lose")
+	hsm.way("chase", "wind", &"attack")
+	hsm.way("wind", "strike", &"release")
+	hsm.way("strike", "chase", &"done")
+	hsm.way("stagger", "chase", &"done")
+	hsm.way("", "stagger", &"hit")
+	hsm.way("", "dead", &"die")
+	hsm.start("chase" if awake else "idle")
 	if awake and type in ["revenant", "wisp", "echo", "hollow"]: # these rise out of the ground
 		Game.fx.burst(position + Vector3.UP * .6, 18, "#6affb0", 2.5, 1.5, .12)
 		act("Spawn", 0, 1.2, 0, true)
@@ -174,7 +166,7 @@ func on_hit(s: int):
 	awake = true
 	fl_t = .12
 	poise += 1 + s
-	var wind: bool = hsm.get_active_state() == st.wind
+	var wind: bool = hsm.now == "wind"
 	if (elite.size() or type == "z3") and poise <= 5 + int(7 * grit): # named enemies shrug off small hits
 		if not wind:
 			kv = Vector3.ZERO
@@ -195,7 +187,7 @@ func on_hit(s: int):
 			f.wake()
 func wake():
 	awake = true
-	if hsm.get_active_state() == st.idle:
+	if hsm.now == "idle":
 		hsm.dispatch(&"notice")
 func die():
 	if remote:
@@ -203,7 +195,7 @@ func die():
 		return
 	if Game.I.party.host:
 		Game.I.party.fell(self, worth())
-	if hsm.get_active_state() != st.dead:
+	if hsm.now != "dead":
 		hp = 0
 		hsm.dispatch(&"die")
 func worth() -> int:
@@ -490,7 +482,7 @@ func tick(dt: float):
 	if pc < 1. and hp > 0:
 		if randf() < .12:
 			Game.fx.burst(position + Vector3.UP * .7, 2, "#bfe4ff", .5, .6, .07, .6, 0)
-		if pc == 0. or hsm.get_active_state() in [st.idle, st.chase]:
+		if pc == 0. or hsm.now in ["idle", "chase"]:
 			dt *= pc
 			if a.ap and pc == 0.:
 				a.ap.speed_scale = 0.

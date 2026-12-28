@@ -359,6 +359,62 @@ static func bag(u: Ui, v: VBoxContainer):
 				if int(S.craft.get(k, 0)):
 					put.call("%s, made %d times" % [Loot.CRAFT[k][0], int(S.craft[k])], Loot.CRAFT[k][1], null, Ui.GOLD, "armour")
 	v.add_child(g)
+# --- films ---
+## Every film the hero has already lived through, to watch again: [title, where, what to play, who stands in it].
+static func seen() -> Array:
+	var S := Game.S
+	var G := Game.I
+	var l := [["The day the sun went black", "How it began", func(): return Tale.opening(), ""]]
+	var past := func(id: String) -> bool: return S.step > G.at(id)
+	if past.call("prologue_4c"):
+		l.append(["The dream", "Kael’s wall", func(): return Tale.dream(), ""])
+	for k in Mini.WHO:
+		if k in S.met or Trials.beaten(k):
+			var p := Vector3(Trials.READY[k].at[0], 0, Trials.READY[k].at[1])
+			l.append([Mini.WHO[k].name, "How you met", func(): return Cinder.meet(k, p, 0.) if Ember.WHO.has(k) else Reel.meet(k, p, 0.) if Vale.WHO.has(k) else Tale.meet(k, p, 0.), k])
+	for q in [["morthael", "Morthael", func(): return Tale.grave()], ["vespera", "Vespera", func(): return Reel.bride()], ["bellkeeper", "The Bellkeeper", func(): return Cinder.keeper()]]:
+		if q[0] in S.met or Trials.beaten(q[0]):
+			l.append([q[1], "Before the battle", q[2], ""])
+	for q in [["film:valley", "ch02_1", "Cherry Blossom Valley", func(): return Reel.arrive()], ["film:caldera", "ch03_1", "The Lava Caldera", func(): return Cinder.arrive()]]:
+		if q[0] in S.met or past.call(q[1]):
+			l.append([q[2], "The first day there", q[3], ""])
+	const NAME := {"garrick": ["What the girls heard", "After Garrick"], "orsa": ["The bell that rang alone", "After Orsa"], "aldric": ["The empty armour", "After Aldric"], "grass": ["Hearthcross bows", "The end of the grassland"], "forest": ["The forest bows", "The end of Chapter 1"],
+		"tobin": ["The empty chair", "After Tobin"], "vow": ["The vow stone", "Chapter 2"], "lucan": ["The groom", "After Lucan"], "valley": ["The valley bows", "The end of Chapter 2"], "hask": ["Forty-one", "After Hask"], "bells": ["Three bells", "Chapter 3"], "dorn": ["The open gate", "After Dorn"], "caldera": ["The caldera bows", "The end of Chapter 3"]}
+	for id in Epilogue.HAS:
+		var k: String = Epilogue.HAS[id]
+		if past.call(id) and not (k == "garrick" and Quests.fin("w18")):
+			var n: Array = NAME.get(k, [k.capitalize(), ""])
+			l.append([n[0], n[1], func(): return Epilogue.film(k), ""])
+	return l
+static func quiet() -> bool:
+	var G := Game.I
+	return G.boss == null and G.mini == null and G.deep == null and G.fight.is_empty() and G.film == null and not G.party.live()
+static func films(u: Ui, v: VBoxContainer):
+	if not quiet():
+		v.add_child(u.label("Not now. Come back when the fight is over and you play alone.", 28, Ui.DIM))
+	for q in seen():
+		var b := u.button("Watch", watch.bind(q))
+		b.disabled = not quiet()
+		v.add_child(u.card(q[0], q[1], b, Ui.INK, "stories"))
+static func watch(q: Array):
+	var G := Game.I
+	G.leave_home()
+	Game.ui.close_all()
+	var who: Actor = null
+	if q[3] != "":
+		who = Actor.new(q[3])
+		G.add_child(who)
+		var p: Array = Trials.READY[q[3]].at
+		who.position = Vector3(p[0], Game.H(p[0], p[1]), p[1])
+		who.scale = Vector3.ONE * (1.2 if q[3] == "aldric" else 1.)
+		who.reset_physics_interpolation()
+		if who.ap.has_animation(Mini.WHO[q[3]].idle) or Actor.REST.has(Mini.WHO[q[3]].idle):
+			who.play(Mini.WHO[q[3]].idle, 0)
+	Film.run(q[2].call(), func():
+		if who:
+			who.queue_free()
+		G.music()
+		Game.ui.screen("films"), who)
 # --- bounties, the Veil ---
 static func bounties(u: Ui, v: VBoxContainer):
 	var S := Game.S
@@ -366,7 +422,7 @@ static func bounties(u: Ui, v: VBoxContainer):
 	for id in Bounty.today():
 		var on: bool = S.sq.has(id)
 		var done: bool = id in S.bdone
-		var q := Bounty.make(id, S.sq[id].lv if on else maxi(2, S.level))
+		var q := Bounty.make(id, S.sq[id].lv if on else maxi(2, S.level), int(S.sq[id].get("land", Lands.now())) if on else Lands.now())
 		var b := u.button("Doing it" if on else "Done" if done else "Take it", func(): u.close(); Game.I.quests.take_bounty(id), not on and not done)
 		b.disabled = on or done or S.step < Game.I.at("prologue_3b")
 		v.add_child(u.card(q.t, "%s\nPays %d gold and %d experience. Level %d." % [q.ask, q.gold, q.xp, q.lv], b, Ui.INK, "ask"))
@@ -427,6 +483,7 @@ static func stone(u: Ui, v: VBoxContainer, i: int):
 		Game.life.n = 1. if t > 19 or t < 5 else 0.
 		Game.P.hp = Game.stat().hp
 		Game.P.mana = Game.stat().mana
+		Game.I.new_day()
 		Game.I.wilds.clear()
 		u.close()
 		u.toast(w, "You are rested. The camps out there may have filled again.", 3.5)

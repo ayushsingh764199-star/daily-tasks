@@ -30,8 +30,7 @@ func _init(k: String, tint := Color.WHITE, cloak := true):
 	m.name = "Model"
 	sk = m.get_node("Skeleton3D")
 	mesh = sk.get_node("Mesh")
-	if kind[0] in ["f", "v", "e"] and kind.length() == 3:
-		mesh.lod_bias = .45 # the many villagers get simpler sooner
+	slim()
 	for i in mesh.mesh.get_surface_count():
 		var q: ShaderMaterial = mesh.get_surface_override_material(i).duplicate()
 		if i == 0:
@@ -40,6 +39,7 @@ func _init(k: String, tint := Color.WHITE, cloak := true):
 		mesh.set_surface_override_material(i, q)
 		mats.append(q)
 	outline()
+	blob()
 	if kind in ["garrick", "orsa", "aldric", "morthael", "tobin", "odile", "lucan", "vespera", "hask", "wenna", "dorn", "bellkeeper"]:
 		aura()
 	for i in sk.get_bone_count():
@@ -129,6 +129,61 @@ func play(n: String, blend := .18, speed := 1.0, from := 0.0, again := false):
 		ap.seek(step_ * ap.current_animation_length)
 	elif from > 0:
 		ap.seek(from)
+## Far away, in a land that is asleep, nobody needs a body.
+static var bodies := {}
+var bare := false
+func rest():
+	if bare:
+		return
+	bare = true
+	mesh.mesh = null
+	for q in mats:
+		for u in q.shader.get_shader_uniform_list():
+			if q.get_shader_parameter(u.name) is Texture2D:
+				q.set_shader_parameter(u.name, null)
+func wake():
+	if not bare:
+		return
+	bare = false
+	if not bodies.has(kind):
+		var n: Node = load("res://char/%s.scn" % kind).instantiate()
+		var m: MeshInstance3D = n.get_node("Skeleton3D/Mesh")
+		var l := []
+		for i in m.mesh.get_surface_count():
+			var o := {}
+			var q: ShaderMaterial = m.get_surface_override_material(i)
+			for u in q.shader.get_shader_uniform_list():
+				if q.get_shader_parameter(u.name) is Texture2D:
+					o[u.name] = q.get_shader_parameter(u.name)
+			l.append(o)
+		bodies[kind] = [m.mesh, l]
+		n.free()
+	mesh.mesh = bodies[kind][0]
+	for i in mats.size():
+		for k in bodies[kind][1][i]:
+			mats[i].set_shader_parameter(k, bodies[kind][1][i][k])
+		mesh.set_surface_override_material(i, mats[i])
+## Without sun shadows everybody stands on a soft round shade.
+static var shade: QuadMesh
+func slim(): # the many villagers get simpler sooner
+	mesh.lod_bias = (.45 if kind[0] in ["f", "v", "e"] and kind.length() == 3 else .6 if kind in ["bram", "mara", "silas", "iona", "rowan", "traveler", "maeve", "ren", "asha", "brann", "sena", "korr"] else 1.) * Power.thick
+func blob():
+	if shade == null:
+		shade = QuadMesh.new()
+		shade.size = Vector2(1.5, 1.5)
+		shade.orientation = PlaneMesh.FACE_Y
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = "shader_type spatial;render_mode unshaded,blend_mix,depth_draw_never,shadows_disabled,fog_disabled,cull_disabled;void vertex(){vec4 v=MODELVIEW_MATRIX*vec4(VERTEX,1.);v.xyz*=.985;POSITION=PROJECTION_MATRIX*v;}void fragment(){float r=length(UV*2.-1.);ALBEDO=vec3(0.);ALPHA=.55*smoothstep(1.,.15,r);}"
+		shade.material = m
+	var b := MeshInstance3D.new()
+	b.mesh = shade
+	b.position.y = .05
+	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.visibility_range_end = 34.
+	b.visible = Power.flat
+	b.add_to_group("blob")
+	add_child(b)
 func shadow(on: bool):
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 ## A thin light round the outline: warm for friends, cold or red for enemies, strongest for a villain.
