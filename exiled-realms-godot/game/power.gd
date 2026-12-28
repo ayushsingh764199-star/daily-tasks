@@ -69,12 +69,20 @@ static func choose(ram: float, gpu_: String) -> String: # ram in gigabytes, as t
 	return "Auto"
 ## The phone's memory in gigabytes. Godot does not know it on Android, but the system's own list does.
 static func memory() -> float:
+	var l := []
 	var f := FileAccess.open("/proc/meminfo", FileAccess.READ)
 	if f:
-		for i in 5:
-			var l := f.get_line()
-			if l.begins_with("MemTotal"):
-				return listed(l)
+		l.append(f.get_line())
+	else: # Android does not open it for the engine, but its own small tool may read it
+		OS.execute("/system/bin/cat", ["/proc/meminfo"], l)
+	for t in l:
+		if str(t).begins_with("MemTotal"):
+			return listed(str(t).get_slice("\n", 0))
+	if Engine.has_singleton("AndroidRuntime"): # or ask how many pages there are, and how big a page is
+		var o = JavaClassWrapper.wrap("android.system.Os")
+		var g: float = float(o.sysconf(98)) * float(o.sysconf(40)) / 1073741824. if o else 0.
+		if g > .5 and g < 64.:
+			return g
 	return OS.get_memory_info().get("physical", -1) / 1073741824.
 static func listed(l: String) -> float: # "MemTotal:        3868444 kB"
 	return l.get_slice(":", 1).strip_edges().to_float() / 1048576.

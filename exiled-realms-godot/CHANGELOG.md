@@ -1,5 +1,8 @@
 # Changes
 
+## 0.14.2
+- Fixed: the memory of an Android phone is now read in another way, because the way in 0.14.1 did not work on Android.
+
 ## 0.14.1
 - Fixed: the first start could not read how much memory an Android phone has, so weak phones with an unknown chip were given Auto. Found on the simulated phone.
 
