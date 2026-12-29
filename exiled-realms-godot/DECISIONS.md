@@ -43,3 +43,6 @@
 - **Abaddon is level 57 in the story, not 65**, for the same reason as Nyx and the king. Rematches go higher.
 - **He can be led.** The ring shows how far you are heard, in the pass and in his cave. Quiet play is an advantage, never a must: he can also be beaten loudly.
 - **A ship in the Frozen Mirror** stands for the Frozen Sea until that region is built in part 9.
+- **The door that shows your own kitchen** (0.20.0). The kit gives the False Exit and the Unborn God. The builder added: the door that shows each person their own home, the two hundred pairs of shoes in front of it, the thing that wants to know what arms are for, and Posy Ann, who gives it her second name. Corvin Ashe, Isaura Penn and Ser Caldor are new and not in the kit.
+- **The Unborn God is level 64 in the story, not 75**, for the same reason as Nyx and the king. Rematches go higher.
+- **The stones were the lock.** Each guardian's stone goes into one place of the gate. The end film says why: the guardians were never guarding a treasure. Chapter 9 must answer who made the lock.

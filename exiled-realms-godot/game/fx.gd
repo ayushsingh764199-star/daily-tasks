@@ -217,9 +217,9 @@ func sing(n: String):
 		if song == "": music.stop(); return
 		var s: AudioStreamOggVorbis = load("res://audio/music/%s.ogg" % song); s.loop = true; music.stream = s; music.play())
 	tw.tween_property(music, "volume_db", -9, 1.2)
-const DEC := "shader_type spatial;render_mode unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;instance uniform float k=0.;instance uniform int ty=0;instance uniform float w=1.;instance uniform float a=1.;instance uniform vec4 c:source_color=vec4(1.,.29,.15,1.);void fragment(){vec2 p=UV;float d;float f;if(ty==0){d=1.-length(p);f=length(p);}else if(ty==1){float r=length(p);float q=abs(atan(p.x,p.y));if(q>w||r>1.)discard;d=min(1.-r,(w-q)*r);f=r;}else{if(abs(p.x)>w||p.y<0.||p.y>1.)discard;d=min(w-abs(p.x),min(1.-p.y,p.y));f=p.y;}if(d<0.)discard;float e=smoothstep(.035,.0,d);float i=step(f,k);ALBEDO=c.rgb*(.7+e*1.8+i*.5);ALPHA=clamp((.16+e*.75+i*.30+.25*smoothstep(.05,0.,abs(f-k)))*a,0.,1.);}"
+const DEC := "shader_type spatial;render_mode unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;instance uniform float k=0.;instance uniform int ty=0;instance uniform float w=1.;instance uniform float a=1.;instance uniform vec4 c:source_color=vec4(1.,.29,.15,1.);void fragment(){vec2 p=UV;float d;float f;if(ty==0){d=1.-length(p);f=length(p);}else if(ty==3){float r=length(p);if(r<w||r>1.)discard;d=min(1.-r,r-w);f=(r-w)/max(.01,1.-w);}else if(ty==1){float r=length(p);float q=abs(atan(p.x,p.y));if(q>w||r>1.)discard;d=min(1.-r,(w-q)*r);f=r;}else{if(abs(p.x)>w||p.y<0.||p.y>1.)discard;d=min(w-abs(p.x),min(1.-p.y,p.y));f=p.y;}if(d<0.)discard;float e=smoothstep(.035,.0,d);float i=step(f,k);ALBEDO=c.rgb*(.7+e*1.8+i*.5);ALPHA=clamp((.16+e*.75+i*.30+.25*smoothstep(.05,0.,abs(f-k)))*a,0.,1.);}"
 var dsh: ShaderMaterial
-## Warning shape. ty: 0 circle, 1 fan, 2 strip. It fills up and lands when full. The mesh follows the ground.
+## Warning shape. ty: 0 circle, 1 fan, 2 strip, 3 ring (w: where its hole ends, 0 to 1). It fills up and lands when full. The mesh follows the ground.
 func warn(ty: int, x: float, z: float, size: float, yaw: float, time: float, w := 1.0, fn := Callable(), c := "#ff4a26") -> Dictionary:
 	if dsh == null:
 		dsh = ShaderMaterial.new()
@@ -320,6 +320,8 @@ static func inside(ty: int, x: float, z: float, size: float, yaw: float, w: floa
 	var d := Vector2(dx, dz).length()
 	if ty == 0:
 		return d < size + r * .4
+	if ty == 3:
+		return d < size + r * .3 and d > size * w - r * .3
 	var f := dx * sin(yaw) + dz * cos(yaw)
 	var s := absf(dx * cos(yaw) - dz * sin(yaw))
 	return (d < size and absf(angle_difference(yaw, atan2(dx, dz))) < w + .12) if ty == 1 else (f > -r and f < size and s < w * size + r * .5)

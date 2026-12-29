@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://mat/build.gdshader" id="1_ikwjg"]
+[ext_resource type="Texture2D" path="res://tex/dstone_a.png" id="2_mbn2q"]
+[ext_resource type="Texture2D" path="res://tex/dstone_n.png" id="3_tab6i"]
+[ext_resource type="Texture2D" path="res://tex/dstone_orm.png" id="4_ekvar"]
+[ext_resource type="Texture2D" path="res://tex/stain.png" id="5_8yq6t"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ikwjg")
+shader_parameter/albedo = ExtResource("2_mbn2q")
+shader_parameter/bump = ExtResource("3_tab6i")
+shader_parameter/orm = ExtResource("4_ekvar")
+shader_parameter/stain = ExtResource("5_8yq6t")
+shader_parameter/tint = Color(0.94117653, 0.9176471, 0.92941177, 1.5)
+shader_parameter/grime = 0.62
+shader_parameter/moss = 0.0
+shader_parameter/deep = 1.2

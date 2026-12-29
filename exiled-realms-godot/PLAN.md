@@ -10,7 +10,7 @@ Any new chat can go on from here: read this file, then `BUILD_STATUS.md`, `DECIS
 - [x] **Part 4, Sunscorched Desert and the Forgotten King (0.17.0)** (sapphire, the Throne Without a Name). The kit says level 42 / 47; the story hero arrives at about 43, so the king's kit level is brought down to 43.
 - [x] **Part 5, Blackwater Swamp and the Puppeteer (0.18.0)** (garnet, the Drowned Theatre). The kit says level 50 / 55; the story hero arrives at about 48, so the Puppeteer is level 50 in the story.
 - [x] **Part 6, Frost Peaks and Abaddon (0.19.0)** (frost diamond, the Silent Maw). The kit says level 60 / 65; the story hero arrives at about 55, so Abaddon is level 57 in the story.
-- [ ] **Part 7, Cursed Wasteland and the Unborn God** (70 / 75, void opal, the Gate of the Hollow Sky).
+- [x] **Part 7, Cursed Wasteland and the Unborn God (0.20.0)** (void opal, the Gate of the Hollow Sky). The kit says level 70 / 75; the story hero arrives at about 62, so the Unborn God is level 64 in the story.
 - [ ] **Part 8, Sovereign's Exile, Aurevon**, the last battle with all eight heroes, the endings (`FINALE.md`).
 - [ ] **Part 9**, all 48 weapons, 240 armour pieces, inventory, skill trees, hero quests, and the regions still missing: Luminous Mushroom Grove, Emerald Jungle, Shattered Badlands, Azure Archipelago, Golden Savanna, Frozen Sea.
 - [ ] **Part 10**, 300 challenge levels, each harder than the last and each proven possible by a test, and New Game+.
@@ -37,3 +37,5 @@ How part 5 was made: `swamp.py`, `cypress.py`, `wmap.py`, `tools/people/bcast.py
 - Never say that something works if it was not tested.
 
 How part 6 was made: `peaks.py`, `snow_tex.py`, `pines.py`, `fmap.py`, `tools/people/fcast.py` and `frost.py`, `frost_music.py`, then `game/winter.gd` (words and numbers), `frost.gd` (the realm and the Silent Pass), `hush.gd` (films), `abaddon.gd`. Search for `Frost`, `Winter` and `Hush`. Before naming a new character file, check that `char/` has no such name. After `tools/build_lite.gd`, take back the light copies of the other lands with git. A new kind of story step also needs a mark in `story_goals()`; let `tools/bot.gd` walk it, it finds steps without one.
+
+How part 7 was made: `waste.py`, `ash_tex.py`, `gnarl.py`, `amap.py`, `tools/people/acast.py` and `void.py`, `waste_music.py`, then `game/ash.gd` (words and numbers), `waste.gd` (the realm, the Street of Doors, the seals), `threshold.gd` (films), `unborn.gd`. Search for `Waste`, `Ash` and `Threshold`. Learned: the game draws the light copies, so run `tools/build_lite.gd` after every change of a land. Import the face pictures before `build_people.gd`, or the faces are white. The name of a new kind of step must not be used by another land. Every list in `game/lands.gd` needs an entry for the new land (now tested).

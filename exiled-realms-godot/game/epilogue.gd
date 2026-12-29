@@ -40,6 +40,12 @@ static func film(k: String) -> Array:
 		"pass": return Hush.pass_()
 		"halvard": return Hush.halvard()
 		"loud": return Hush.loud()
+		"corvin": return Threshold.corvin()
+		"isaura": return Threshold.isaura()
+		"seals8": return Threshold.seals8()
+		"wray": return Threshold.wray()
+		"gate8": return Threshold.gate8()
+		"named": return Threshold.named()
 	return forest()
 static func all() -> Array:
 	return HAS.values()

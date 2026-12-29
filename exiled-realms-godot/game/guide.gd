@@ -1,6 +1,7 @@
 class_name Guide
 ## Everything that tells the player what to do: first-time hints, the guide page and the side quest page.
 const TIPS := {
+	"waste": ["The doors are not real", "Doors stand open here, with a lamp behind them. When one calls, the ground leans towards it. Walk away, roll, or hold on to a stone post. Pale rings and circles on the ground go off when they fill up. Stand where nothing glows.", "trail"],
 	"frost": ["He hunts by sound", "The people here whisper for a reason. Creep or walk slowly, and nothing hears you. Blue ice is glass-hard and safe to stand on. And if the snow above you starts to move, move faster.", "trail"],
 	"swamp": ["Mind the plank", "Green pools burn: they are old greasepaint. Brown water is only wet. Two of the logs have eyes. And if somebody’s smile never changes, look for a string.", "trail"],
 	"desert": ["A loud sun", "When the wind gets up, the sand takes away the view. Follow the lamps and the standing stones. It passes.", "sun"],

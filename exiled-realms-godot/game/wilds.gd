@@ -15,10 +15,10 @@ const TALES := [ # people met on the road
 	["f05", "Woman with a lantern", "I’m looking for my brother. He has a scar here. …No? Well. I’ve asked four thousand people. You’re the first who stopped.", "talk"],
 	["f10", "Gambler", "Heads you win thirty, tails I do. It’s a fair coin. It’s a FAIRLY fair coin.", "coin"]]
 ## Both lands in one list, so that numbers in old saves stay true.
-static var chests_: Array = CHESTS + Vale.CHESTS + Ember.CHESTS + Deep.CHESTS + Sand.CHESTS + Marsh.CHESTS + Winter.CHESTS
-static var candles_: Array = CANDLES + Vale.CANDLES + Ember.CANDLES + Deep.CANDLES + Sand.CANDLES + Marsh.CANDLES + Winter.CANDLES
-static var camps_: Array = CAMPS + Vale.CAMPS + Ember.CAMPS + Deep.CAMPS + Sand.CAMPS + Marsh.CAMPS + Winter.CAMPS
-static var deer_: Array = DEER + Vale.DEER + Ember.DEER + Deep.DEER + Sand.DEER + Marsh.DEER + Winter.DEER
+static var chests_: Array = CHESTS + Vale.CHESTS + Ember.CHESTS + Deep.CHESTS + Sand.CHESTS + Marsh.CHESTS + Winter.CHESTS + Ash.CHESTS
+static var candles_: Array = CANDLES + Vale.CANDLES + Ember.CANDLES + Deep.CANDLES + Sand.CANDLES + Marsh.CANDLES + Winter.CANDLES + Ash.CANDLES
+static var camps_: Array = CAMPS + Vale.CAMPS + Ember.CAMPS + Deep.CAMPS + Sand.CAMPS + Marsh.CAMPS + Winter.CAMPS + Ash.CAMPS
+static var deer_: Array = DEER + Vale.DEER + Ember.DEER + Deep.DEER + Sand.DEER + Marsh.DEER + Winter.DEER + Ash.DEER
 ## Is this place in a land that is not open yet?
 static func shut(x: float) -> bool:
 	return not Lands.ready_(x)
@@ -358,7 +358,7 @@ func tick(dt: float):
 		elif d < 74 and d > 30:
 			deer[i] = []
 			for q in c[2]:
-				var f := G.spawn("ibex" if c[0] < -11000. else "deer", c[0] + sin(q * 2.4) * 5., c[1] + cos(q * 2.4) * 5., clampi(int(Game.S.level), 1, 12))
+				var f := G.spawn("scav" if c[0] < -13000. else "ibex" if c[0] < -11000. else "deer", c[0] + sin(q * 2.4) * 5., c[1] + cos(q * 2.4) * 5., clampi(int(Game.S.level), 1, 12))
 				G.push_out(f, .6)
 				f.home = f.position
 				deer[i].append(f)

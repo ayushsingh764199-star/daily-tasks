@@ -1,5 +1,15 @@
 # Changes
 
+## 0.20.0
+- **The Cursed Wasteland, a new land.** Ash like snow, dead trees, stones that hang in the air, a sky with a hole in it, a street of doors that lead to nowhere. 17 places to find.
+- **Lastlight**: 24 houses, 50 or more people with their own lives and voices, an inn, and one lamp that nobody lets go out. Things come out of the ash at night.
+- **Chapter 8, The False Exit**, in 12 steps: a door that shows you your own kitchen, two hundred pairs of shoes, three pages of a chart, seven stones in the order in which you won them, the night light in the Waiting Abbey, and the Street of Doors ("Do not go home").
+- **The Unborn God**, as in the approved art: an eye with no face and arms that do not know what they are for, inside three broken rings. It bends the ground, pulls you, throws its own rings. Then it takes the floor away: follow the bridge of light and strike four anchors. In the end you must live until the rings stand still.
+- **Three villains on the way**, each with a film in their own voice: Corvin Ashe, Isaura Penn and Ser Caldor.
+- **20 side quests.** New enemies: voidlings, graven, the withered. New animal: the ash scavenger.
+- New films, two pieces of music, more than 560 spoken lines, new charms, chests, waystones and bounties in the new land.
+- The way in: speak to Eirik in Snowwatch after Abaddon.
+
 ## 0.19.0
 - **Frost Peaks, the eighth land.** Snow, fir trees, grey cliffs, blue ice, a frozen lake with a ship caught in it, three ward stones, a narrow pass under hanging ice, and a cave of ribs. 17 places to find.
 - **Snowwatch**: 24 houses, 50 or more people with their own lives and voices, an inn, and a village that has whispered for nine years. Things come out of the snow at night.

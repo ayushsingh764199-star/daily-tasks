@@ -16,7 +16,7 @@ var gust_t := 6.
 var times := 0
 var told := 0
 static func here(x: float) -> bool:
-	return x < -11000.
+	return x < -11000. and x > -13000.
 static func town(p: Vector3) -> bool:
 	return absf(p.x - X) < 56 and p.z > -38 and p.z < 105
 static func open() -> Frost:
@@ -278,7 +278,7 @@ static func roads():
 		G.prop(GATE.x + 2.6, GATE.z + 3., "Ride back to Hearthcross", func(_p): Valley.ride_back(), {"backA": 1, "mark": false})
 		G.prop(GATE.x - 2.6, GATE.z + 3., "Ride to Blackwater Swamp", func(_p): Swamp.ride_over(), {"backB": 1, "mark": false})
 static func first_stone() -> int:
-	return Game.data.shrines.size() - Winter.SHRINES.size()
+	return Game.data.shrines.size() - Ash.SHRINES.size() - Winter.SHRINES.size()
 static func ride_over():
 	var G := Game.I
 	Game.fx.play("ui", 1.6)

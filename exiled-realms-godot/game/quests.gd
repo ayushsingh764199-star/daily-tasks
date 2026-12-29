@@ -11,11 +11,11 @@ var mt := 0.
 var gold_m: StandardMaterial3D
 func _ready():
 	name = "Quests"
-	for l in [Side.GRASS, Side.WOOD, Vale.SIDE, Ember.SIDE, Deep.SIDE, Sand.SIDE, Marsh.SIDE, Winter.SIDE]:
+	for l in [Side.GRASS, Side.WOOD, Vale.SIDE, Ember.SIDE, Deep.SIDE, Sand.SIDE, Marsh.SIDE, Winter.SIDE, Ash.SIDE]:
 		for q in l:
 			q = q.duplicate()
 			q.wood = l != Side.GRASS
-			q.land = 1 if l == Vale.SIDE else 2 if l == Ember.SIDE else 3 if l == Deep.SIDE else 4 if l == Sand.SIDE else 5 if l == Marsh.SIDE else 6 if l == Winter.SIDE else 0
+			q.land = 1 if l == Vale.SIDE else 2 if l == Ember.SIDE else 3 if l == Deep.SIDE else 4 if l == Sand.SIDE else 5 if l == Marsh.SIDE else 6 if l == Winter.SIDE else 7 if l == Ash.SIDE else 0
 			all[q.id] = q
 			if not givers.has(q.by):
 				givers[q.by] = []
@@ -62,7 +62,7 @@ func can(id: String) -> bool:
 	if q.has("need_step") and S.step <= Game.I.at(q.need_step):
 		return false
 	for a in q.get("after", []):
-		if (a == "boss" and S.gems.is_empty()) or (a == "bride" and not Vale.after()) or (a == "toll" and not Ember.after()) or (a == "thread" and not Deep.after()) or (a == "crown" and not Sand.after()) or (a == "strings" and not Marsh.after()) or (a == "abba" and not Winter.after()) or (not a in ["boss", "bride", "toll", "thread", "crown", "strings", "abba"] and not fin(a)):
+		if (a == "boss" and S.gems.is_empty()) or (a == "bride" and not Vale.after()) or (a == "toll" and not Ember.after()) or (a == "thread" and not Deep.after()) or (a == "crown" and not Sand.after()) or (a == "strings" and not Marsh.after()) or (a == "abba" and not Winter.after()) or (a == "eightx" and not Ash.after()) or (not a in ["boss", "bride", "toll", "thread", "crown", "strings", "abba", "eightx"] and not fin(a)):
 			return false
 	return true
 ## The quest this person would talk about now: ready to finish, part of a step, or a new one.
@@ -86,7 +86,7 @@ func person(n: String) -> Folk:
 	for f in Game.life.folk:
 		if f.soul.size() and f.soul[1] == n:
 			return f
-	for k in Ember.TALK.keys() + Deep.TALK.keys() + Sand.TALK.keys() + Marsh.TALK.keys() + Winter.TALK.keys(): # Brann, Sena, Korr, Orin, Nell and Irik ask for help themselves
+	for k in Ember.TALK.keys() + Deep.TALK.keys() + Sand.TALK.keys() + Marsh.TALK.keys() + Winter.TALK.keys() + Ash.TALK.keys(): # Brann, Sena, Korr, Orin, Nell and Irik ask for help themselves
 		if Game.D.TALK[k].name == n:
 			return Game.I.folk.get(k)
 	return null
@@ -510,7 +510,7 @@ func foes(L: Dictionary, kinds: Array, c: Vector3, lv: int, r: float, on_ := tru
 			x = c.x + sin(a) * r * .5
 			z = c.z + cos(a) * r * .5
 		var big := i == kinds.size()
-		var k: String = kinds[i] if not big else boss[0] if boss[0] in ["sentry", "crawler", "hollow", "echo", "threadling", "cwolf", "sentinel", "stalker", "husk", "sandsentry", "croc", "marion", "drowner", "hound", "wail", "rime"] else "wolf" if boss[0].begins_with("wolf") else "revenant" if boss[0] == "revenant" else "raider"
+		var k: String = kinds[i] if not big else boss[0] if boss[0] in ["sentry", "crawler", "hollow", "echo", "threadling", "cwolf", "sentinel", "stalker", "husk", "sandsentry", "croc", "marion", "drowner", "hound", "wail", "rime", "withered", "voidling", "graven"] else "wolf" if boss[0].begins_with("wolf") else "revenant" if boss[0] == "revenant" else "raider"
 		var f := Foe.new().setup(k, x, z, Game.I.foe_level(lv + 2) if not big else Game.rival(lv), on_)
 		if big:
 			f.grow(boss)
@@ -866,7 +866,7 @@ func lead(L: Dictionary, s: Dictionary, dt: float, id: String):
 		next(id)
 ## A small sign over anybody with something to ask, or something to hear.
 func signs():
-	for f in Game.life.folk + (Ember.TALK.keys() + Deep.TALK.keys() + Sand.TALK.keys() + Marsh.TALK.keys() + Winter.TALK.keys()).map(func(k): return Game.I.folk.get(k)).filter(func(x): return x != null):
+	for f in Game.life.folk + (Ember.TALK.keys() + Deep.TALK.keys() + Sand.TALK.keys() + Marsh.TALK.keys() + Winter.TALK.keys() + Ash.TALK.keys()).map(func(k): return Game.I.folk.get(k)).filter(func(x): return x != null):
 		if f.soul.is_empty():
 			continue
 		var n: String = f.soul[1]

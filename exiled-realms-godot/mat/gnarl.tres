@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://mat/leaf.gdshader" id="1_4na5b"]
+[ext_resource type="Texture2D" path="res://tex/gnarl.png" id="2_jqqt5"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_4na5b")
+shader_parameter/tex = ExtResource("2_jqqt5")
+shader_parameter/sway = 0.055
+shader_parameter/bend = 1.0

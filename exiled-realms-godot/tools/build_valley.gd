@@ -1,8 +1,8 @@
 extends Node3D
 ## Turns what tools/make/valley.py and blossom.py wrote into the files the game loads: world/valley/*. Run once: godot res://tools/build_valley.tscn
-var land: String = "frost" if "frost" in OS.get_cmdline_user_args() else "swamp" if "swamp" in OS.get_cmdline_user_args() else "desert" if "desert" in OS.get_cmdline_user_args() else "under" if "under" in OS.get_cmdline_user_args() else "caldera" if "caldera" in OS.get_cmdline_user_args() else "valley"
+var land: String = "waste" if "waste" in OS.get_cmdline_user_args() else "frost" if "frost" in OS.get_cmdline_user_args() else "swamp" if "swamp" in OS.get_cmdline_user_args() else "desert" if "desert" in OS.get_cmdline_user_args() else "under" if "under" in OS.get_cmdline_user_args() else "caldera" if "caldera" in OS.get_cmdline_user_args() else "valley"
 var lava: bool = land == "caldera"
-var V: String = {"valley": "/home/claude/vraw/", "caldera": "/home/claude/craw/", "under": "/home/claude/uraw/", "desert": "/home/claude/draw/", "swamp": "/home/claude/braw/", "frost": "/home/claude/fraw/"}[land]
+var V: String = {"valley": "/home/claude/vraw/", "caldera": "/home/claude/craw/", "under": "/home/claude/uraw/", "desert": "/home/claude/draw/", "swamp": "/home/claude/braw/", "frost": "/home/claude/fraw/", "waste": "/home/claude/araw/"}[land]
 var W: String = "res://world/%s/" % land
 var B: PackedByteArray
 func v3(a) -> PackedVector3Array:
@@ -23,7 +23,7 @@ func mesh(P, N, U, C, I, lods := true) -> Mesh:
 	if not lods: return st.commit()
 	var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays()); im.generate_lods(45, 0, []); return im.get_mesh()
 func mat(k: String) -> Material:
-	var made := {"reed": ["thatch", "#8c8568", .55, .22], "jplast": ["plaster", "#f2e6d2", .16, .03], "lacq": ["timber", "#a8392c", .35, .05], "jroof": ["droof", "#7f97a6", .5, .4], "basalt": ["dstone", "#8c8486", .55, 0.], "slab": ["dstone", "#7a7270", .6, 0.], "banner": ["plaster", "#5c201c", .8, 0.], "slate": ["droof", "#565c66", .6, 0.], "adobe": ["plaster", "#dcbd96", .16, 0.], "adobe2": ["plaster", "#e8d6b8", .14, 0.], "sandst": ["stone", "#e8c088", .30, 0.], "marble": ["dstone", "#d8c8b0", .35, 0.], "lime": ["stone", "#d8d0d8", .35, 0.], "lroof": ["droof", "#a4a2bc", .45, 0.]}
+	var made := {"reed": ["thatch", "#8c8568", .55, .22], "jplast": ["plaster", "#f2e6d2", .16, .03], "lacq": ["timber", "#a8392c", .35, .05], "jroof": ["droof", "#7f97a6", .5, .4], "basalt": ["dstone", "#8c8486", .55, 0.], "astone": ["dstone", "#a09c9e", .62, 0.], "slab": ["dstone", "#7a7270", .6, 0.], "banner": ["plaster", "#5c201c", .8, 0.], "slate": ["droof", "#565c66", .6, 0.], "adobe": ["plaster", "#dcbd96", .16, 0.], "adobe2": ["plaster", "#e8d6b8", .14, 0.], "sandst": ["stone", "#e8c088", .30, 0.], "marble": ["dstone", "#d8c8b0", .35, 0.], "lime": ["stone", "#d8d0d8", .35, 0.], "lroof": ["droof", "#a4a2bc", .45, 0.]}
 	var p := "res://mat/%s.tres" % k
 	if made.has(k):
 		var m: ShaderMaterial = load("res://mat/%s.tres" % made[k][0]).duplicate(); m.set_shader_parameter("tint", Color(made[k][1]) * {"lacq": 1.9, "jplast": 1.35}.get(k, 1.25 if k in ["basalt", "slate", "slab", "banner", "lime", "lroof", "adobe", "adobe2"] else 1.7 if k == "marble" else 1.5)); m.set_shader_parameter("grime", made[k][2]); m.set_shader_parameter("moss", made[k][3]); ResourceSaver.save(m, p); return load(p)
@@ -59,10 +59,10 @@ func _ready():
 	var ps := PackedScene.new(); ps.pack(root); print("valley ", ResourceSaver.save(ps, W + land + ".scn", ResourceSaver.FLAG_COMPRESS))
 	for q in [["heights", 768, Image.FORMAT_RF], ["layers", 768, Image.FORMAT_RGBA8], ["tint", 768, Image.FORMAT_RGBA8], ["tops", 3072, Image.FORMAT_R8]]: ResourceSaver.save(Image.create_from_data(q[1], q[1], false, q[2], FileAccess.get_file_as_bytes(V + q[0] + ".bin")), W + q[0] + ".res", ResourceSaver.FLAG_COMPRESS)
 	var pl := FileAccess.get_file_as_bytes(V + "plants.bin"); var wd := 4096; pl.resize(ceili(pl.size() / float(wd)) * wd); ResourceSaver.save(Image.create_from_data(wd, pl.size() / wd, false, Image.FORMAT_R8, pl), W + "plants.res", ResourceSaver.FLAG_COMPRESS)
-	B = FileAccess.get_file_as_bytes(V + "trees.bin"); var lm: ShaderMaterial = load("res://mat/leaf.tres").duplicate(); var ln: String = {"valley": "blossom", "caldera": "cinder", "under": "crystal", "desert": "palm", "swamp": "cypress", "frost": "snowfir"}[land]
+	B = FileAccess.get_file_as_bytes(V + "trees.bin"); var lm: ShaderMaterial = load("res://mat/leaf.tres").duplicate(); var ln: String = {"valley": "blossom", "caldera": "cinder", "under": "crystal", "desert": "palm", "swamp": "cypress", "frost": "snowfir", "waste": "gnarl"}[land]
 	if land == "under": lm = ShaderMaterial.new(); lm.shader = load("res://mat/crystal.gdshader"); lm.set_shader_parameter("mixed", 1.); lm.set_shader_parameter("hue_a", Color("#8a5cf0")); lm.set_shader_parameter("hue_b", Color("#58b4f0"))
 	else: lm.set_shader_parameter("tex", load("res://tex/%s.png" % ln))
-	ResourceSaver.save(lm, "res://mat/%s.tres" % ln); lm = load("res://mat/%s.tres" % ln); var tn: String = {"valley": "tree_b%d", "caldera": "tree_c%d", "under": "tree_u%d", "desert": "tree_s%d", "swamp": "tree_w%d", "frost": "tree_f%d"}[land]; var i := 0
+	ResourceSaver.save(lm, "res://mat/%s.tres" % ln); lm = load("res://mat/%s.tres" % ln); var tn: String = {"valley": "tree_b%d", "caldera": "tree_c%d", "under": "tree_u%d", "desert": "tree_s%d", "swamp": "tree_w%d", "frost": "tree_f%d", "waste": "tree_a%d"}[land]; var i := 0
 	for t in JSON.parse_string(FileAccess.get_file_as_string(V + "trees.json")):
 		var a: ArrayMesh = mesh(v3(t.P), v3(t.N), v2(t.U), grey(t.A), B.slice(t.I[0], t.I[0] + t.I[1] * 4).to_int32_array()); a.surface_set_material(0, load("res://mat/cave.tres" if land == "under" else "res://mat/treebark.tres")); ResourceSaver.save(a, W + tn % i + "_trunk.res", ResourceSaver.FLAG_COMPRESS)
 		var f := B.slice(t.LC[0], t.LC[0] + t.LC[1] * 4).to_float32_array(); var c := PackedColorArray(); for k in f.size() / 4: c.append(Color(f[k * 4], f[k * 4 + 1], f[k * 4 + 2], f[k * 4 + 3]))

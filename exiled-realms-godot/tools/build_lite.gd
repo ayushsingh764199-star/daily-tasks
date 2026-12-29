@@ -7,7 +7,7 @@ func _initialize():
 		NEAR = kind_[1]; make(kind_[0])
 	quit()
 func make(tail: String):
-	for p in ["res://world/world.scn", "res://world/valley/valley.scn", "res://world/caldera/caldera.scn", "res://world/under/under.scn", "res://world/desert/desert.scn", "res://world/swamp/swamp.scn", "res://world/frost/frost.scn"]:
+	for p in ["res://world/world.scn", "res://world/valley/valley.scn", "res://world/caldera/caldera.scn", "res://world/under/under.scn", "res://world/desert/desert.scn", "res://world/swamp/swamp.scn", "res://world/frost/frost.scn", "res://world/waste/waste.scn"]:
 		var w: Node = load(p).instantiate(); var a := 0; var b := 0; var done := {}
 		for m in w.find_children("*", "GeometryInstance3D", true, false):
 			var me: Mesh = m.multimesh.mesh if m is MultiMeshInstance3D else m.mesh
