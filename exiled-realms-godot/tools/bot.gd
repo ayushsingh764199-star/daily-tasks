@@ -31,6 +31,8 @@ func run():
 	if g.D.QUEST[int(a[1])].id.begins_with("ch03") and g.D.QUEST[int(a[1])].id > "ch03_1": s.pos = [-4000, 20]; s.gems = ["emerald", "moonstone"]
 	if g.D.QUEST[int(a[1])].id.begins_with("ch04") and g.D.QUEST[int(a[1])].id > "ch04_1": s.pos = [-6000, 20]; s.gems = ["emerald", "moonstone", "topaz"]
 	if g.D.QUEST[int(a[1])].id.begins_with("ch05"): s.pos = [-8000, 20]; s.altar = Desert.first_stone() + 1; s.lit = [s.altar]; s.gems = ["emerald", "moonstone", "topaz", "amethyst"]
+	if g.D.QUEST[int(a[1])].id.begins_with("ch09"): s.pos = [-16000, 88]; s.altar = Exile.first_stone() + 1; s.lit = [s.altar]; s.gems = Lands.GEM.slice(0, 8)
+	if g.D.QUEST[int(a[1])].id == "ch09_0": s.pos = [-14000, 70]; s.altar = Waste.first_stone() + 1; s.lit = [s.altar]
 	if g.D.QUEST[int(a[1])].id.begins_with("ch08"): s.pos = [-14000, 20]; s.altar = Waste.first_stone() + 1; s.lit = [s.altar]; s.gems = ["emerald", "moonstone", "topaz", "amethyst", "sapphire", "garnet", "frost diamond"]
 	if g.D.QUEST[int(a[1])].id in ["ch08_0", "ch08_1"]: s.pos = [-12000, 20]; s.altar = Frost.first_stone() + 1; s.lit = [s.altar]
 	if g.D.QUEST[int(a[1])].id.begins_with("ch07"): s.pos = [-12000, 20]; s.altar = Frost.first_stone() + 1; s.lit = [s.altar]; s.gems = ["emerald", "moonstone", "topaz", "amethyst", "sapphire", "garnet"]
@@ -43,22 +45,28 @@ func run():
 	for x in a: if x.begins_with("hero="): s.hero = x.substr(5); want = s.hero
 	for x in a: if x.begins_with("temper="): s.temper = int(x.substr(7))
 	s.pots.health_small = maxi(s.pots.health_small, 3)
+	for x in a: if x.begins_with("skill="): skill = float(x.substr(6))
 	for x in a: if x.begins_with("mates="): s.mates = int(x.substr(6))
 	g.begin(s)
 	if "veil" in a: var v = Veil.new(); g.add_child(v); v.enter(1)
 	var duel := ""
 	for x in a: if x.begins_with("duel="): duel = x.substr(5)
-	if duel in ["garrick", "orsa", "aldric", "morthael", "tobin", "odile", "lucan", "vespera", "hask", "wenna", "dorn", "bellkeeper", "quill", "radek", "isolde", "nyx", "kasim", "orhan", "samira", "king", "pike", "delphine", "hobb", "puppeteer", "torvald", "sunniva", "halvard", "abaddon", "corvin", "isaura", "wray", "unborn"]: # a story villain, again and again
+	if duel in ["garrick", "orsa", "aldric", "morthael", "tobin", "odile", "lucan", "vespera", "hask", "wenna", "dorn", "bellkeeper", "quill", "radek", "isolde", "nyx", "kasim", "orhan", "samira", "king", "pike", "delphine", "hobb", "puppeteer", "torvald", "sunniva", "halvard", "abaddon", "corvin", "isaura", "wray", "unborn", "aurevon"]: # a story villain, again and again
 		await physics_frame; var won := 0; var N := 8; for x in a: if x.begins_with("n="): N = int(x.substr(2))
 		for n in N:
-			g.S.step = g.at({"garrick": "prologue_4c", "orsa": "ch01_2b", "aldric": "ch01_4b", "morthael": "ch01_5", "tobin": "ch02_1b", "odile": "ch02_2b", "lucan": "ch02_4b", "vespera": "ch02_5", "hask": "ch03_1b", "wenna": "ch03_2b", "dorn": "ch03_4b", "bellkeeper": "ch03_5", "quill": "ch04_1b", "radek": "ch04_2b", "isolde": "ch04_4b", "nyx": "ch04_5", "kasim": "ch05_1b", "orhan": "ch05_2b", "samira": "ch05_4b", "king": "ch05_5", "pike": "ch06_1b", "delphine": "ch06_3b", "hobb": "ch06_4b", "puppeteer": "ch06_5", "torvald": "ch07_1b", "sunniva": "ch07_3b", "halvard": "ch07_4b", "abaddon": "ch07_5", "corvin": "ch08_1b", "isaura": "ch08_2b", "wray": "ch08_3a", "unborn": "ch08_4"}[duel]); g.setup(); g.S.level = int(a[2]); g.S.xp = 0; g.falls = [-1, 0]; g.S.hold = false; g.S.met = [duel]; g.S.pots.health_small = 5; g.P.dead = 0; g.P.hp = g.stat().hp; g.party.rally(true); g.P.mana = 80; g.S.ledger = []; g.fight = {}
+			g.S.step = g.at({"garrick": "prologue_4c", "orsa": "ch01_2b", "aldric": "ch01_4b", "morthael": "ch01_5", "tobin": "ch02_1b", "odile": "ch02_2b", "lucan": "ch02_4b", "vespera": "ch02_5", "hask": "ch03_1b", "wenna": "ch03_2b", "dorn": "ch03_4b", "bellkeeper": "ch03_5", "quill": "ch04_1b", "radek": "ch04_2b", "isolde": "ch04_4b", "nyx": "ch04_5", "kasim": "ch05_1b", "orhan": "ch05_2b", "samira": "ch05_4b", "king": "ch05_5", "pike": "ch06_1b", "delphine": "ch06_3b", "hobb": "ch06_4b", "puppeteer": "ch06_5", "torvald": "ch07_1b", "sunniva": "ch07_3b", "halvard": "ch07_4b", "abaddon": "ch07_5", "corvin": "ch08_1b", "isaura": "ch08_2b", "wray": "ch08_3a", "unborn": "ch08_4", "aurevon": "ch09_4"}[duel]); g.setup(); g.S.level = int(a[2]); g.S.xp = 0; g.falls = [-1, 0]; g.S.hold = false; g.S.met = [duel]; g.S.pots.health_small = 5; g.P.dead = 0; g.P.hp = g.stat().hp; g.party.rally(true); g.P.mana = 80; g.S.ledger = []; g.fight = {}
 			if duel in Lands.BOSS: g.start_boss()
 			else: g.meet_mini(duel, Vector2(Trials.READY[duel].at[0], Trials.READY[duel].at[1]), 0., Trials.READY[duel].lv)
 			var t1 := 0.; var left := 1.
-			while t1 < 400 and g.heroes().any(func(h): return h.dead <= 0) and (g.mini or g.boss): # a fallen hero can be helped up
+			while t1 < (900 if duel == "aurevon" else 400) and g.heroes().any(func(h): return h.dead <= 0) and (g.mini or g.boss): # a fallen hero can be helped up
 				await physics_frame; t1 += 1 / 60.; t += 1 / 60.; think(); var v = g.mini if g.mini else g.boss
 				if v and is_instance_valid(v) and g.P.dead <= 0: left = v.hp / v.top
+				if v is Aurevon and int(t1 * 60) % 1800 == 0: print("  .%d part %d %s hp %.3f last %s %.1f out %s fract %.1f pair %d seals %d me %d%% dead %.1f down %d" % [t1, v.phase, v.s, v.hp / v.top, v.last_, v.last_t, v.sent, v.fract, v.pair, v.seals.size(), 100 * g.P.hp / g.stat().hp, g.P.dead, g.party.mates().filter(func(p): return p.dead > 0).size()])
+				if v is Aurevon and g.P.hp < hp_ - 1.: hits_.append("%s:%d" % [v.last, 100 * (hp_ - g.P.hp) / g.stat().hp])
+				hp_ = g.P.hp
+				if v is Aurevon: last_au = [v.log_.duplicate(), int(100 * v.dealt.get("kael", 0) / v.top), int(100 * v.by_them / v.top)]
 			var w: bool = g.mini == null and g.boss == null; won += 1 if w else 0
+			if last_au: print("  hits ", hits_); print("  parts ", last_au[0], " by the player ", last_au[1], "% by the others ", last_au[2], "%")
 			print("DUEL %s level %d: %s after %ds, he has %d%%, hero %d%%" % [duel, g.S.level, "won" if w else "lost", t1, 100 * left if not w else 0, 100 * g.P.hp / g.stat().hp])
 			g.state = "play"; g.ui.close_all()
 			for z in 30: await physics_frame
@@ -94,6 +102,10 @@ func run():
 			print("F ", g.foes().filter(func(f): return Lands.of(f.position.x) == Lands.now()).map(func(f): return [f.type, f.position.snappedf(1), f.awake, f.via.size()]), "mini ", [g.mini.hp, g.mini.top, g.mini.position.snappedf(.1)] if g.mini else 0, " ", g.ui.open, " ", g.deep, g.S.prog, " ", g.goals(), " st ", g.P.move);print('  ..%d %s pos %s hp %d boss %s foes %d near %s' % [t, g.state, g.P.position.snappedf(.1), g.P.hp, ([g.boss.phase, int(g.boss.hp), g.boss.s, g.boss.seals.size()] if g.boss else null), g.foes().size(), g.nearest().get('label')])
 	print("END t=%d step=%d level=%d deaths=%d state=%s" % [t, g.S.step, g.S.level, deaths, g.state])
 	quit()
+var last_au = null
+var hits_ := []
+var hp_ := 0.
+var skill := .75 # how many warnings it answers in time: skill=.4 plays like somebody who is new
 func press(n: String) -> bool:
 	for b in g.ui.find_children("*", "BaseButton", true, false):
 		if b.is_visible_in_tree() and ((b is Button and b.text == n) or b.name == n):
@@ -168,7 +180,7 @@ func think():
 	for d in g.fx.decals:
 		if not d.has("seen") and d.T - d.t < .30 and Fx.inside(d.ty, d.x, d.z, d.r, d.yaw, d.w, P.position, .5):
 			d.seen = true # it sees each warning once, and is in time for three in four
-			dodge = randf() < .75
+			dodge = randf() < skill
 	if B is Unborn: # over the bridge of light to the next anchor; in the last part, keep going round until the rings stand still
 		if B.away:
 			for f in B.seals: if f.i == B.next_(): T = f
@@ -181,6 +193,20 @@ func think():
 					T = null
 		elif B.sealed() and T == null:
 			var w2 := t * .35; tp = Vector3(Game.AR.x + sin(w2) * 9., 0, Game.AR.y + cos(w2) * 9.)
+	if B is Aurevon: # a platform while time is broken, a blue light in the eclipse, his own light at the end
+		if B.last_:
+			tp = B.mark(Heroes.ORDER.find(P.hero)); T = null
+			if Vector2(tp.x - P.position.x, tp.z - P.position.z).length() < 1.6: P.attack(); return
+		elif B.s == "eclipse" and B.t > 0. and B.spots.size():
+			var bs_: Array = B.spots[0]
+			for q in B.spots: if Vector2(q[0] - P.position.x, q[1] - P.position.z).length() < Vector2(bs_[0] - P.position.x, bs_[1] - P.position.z).length(): bs_ = q
+			tp = Vector3(bs_[0], 0, bs_[1]); T = null; dodge = dodge and Vector2(tp.x - P.position.x, tp.z - P.position.z).length() > 3.
+		elif B.fract > 0.:
+			var k_ := -1
+			for i in 8: if B.held[i] < 1. and (k_ < 0 or B.anchor(i).distance_to(P.position) < B.anchor(k_).distance_to(P.position)): k_ = i
+			if k_ >= 0: tp = B.anchor(k_); T = null
+		elif B.sent:
+			var w3 := t * .4; tp = Vector3(Game.AR.x + sin(w3) * 8., 0, Game.AR.y + 3. + cos(w3) * 8.); T = null
 	if T:
 		tp = T.global_position
 	elif tp == Vector3.ZERO:
@@ -218,7 +244,7 @@ func think():
 		P.roll()
 		return
 	var n: Dictionary = g.nearest()
-	if not T and not n.is_empty() and not (n.label.begins_with("Touch the ") and g.q().kind == "suns" and n.label != "Touch the %s sun" % Desert.SUN[mini(2, g.S.prog.size())]) and n.label not in ["Greet", "Fish", "Go in", "Ride back to Hearthcross", "Ride to Cherry Blossom Valley"] and not (n.label == "Ride to the Lava Caldera" and Lands.now() >= 2) and not (n.label == "Ride to the Crystal Underworld" and Lands.now() == 3) and not (n.label == "Ride to the Sunscorched Desert" and Lands.now() == 4) and not (n.label in ["Ride to Blackwater Swamp", "Ride to Frost Peaks", "Ride to the Cursed Wasteland"] and Lands.now() >= 5 and not (n.label == "Ride to the Cursed Wasteland" and Lands.now() == 6 and g.q().id.begins_with("ch08")) and not (n.label == "Ride to Frost Peaks" and Lands.now() == 5 and g.q().id.begins_with("ch07"))) and not (n.label in Waste.SET and n.label != Waste.SET[mini(6, g.S.prog.size())]) and not (n.label.begins_with("Wake the stone") and n.label != Frost.RINGS[mini(2, g.S.prog.size())]) and not (n.label.begins_with("Ride to") and not g.q().id.substr(0, 4) == ("ch08" if "Wasteland" in n.label else "ch07" if "Frost" in n.label else "ch06" if "Swamp" in n.label else "ch05" if "Desert" in n.label else "ch04" if "Underworld" in n.label else "ch03" if "Caldera" in n.label else "ch02")) and (d < 2.6 or n.label in ["Cleanse the grave", "Claim the standard", "Put out the vow candle"]):
+	if not T and not n.is_empty() and not (n.label.begins_with("Touch the ") and g.q().kind == "suns" and n.label != "Touch the %s sun" % Desert.SUN[mini(2, g.S.prog.size())]) and n.label not in ["Greet", "Fish", "Go in", "Ride back to Hearthcross", "Ride to Cherry Blossom Valley", "Go back to Hearthcross", "Go back to Lastlight"] and not (n.label == "Step through the gate" and Lands.now() == 7 and not g.q().id.begins_with("ch09")) and not (n.label == "Ride to the Lava Caldera" and Lands.now() >= 2) and not (n.label == "Ride to the Crystal Underworld" and Lands.now() == 3) and not (n.label == "Ride to the Sunscorched Desert" and Lands.now() == 4) and not (n.label in ["Ride to Blackwater Swamp", "Ride to Frost Peaks", "Ride to the Cursed Wasteland"] and Lands.now() >= 5 and not (n.label == "Ride to the Cursed Wasteland" and Lands.now() == 6 and g.q().id.begins_with("ch08")) and not (n.label == "Ride to Frost Peaks" and Lands.now() == 5 and g.q().id.begins_with("ch07"))) and not (n.label in Waste.SET and n.label != Waste.SET[mini(6, g.S.prog.size())]) and not (n.label.begins_with("Wake the stone") and n.label != Frost.RINGS[mini(2, g.S.prog.size())]) and not (n.label.begins_with("Ride to") and not g.q().id.substr(0, 4) == ("ch08" if "Wasteland" in n.label else "ch07" if "Frost" in n.label else "ch06" if "Swamp" in n.label else "ch05" if "Desert" in n.label else "ch04" if "Underworld" in n.label else "ch03" if "Caldera" in n.label else "ch02")) and (d < 2.6 or n.label in ["Cleanse the grave", "Claim the standard", "Put out the vow candle"]):
 		n.go.call()
 		return
 	if d > (1.6 if T else .8):

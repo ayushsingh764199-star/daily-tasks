@@ -36,7 +36,7 @@ var cell := Vector2i(999, 999)
 var body: RID
 var shapes := []
 static func h(x: float, z: float) -> float:
-	var v := 0 if x >= -900. else 1 if x > -3000. else 2 if x > -5000. else 3 if x > -7000. else 4 if x > -9000. else 5 if x > -11000. else 6 if x > -13000. else 7
+	var v := 0 if x >= -900. else 1 if x > -3000. else 2 if x > -5000. else 3 if x > -7000. else 4 if x > -9000. else 5 if x > -11000. else 6 if x > -13000. else 7 if x > -15000. else 8
 	var m: PackedFloat32Array = maps.get(v, maps[0])
 	var a := clampf(x + OX - FAR * v, 0, N - 1.01)
 	var b := clampf(z + OZ, 0, N - 1.01)
@@ -45,7 +45,7 @@ static func h(x: float, z: float) -> float:
 	var u := a - i
 	return lerpf(lerpf(m[k], m[k + 1], u), lerpf(m[k + N], m[k + N + 1], u), b - int(b))
 func open(data: Dictionary, back := false):
-	name = ["Land", "Valley", "Caldera", "Under", "Desert", "Swamp", "Frost", "Waste"][id]
+	name = ["Land", "Valley", "Caldera", "Under", "Desert", "Swamp", "Frost", "Waste", "Exile"][id]
 	if id:
 		ox = OX - FAR * id
 		dir = Lands.DIR[id]
@@ -82,7 +82,7 @@ func open(data: Dictionary, back := false):
 			q.set_shader_parameter("a4", load("res://tex/snow_ah.png"))
 			q.set_shader_parameter("n4", load("res://tex/snow_nr.png"))
 			q.set_shader_parameter("frost", 1.)
-		if id == 7: # ash
+		if id >= 7: # ash
 			q.set_shader_parameter("a4", load("res://tex/ash_ah.png"))
 			q.set_shader_parameter("n4", load("res://tex/ash_nr.png"))
 			q.set_shader_parameter("frost", 1.)
@@ -166,6 +166,8 @@ func sheet(size: int, s: int, skirt: float) -> ArrayMesh:
 	me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
 	return me
 func water(tint: Texture2D):
+	if id == 8: # there is no water there, only cloud
+		return
 	var m := ShaderMaterial.new()
 	m.shader = load("res://mat/lava.gdshader" if id == 2 else "res://mat/water.gdshader")
 	if id == 2:
@@ -281,11 +283,11 @@ func _exit_tree():
 	shapes = []
 ## Trees: the real ones within 66 metres, a painted picture of each one beyond that.
 func forest(data: Dictionary):
-	for k in ["waste/tree_a0", "waste/tree_a1", "waste/tree_a2"] if id == 7 else ["frost/tree_f0", "frost/tree_f1", "frost/tree_f2"] if id == 6 else ["swamp/tree_w0", "swamp/tree_w1", "swamp/tree_w2"] if id == 5 else ["desert/tree_s0", "desert/tree_s1", "desert/tree_s2"] if id == 4 else ["under/tree_u0", "under/tree_u1", "under/tree_u2"] if id == 3 else ["caldera/tree_c0", "caldera/tree_c1", "caldera/tree_c2"] if id == 2 else ["valley/tree_b0", "valley/tree_b1", "valley/tree_b2", "tree_g0", "tree_g1", "tree_d0", "tree_d2", "tree_d4"] if id == 1 else ["tree_g0", "tree_g1", "tree_g2", "tree_d0", "tree_d1", "tree_d2", "tree_d3", "tree_d4"]:
+	for k in ["waste/tree_a0", "waste/tree_a1", "waste/tree_a2"] if id >= 7 else ["frost/tree_f0", "frost/tree_f1", "frost/tree_f2"] if id == 6 else ["swamp/tree_w0", "swamp/tree_w1", "swamp/tree_w2"] if id == 5 else ["desert/tree_s0", "desert/tree_s1", "desert/tree_s2"] if id == 4 else ["under/tree_u0", "under/tree_u1", "under/tree_u2"] if id == 3 else ["caldera/tree_c0", "caldera/tree_c1", "caldera/tree_c2"] if id == 2 else ["valley/tree_b0", "valley/tree_b1", "valley/tree_b2", "tree_g0", "tree_g1", "tree_d0", "tree_d2", "tree_d4"] if id == 1 else ["tree_g0", "tree_g1", "tree_g2", "tree_d0", "tree_d1", "tree_d2", "tree_d3", "tree_d4"]:
 		kinds.append([load("res://world/%s_trunk.res" % k), load("res://world/%s_leaves.res" % k)])
 	var m := ShaderMaterial.new()
 	m.shader = load("res://mat/fartree.gdshader")
-	m.set_shader_parameter("tex", load("res://tex/fartrees%s.png" % (["", "_v", "_c", "_u", "_s", "_w", "_f", "_a"][id])))
+	m.set_shader_parameter("tex", load("res://tex/fartrees%s.png" % (["", "_v", "_c", "_u", "_s", "_w", "_f", "_a", "_a"][id])))
 	var q := QuadMesh.new()
 	q.size = Vector2(1, 1)
 	q.center_offset = Vector3(0, .5, 0)

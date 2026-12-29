@@ -46,6 +46,8 @@ static func film(k: String) -> Array:
 		"wray": return Threshold.wray()
 		"gate8": return Threshold.gate8()
 		"named": return Threshold.named()
+		"gather": return Homeward.gather()
+		"home9": return Homeward.home9()
 	return forest()
 static func all() -> Array:
 	return HAS.values()

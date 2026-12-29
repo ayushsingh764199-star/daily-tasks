@@ -26,6 +26,8 @@ var absorb := 0.
 var absorb_t := 0.
 var spell := 6. # seconds until the next special attack
 var turn_ := 0
+var away := false # he took them: they are not here at all
+var post := Vector3.INF # a place to stand, whatever else is going on
 var seen := [] # warnings it has already made up its mind about
 func _ready():
 	super()
@@ -66,7 +68,7 @@ func rally(full := false):
 		sip = 0.
 	reset_physics_interpolation()
 func hurt(n: float, from, big := false):
-	if dead > 0 or inv > 0:
+	if dead > 0 or inv > 0 or away:
 		return
 	n *= Game.D.DIFF[Game.S.diff][0] * (1. + .22 * int(Game.S.get("exile", 0)))
 	var d := maxf(1., roundf(n * 100 / (100 + Game.GUARD * def) * (.5 if buff > 0 else 1.)))
@@ -135,6 +137,9 @@ func land_blow(f, co: float, st: int):
 	var B: bool = f.is_in_group("boss")
 	var seal: bool = f.is_in_group("seal")
 	var n := 1 if seal else Game.damage(atk * randf_range(.94, 1.06), co, f.def, (1.6 if f.exposed > 0 else 1.) * (.2 if B and f.sealed() else 1.))
+	if f is Aurevon:
+		n = maxi(1, int(n * Aurevon.SHARE))
+		f.by_them += n
 	f.hp -= n
 	if not seal:
 		Game.ui.num(f.global_position + Vector3.UP * minf(f.h, 3) * .85, str(n), "#9fb4c8")
@@ -166,6 +171,11 @@ func fallen() -> Node3D:
 func tick(dt: float):
 	var G := Game.I
 	var P := Game.P
+	if away:
+		visible = false
+		tag.visible = false
+		vel = Vector3.ZERO
+		return
 	fit_t -= dt
 	if fit_t <= 0:
 		fit_t = 1.
@@ -309,6 +319,11 @@ func go(dt: float) -> Vector3:
 				Game.I.party.up_by.rpc_id(h.peer, who)
 		return Vector3.ZERO
 	help_t = 0.
+	if post != Vector3.INF:
+		var v := post - position
+		if flat(v) > .7:
+			return turn_to(v, 6.4, dt)
+		return Vector3.ZERO
 	if special():
 		return Vector3.ZERO
 	if is_instance_valid(foe) and foe.hp > 0:
@@ -385,4 +400,4 @@ func gait():
 		a.play(n, .20, speed / (4.2 if n[0] == "L" else 5.6))
 ## The same list a real player's phone sends, so the others can draw it.
 func pose() -> Array:
-	return [position.x, position.y, position.z, yaw, a.real, a.ap.speed_scale, a.count, 0., 0., 0., hp, top, dead, dodge, pot, crouch, int(Game.S.armour), int(Game.S.weapon), level, hero]
+	return [position.x, position.y - (40. if away else 0.), position.z, yaw, a.real, a.ap.speed_scale, a.count, 0., 0., 0., hp, top, dead, dodge, pot, crouch, int(Game.S.armour), int(Game.S.weapon), level, hero]

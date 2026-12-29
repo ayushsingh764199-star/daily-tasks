@@ -14,7 +14,7 @@ static var west := false # is the camera in Cherry Blossom Valley?
 static var realm := 0 # the number of the land the camera is in
 const EDGE := {"x": 332., "s": 206., "n": 462.}
 static func wet(x: float, z: float) -> float: # how deep the water is here
-	return maxf(0., -.55 - H(x, z))
+	return 0. if x < -15000. else maxf(0., -.55 - H(x, z))
 ## Where the hero is on the map. In a house, that is its front door.
 static func here() -> Vector3:
 	return I.home.door if I.home else P.position
@@ -22,7 +22,7 @@ static func in_town(p: Vector3) -> bool:
 	return absf(p.x) < 52 and p.z > -39 and p.z < 47 or Lands.town(p)
 const FRESH := {"v": 4, "level": 1, "xp": 0, "gold": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "weapon": -2, "armour": 0, "horse": false, "time": 6.5, "job": null, "jobs": [], "known": {}, "picks": {}, "hold": false, "hero": "kael", "seen": {}, "ore": 0, "pots": {"health_small": 2, "mana_small": 0}, "stock": {"health_small": 12, "mana_small": 10, "rare_ore": 4}, "step": 0, "prog": [], "side": {}, "met": [], "ledger": [], "gems": [], "pos": [0, 15], "diff": "Normal",
 	"sq": {}, "sqd": [], "track": "main", "charms": [], "worn": [], "trails": ["ember"], "trail": "ember", "coats": ["bay"], "coat": "bay", "relics": [], "found": [], "lit": [], "chests": [], "candles": [], "deeds": [], "fish": {}, "count": {}, "day": 1, "bdone": [], "veil": 0, "temper": 0, "exile": 0,
-	"realm": 1, "guests": {}, "altar": -1, "chest_day": {}, "stock_day": 1, "hides": {"wolf": 0, "boar": 0, "deer": 0, "bone": 0, "moon": 0}, "craft": {}, "trophies": [], "legend": {}, "spoil": [], "ground": [], "tips": [], "mates": 0}
+	"realm": 1, "guests": {}, "altar": -1, "chest_day": {}, "stock_day": 1, "hides": {"wolf": 0, "boar": 0, "deer": 0, "bone": 0, "moon": 0}, "craft": {}, "trophies": [], "legend": {}, "spoil": [], "ground": [], "tips": [], "mates": 0, "seals": 0}
 var cfg := {"gfx": "Auto", "sens": 1., "shake": true, "sfx": .9, "mus": .8, "voc": 1., "left": false, "fp": false, "fps": 60, "cool": false, "open": false, "uid": "", "buzz": true, "calm": false, "big": false, "blood": true, "lay": {}}
 var state := "load"
 var power: Power
@@ -269,6 +269,7 @@ func _ready():
 	Marsh.join()
 	Winter.join()
 	Ash.join()
+	Last.join()
 	data.shrines.append_array(Vale.SHRINES)
 	data.sites.append_array(Vale.SITES)
 	data.shrines.append_array(Ember.SHRINES)
@@ -283,12 +284,14 @@ func _ready():
 	data.sites.append_array(Winter.SITES)
 	data.shrines.append_array(Ash.SHRINES)
 	data.sites.append_array(Ash.SITES)
+	data.shrines.append_array(Last.SHRINES)
+	data.sites.append_array(Last.SITES)
 	if FileAccess.file_exists("user://settings.json"):
 		var c = JSON.parse_string(FileAccess.get_file_as_string("user://settings.json"))
 		if c is Dictionary:
 			cfg.merge(c, true)
 			cfg.fps = int(cfg.fps)
-	Lands.awake = [true, false, false, false, false, false, false, false]
+	Lands.awake = [true, false, false, false, false, false, false, false, false]
 	var fresh_ := Power.first(cfg)
 	Power.lite = Power.SET.get(cfg.gfx, Power.SET.Auto).lite
 	party = Party.new()
@@ -392,7 +395,7 @@ func self_test():
 		im.save_png("user://shot_%s.png" % n)
 		print("shot ", n, " ", im.get_size(), " fps ", Engine.get_frames_per_second(), " at ", Time.get_ticks_msec())
 	await shot.call("1_title")
-	for t in [["2_village", 1, 6, 0., 15.], ["3_forest", 9, 8, 1., -100.], ["5_fields", 9, 9, -112., 74.], ["4_boss", 15, 12, 0., -176.], ["6_valley", 21, 18, -2000., 62.], ["7_caldera", 32, 28, -4000., 62.], ["8_underworld", 44, 34, -6000., 62.], ["9_labyrinth", 44, 34, -6000., -285.], ["91_desert", 55, 42, -8000., 62.], ["92_throne", 55, 42, -8000., -288.], ["93_swamp", 66, 48, -10000., 62.], ["94_theatre", 66, 48, -10000., -286.], ["95_frost", 78, 55, -12000., 62.], ["96_maw", 78, 55, -12000., -288.], ["97_waste", 90, 61, -14000., 62.], ["98_hollow", 90, 61, -14000., -288.]]:
+	for t in [["2_village", 1, 6, 0., 15.], ["3_forest", 9, 8, 1., -100.], ["5_fields", 9, 9, -112., 74.], ["4_boss", 15, 12, 0., -176.], ["6_valley", 21, 18, -2000., 62.], ["7_caldera", 32, 28, -4000., 62.], ["8_underworld", 44, 34, -6000., 62.], ["9_labyrinth", 44, 34, -6000., -285.], ["91_desert", 55, 42, -8000., 62.], ["92_throne", 55, 42, -8000., -288.], ["93_swamp", 66, 48, -10000., 62.], ["94_theatre", 66, 48, -10000., -286.], ["95_frost", 78, 55, -12000., 62.], ["96_maw", 78, 55, -12000., -288.], ["97_waste", 90, 61, -14000., 62.], ["98_hollow", 90, 61, -14000., -288.], ["99_exile", 100, 66, -16000., 84.], ["99b_gate", 102, 66, -16000., -286.]]:
 		var s := FRESH.duplicate(true)
 		s.step = t[1]
 		s.level = t[2]
@@ -499,10 +502,14 @@ const LOOKS := [ # meadow at dawn, forest at night, the ossuary under the moon
 	# the ash plains, under a sun that is not trying
 	{"top": "#5a5660", "mid": "#82808a", "low": "#c09884", "sun_c": "#f8e8d8", "sun": "#f0e2d4", "e": 1.05, "dir": Vector3(-.55, .34, .40), "amb": 1.35, "fog": "#8b888c", "dens": .0062, "hd": .022, "exp": .86, "cl": .75, "cc": "#86838a", "st": .0, "rim": "#ffd8b8", "disc": .7, "moon": .0},
 	# the Hollow Sky
-	{"top": "#0a0812", "mid": "#241c2c", "low": "#5a3a34", "sun_c": "#ffc8a0", "sun": "#e0c8d8", "e": 1.7, "dir": Vector3(.30, .72, .36), "amb": 3.4, "fog": "#3a3242", "dens": .0080, "hd": .012, "exp": 1.0, "cl": .45, "cc": "#3a2c34", "st": 1.0, "rim": "#ffb890", "disc": .0, "moon": .0}]
+	{"top": "#0a0812", "mid": "#241c2c", "low": "#5a3a34", "sun_c": "#ffc8a0", "sun": "#e0c8d8", "e": 1.7, "dir": Vector3(.30, .72, .36), "amb": 3.4, "fog": "#3a3242", "dens": .0080, "hd": .012, "exp": 1.0, "cl": .45, "cc": "#3a2c34", "st": 1.0, "rim": "#ffb890", "disc": .0, "moon": .0},
+	# over the clouds, where a sun has stopped halfway
+	{"top": "#23262e", "mid": "#3c3f4a", "low": "#6a6068", "sun_c": "#ffe2b8", "sun": "#ffe8cc", "e": 1.35, "dir": Vector3(-.30, .52, -.62), "amb": 2.7, "fog": "#383a44", "dens": .0036, "hd": .0, "exp": 1.0, "cl": .82, "cc": "#4a4a54", "st": .25, "rim": "#ffd8a0", "disc": .0, "moon": .0},
+	# the shattered gate
+	{"top": "#121319", "mid": "#262832", "low": "#5a4a40", "sun_c": "#ffe0b0", "sun": "#ffe4c4", "e": 1.65, "dir": Vector3(.34, .66, .44), "amb": 3.3, "fog": "#26262e", "dens": .0050, "hd": .0, "exp": 1.02, "cl": .80, "cc": "#33323a", "st": .5, "rim": "#ffd090", "disc": .0, "moon": .0}]
 func look(f: float, a: float, dk: float, n := 0.):
-	var D2: Dictionary = LOOKS[[2, 2, 6, 8, 10, 12, 14, 16][realm]]
-	var D0: Dictionary = LOOKS[[0, 4, 5, 7, 9, 11, 13, 15][realm]]
+	var D2: Dictionary = LOOKS[[2, 2, 6, 8, 10, 12, 14, 16, 18][realm]]
+	var D0: Dictionary = LOOKS[[0, 4, 5, 7, 9, 11, 13, 15, 17][realm]]
 	var c := func(k):
 		return Color(D0[k]).lerp(Color(LOOKS[3][k]), n).lerp(Color(LOOKS[1][k]), f).lerp(Color(D2[k]), a)
 	var m := func(k):
@@ -811,7 +818,7 @@ func closest(p: Vector3, now: Node3D = null) -> Node3D:
 	var b: Node3D = P
 	var bd := 1e9
 	for h in heroes():
-		var d: float = h.position.distance_to(p) + (1000. if h.dead > 0 else 0.) - (2.5 if h == now else 0.) + randf() * 2.
+		var d: float = h.position.distance_to(p) + (1000. if h.dead > 0 or h is Mate and h.away else 0.) - (2.5 if h == now else 0.) + randf() * 2.
 		if d < bd:
 			bd = d
 			b = h
@@ -820,6 +827,8 @@ func can_go(o: Vector3, x: float, z: float) -> bool:
 	var h := H(x, z)
 	var h0 := H(o.x, o.z)
 	var l := Vector2(x - o.x, z - o.z).length()
+	if o.x < -15000. and h < 1.5 and h < h0: # over the edge
+		return false
 	return l < .0001 or ((h - h0) / l < 1.15 or h < .8) and (h > -1.65 or h >= h0)
 func bound(b: Node3D):
 	if home:
@@ -832,7 +841,7 @@ func bound(b: Node3D):
 	# too steep to climb, or water too deep to stand in
 	var o: Vector3 = b.get_meta("ok", b.position)
 	var go := Vector2(b.position.x - o.x, b.position.z - o.z)
-	if go.length() < 3 and go.length() > .0001 and not (b == P and not P.mounted and (P.swim or P.jy > .3 or b.position.y < .5)) and not can_go(o, b.position.x, b.position.z):
+	if go.length() < 3 and go.length() > .0001 and not (b == P and Lands.now() == 8 and H(b.position.x, b.position.z) < H(o.x, o.z)) and not (b == P and not P.mounted and (P.swim or P.jy > .3 or b.position.y < .5)) and not can_go(o, b.position.x, b.position.z):
 		if can_go(o, b.position.x, o.z):
 			b.position.z = o.z
 		elif can_go(o, o.x, b.position.z):
@@ -938,7 +947,7 @@ func respawn():
 	if by != "" and not testing and not party.guest():
 		ui.screen("fallen")
 func music():
-	fx.sing("bride" if boss is Vespera else "bell" if boss is Bellkeeper else "nyx" if boss is Nyx else "king" if boss is King else "puppeteer" if boss is Puppeteer else "abaddon" if boss is Abaddon else "unborn" if boss is Unborn else "boss%d" % maxi(1, boss.phase) if boss else "boss1" if mini else "fight" if not fight.is_empty() or deep or quests.live.values().any(func(L): return L.w >= 0 and L.foes.size() > 2) else "forest" if forest(P.position.z) > .5 else ["meadow", "valley", "caldera", "under", "desert", "swamp", "frost", "waste"][Lands.now()])
+	fx.sing("bride" if boss is Vespera else "bell" if boss is Bellkeeper else "nyx" if boss is Nyx else "king" if boss is King else "puppeteer" if boss is Puppeteer else "abaddon" if boss is Abaddon else "unborn" if boss is Unborn else "aurevon" if boss is Aurevon else "boss%d" % maxi(1, boss.phase) if boss else "boss1" if mini else "fight" if not fight.is_empty() or deep or quests.live.values().any(func(L): return L.w >= 0 and L.foes.size() > 2) else "forest" if forest(P.position.z) > .5 else ["meadow", "valley", "caldera", "under", "desert", "swamp", "frost", "waste", "exile"][Lands.now()])
 # --- every step ---
 func _physics_process(dt: float):
 	if state == "load" or (state == "paused" and not party.live()): # with friends, the world never stops
@@ -1074,7 +1083,11 @@ func _process(dt: float):
 		var a := lerpf(.55, -.25, smoothstep(0., 6.4, t))
 		var r := lerpf(8.5, 12., smoothstep(2., 6., t))
 		cine.position = Vector3(AR.x + sin(a) * r, H(AR.x, AR.y) + lerpf(1.1, 1.9, smoothstep(0., 6., t)), boss.position.z + cos(a) * r)
-		if boss is Unborn: # it comes down out of the sky
+		if boss is Aurevon: # he comes down without a sound, and there is a great deal of him
+			var u := smoothstep(0., 6., 7.4 - boss.t)
+			cine.position = Vector3(AR.x + lerpf(5., -3.5, u), H(AR.x, AR.y) + lerpf(1.0, 2.0, u), AR.y + lerpf(4., 9., u))
+			cine.look_at(Vector3(AR.x, H(AR.x, AR.y) + lerpf(13., 7.4, smoothstep(0., 5., 7.4 - boss.t)), boss.position.z))
+		elif boss is Unborn: # it comes down out of the sky
 			cine.position = Vector3(AR.x + sin(a) * (r + 4.), H(AR.x, AR.y) + 1.5, boss.position.z + cos(a) * (r + 4.))
 			cine.look_at(Vector3(boss.position.x, H(AR.x, AR.y) + lerpf(11., 5.4, smoothstep(.8, 4.4, t)), boss.position.z))
 		else:
@@ -1224,11 +1237,11 @@ func setup():
 		tv.position = Vector3(a.from[0], H(a.from[0], a.from[1]), a.from[1])
 		tv.follow = false
 		tv.reset_physics_interpolation()
-	if a.kind == "boss":
+	if a.kind == "boss" and boss == null:
 		escort = null
 		var A: Array = a.get("at", [0., -181.])
 		if Lands.ready_(A[0]):
-			prop(A[0], A[1], {"vespera": "Enter the cathedral", "bellkeeper": "Cross the drawbridge", "nyx": "Step through the arch", "king": "Walk up to the throne", "puppeteer": "Go on to the stage", "abaddon": "Go into the Maw", "unborn": "Go up to the terrace"}.get(a.get("boss"), "Enter the ossuary"), func(_p): save(); ui.screen("ready"), {"q": 1, "y": 2.4, "c": "#ff6a4a"})
+			prop(A[0], A[1], {"vespera": "Enter the cathedral", "bellkeeper": "Cross the drawbridge", "nyx": "Step through the arch", "king": "Walk up to the throne", "puppeteer": "Go on to the stage", "abaddon": "Go into the Maw", "unborn": "Go up to the terrace", "aurevon": "Go up to the gate, together"}.get(a.get("boss"), "Enter the ossuary"), func(_p): save(); ui.screen("ready"), {"q": 1, "y": 2.4, "c": "#ff6a4a"})
 	if a.id.begins_with("ch02") or S.step > at("ch02_0"):
 		Valley.roads()
 	if a.id.begins_with("ch03") or S.step > at("ch03_0"):
@@ -1243,6 +1256,8 @@ func setup():
 		Frost.roads()
 	if a.id.begins_with("ch08") and a.id != "ch08_0" or S.step > at("ch08_0"):
 		Waste.roads()
+	if a.id.begins_with("ch09") and a.id != "ch09_0" or S.step > at("ch09_0"):
+		Exile.roads()
 	for i in range(1, Lands.N):
 		if Lands.realm(i):
 			Lands.realm(i).setup(a)
@@ -1886,7 +1901,7 @@ func steps(dt: float):
 	var z := 1 + Lands.now() if Lands.now() else 1 if forest(P.position.z) > .5 else 0
 	if z != zone and boss == null and mini == null and fight.is_empty():
 		if zone >= 0:
-			ui.toast(["Open Grassland", "Haunted Forest", "Cherry Blossom Valley", "Lava Caldera", "Crystal Underworld", "Sunscorched Desert", "Blackwater Swamp", "Frost Peaks", "Cursed Wasteland"][z], ["", "Recommended level 8 and up", "Recommended level 16 and up", "Recommended level 25 and up", "Recommended level 32 and up", "Recommended level 38 and up", "Recommended level 45 and up", "Recommended level 52 and up", "Recommended level 59 and up"][z])
+			ui.toast(["Open Grassland", "Haunted Forest", "Cherry Blossom Valley", "Lava Caldera", "Crystal Underworld", "Sunscorched Desert", "Blackwater Swamp", "Frost Peaks", "Cursed Wasteland", "Sovereign’s Exile"][z], ["", "Recommended level 8 and up", "Recommended level 16 and up", "Recommended level 25 and up", "Recommended level 32 and up", "Recommended level 38 and up", "Recommended level 45 and up", "Recommended level 52 and up", "Recommended level 59 and up", "Recommended level 66 and up"][z])
 	if z != zone and boss == null and fight.is_empty():
 		zone = z
 		music()
@@ -1948,7 +1963,7 @@ func story_goals() -> Array:
 	if a.kind == "talk":
 		for w in a.who:
 			if not w in S.prog:
-				c.append(folk[w].position if folk.has(w) else (Caldera.GATE if Ember.TALK.has(w) else Underworld.GATE if Deep.TALK.has(w) else Desert.GATE if Sand.TALK.has(w) else Swamp.GATE if Marsh.TALK.has(w) else Frost.GATE if Winter.TALK.has(w) else Waste.GATE if Ash.TALK.has(w) else Valley.GATE))
+				c.append(folk[w].position if folk.has(w) else (Caldera.GATE if Ember.TALK.has(w) else Underworld.GATE if Deep.TALK.has(w) else Desert.GATE if Sand.TALK.has(w) else Swamp.GATE if Marsh.TALK.has(w) else Frost.GATE if Winter.TALK.has(w) else Waste.GATE if Ash.TALK.has(w) else Exile.GATE if Last.TALK.has(w) else Valley.GATE))
 	if a.kind == "arm":
 		c.append(folk.bram.position)
 	if a.kind == "raid" and (mini or not S.hold): # while he waits at the gate, the mark is on him alone
@@ -1981,6 +1996,8 @@ func gate_way(c: Array) -> Array:
 		return [Lands.way(Lands.now(), Lands.of(c[0].x))]
 	if Lands.now() == 2:
 		return Caldera.way(c, P.position)
+	if Lands.now() == 8:
+		return Exile.route(c, P.position)
 	if Lands.now():
 		return c
 	# the palisade is in the way: point at the gate first
@@ -2054,6 +2071,8 @@ func guardian() -> String:
 	return Trials.again.k if Trials.again.get("k") in Lands.BOSS else q().get("boss", "morthael")
 var god := "morthael"
 func start_boss(filmed := false):
+	if boss != null: # one at a time
+		return
 	leave_home()
 	god = guardian()
 	AR = Lands.HALL[Lands.who(god)]
@@ -2103,8 +2122,11 @@ func start_boss(filmed := false):
 	cine.tween_resource.duration = .01
 	state = "cine"
 	Words.quiet_()
-	boss = Vespera.new() if god == "vespera" else Bellkeeper.new() if god == "bellkeeper" else Nyx.new() if god == "nyx" else King.new() if god == "king" else Puppeteer.new() if god == "puppeteer" else Abaddon.new() if god == "abaddon" else Unborn.new() if god == "unborn" else Boss.new()
+	boss = Vespera.new() if god == "vespera" else Bellkeeper.new() if god == "bellkeeper" else Nyx.new() if god == "nyx" else King.new() if god == "king" else Puppeteer.new() if god == "puppeteer" else Abaddon.new() if god == "abaddon" else Unborn.new() if god == "unborn" else Aurevon.new() if god == "aurevon" else Boss.new()
 	boss.remote = party.guest()
+	if god == "aurevon": # nobody stays behind
+		party.fill(7)
+		party.rally(true)
 	add_child(boss)
 	cine.priority = 30
 	dark_to = .3
@@ -2129,10 +2151,10 @@ func finish_boss():
 		Trials.won()
 		return
 	var bride: bool = god == "vespera"
-	var r: Dictionary = {"xp": 2510., "gold": 1105., "diamonds": 2.} if bride else {"xp": 3070., "gold": 1385., "diamonds": 2.} if god == "bellkeeper" else {"xp": 3630., "gold": 1665., "diamonds": 2.} if god == "nyx" else {"xp": 4190., "gold": 1945., "diamonds": 2.} if god == "king" else {"xp": 4750., "gold": 2225., "diamonds": 2.} if god == "puppeteer" else {"xp": 5310., "gold": 2505., "diamonds": 2.} if god == "abaddon" else {"xp": 6150., "gold": 2925., "diamonds": 2.} if god == "unborn" else D.BOSS.reward.duplicate()
-	r.ore = 5 if bride else 7 if god == "bellkeeper" else 9 if god == "nyx" else 11 if god == "king" else 13 if god == "puppeteer" else 15 if god == "abaddon" else 17 if god == "unborn" else 3
+	var r: Dictionary = {"xp": 2510., "gold": 1105., "diamonds": 2.} if bride else {"xp": 3070., "gold": 1385., "diamonds": 2.} if god == "bellkeeper" else {"xp": 3630., "gold": 1665., "diamonds": 2.} if god == "nyx" else {"xp": 4190., "gold": 1945., "diamonds": 2.} if god == "king" else {"xp": 4750., "gold": 2225., "diamonds": 2.} if god == "puppeteer" else {"xp": 5310., "gold": 2505., "diamonds": 2.} if god == "abaddon" else {"xp": 6150., "gold": 2925., "diamonds": 2.} if god == "unborn" else {"xp": 9000., "gold": 8888., "diamonds": 8.} if god == "aurevon" else D.BOSS.reward.duplicate()
+	r.ore = 5 if bride else 7 if god == "bellkeeper" else 9 if god == "nyx" else 11 if god == "king" else 13 if god == "puppeteer" else 15 if god == "abaddon" else 17 if god == "unborn" else 24 if god == "aurevon" else 3
 	var gem := Lands.GEM[Lands.who(god)] as String
-	if not gem in S.gems:
+	if gem != "" and not gem in S.gems:
 		S.gems.append(gem)
 	grant("boss:" + god, r)
 	var was := at(Lands.STEP[Lands.who(god)])
@@ -2154,6 +2176,10 @@ func finish_boss():
 		spoils.put("c:abba", Vector3(AR.x, 0, AR.y))
 	if god == "unborn" and not "eightx" in S.charms:
 		spoils.put("c:eightx", Vector3(AR.x, 0, AR.y))
+	if god == "aurevon":
+		S.seals = int(S.get("seals", 0)) + 8
+		if not "ninthx" in S.charms:
+			spoils.put("c:ninthx", Vector3(AR.x, 0, AR.y))
 	if party.guest() and int(party.mine.get("step", -1)) == was:
 		party.mine.step = S.step
 		party.mine.prog = []
@@ -2164,9 +2190,12 @@ func finish_boss():
 		sockets[i].material_override = Boss.glow(Lands.GLOW[i % Lands.N], 3)
 	save()
 	music()
-	if q().kind == "gate": # the empty places are right behind him
+	if q().kind in ["gate", "home"]: # the empty places are right behind him
 		setup()
 	await get_tree().create_timer(.9).timeout
+	if god == "aurevon" and not testing and not party.live(): # nobody cheers
+		Film.run(Homeward.chair(), func(): music(); ui.screen("victory"))
+		return
 	ui.screen("victory")
 
 ## Play as somebody else from the eight. Level, gear and gold are shared.

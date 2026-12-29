@@ -1,6 +1,6 @@
 # The last battle (roadmap phase 6)
 
-Asked for by the owner on 27 December 2026. It cannot be built yet: it needs the other seven heroes (phase 3), guardians 2 to 8 (phases 4 and 5) and Aurevon.
+Asked for by the owner on 27 December 2026. **Built in 0.21.0** (30 December 2026). The eight realms come back two at a time, so the fight has four parts, as in the kit.
 
 ## What the player gets
 1. **The gathering.** A film: the eight heroes meet at the Sovereign's Exile, each through the ring of the realm they saved. The people of every realm stand behind them.

@@ -62,7 +62,7 @@ func can(id: String) -> bool:
 	if q.has("need_step") and S.step <= Game.I.at(q.need_step):
 		return false
 	for a in q.get("after", []):
-		if (a == "boss" and S.gems.is_empty()) or (a == "bride" and not Vale.after()) or (a == "toll" and not Ember.after()) or (a == "thread" and not Deep.after()) or (a == "crown" and not Sand.after()) or (a == "strings" and not Marsh.after()) or (a == "abba" and not Winter.after()) or (a == "eightx" and not Ash.after()) or (not a in ["boss", "bride", "toll", "thread", "crown", "strings", "abba", "eightx"] and not fin(a)):
+		if (a == "boss" and S.gems.is_empty()) or (a == "bride" and not Vale.after()) or (a == "toll" and not Ember.after()) or (a == "thread" and not Deep.after()) or (a == "crown" and not Sand.after()) or (a == "strings" and not Marsh.after()) or (a == "abba" and not Winter.after()) or (a == "eightx" and not Ash.after()) or (a == "ninthx" and not Last.after()) or (not a in ["boss", "bride", "toll", "thread", "crown", "strings", "abba", "eightx", "ninthx"] and not fin(a)):
 			return false
 	return true
 ## The quest this person would talk about now: ready to finish, part of a step, or a new one.

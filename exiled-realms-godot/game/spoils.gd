@@ -239,6 +239,10 @@ func owe(w: String) -> String:
 			if s < best:
 				best = s
 				i = k
+		if i < 0: # nobody in this land has a name: somebody somewhere else, then
+			for k in Wilds.camps_.size():
+				if kind(k) != "" and (i < 0 or absf(float(Wilds.camps_[k][2]) - S.level) < absf(float(Wilds.camps_[i][2]) - S.level)):
+					i = k
 		S.spoil.append([w, i])
 		if Game.I.wilds.camps.has(i) and Game.I.wilds.camps[i].beaten:
 			Game.I.wilds.camps.erase(i)

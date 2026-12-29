@@ -1,6 +1,7 @@
 class_name Guide
 ## Everything that tells the player what to do: first-time hints, the guide page and the side quest page.
 const TIPS := {
+	"exile": ["The end of the road", "There is only cloud under the bridges. If you fall, the Echo puts you back on the road, and it hurts a little. All eight heroes go together now: you choose one, and the phone or your friends play the others.", "trail"],
 	"waste": ["The doors are not real", "Doors stand open here, with a lamp behind them. When one calls, the ground leans towards it. Walk away, roll, or hold on to a stone post. Pale rings and circles on the ground go off when they fill up. Stand where nothing glows.", "trail"],
 	"frost": ["He hunts by sound", "The people here whisper for a reason. Creep or walk slowly, and nothing hears you. Blue ice is glass-hard and safe to stand on. And if the snow above you starts to move, move faster.", "trail"],
 	"swamp": ["Mind the plank", "Green pools burn: they are old greasepaint. Brown water is only wet. Two of the logs have eyes. And if somebody’s smile never changes, look for a string.", "trail"],

@@ -6,6 +6,8 @@ const STUFF := [["Fever moss", "herb"], ["Spilled post", "letter"], ["Lost tool"
 static func today() -> Array:
 	return range(3).map(func(i): return "b%d_%d" % [int(Game.S.day), i])
 static func clear(x: float, z: float, r := 1.) -> bool:
+	if x < -15000. and not Exile.firm(Vector3(x, 0, z)):
+		return false
 	if absf(x - Lands.X[Lands.of(x)]) > 318 or z > 192 or z < -448 or Game.wet(x, z) > .05 or Game.H(x, z) > 34:
 		return false
 	for s in Lands.book_(Lands.of(x)).get("solids", []):

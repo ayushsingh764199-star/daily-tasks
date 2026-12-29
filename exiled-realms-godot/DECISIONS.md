@@ -46,3 +46,9 @@
 - **The door that shows your own kitchen** (0.20.0). The kit gives the False Exit and the Unborn God. The builder added: the door that shows each person their own home, the two hundred pairs of shoes in front of it, the thing that wants to know what arms are for, and Posy Ann, who gives it her second name. Corvin Ashe, Isaura Penn and Ser Caldor are new and not in the kit.
 - **The Unborn God is level 64 in the story, not 75**, for the same reason as Nyx and the king. Rematches go higher.
 - **The stones were the lock.** Each guardian's stone goes into one place of the gate. The end film says why: the guardians were never guarding a treasure. Chapter 9 must answer who made the lock.
+- **The Echo** (0.21.0). Chapter 9 answers the open questions. Aurevon was an architect who watched worlds die and could not make one stay. From his own world he saved one person, the old woman who had taught him how to lay a table, and she asked him not to. She is the Echo. He made the eight locks; she took his pencil and wrote the eight names. The ninth chair was his own, and he never knew it. The kit has the Architect, the Shattered Gate, the echoes, the platforms and what each hero does afterwards; the builder wrote the reasons, the Echo's past and the end of Ragnar's joke.
+- **Aurevon is level 70 in the story, not 85**, for the same reason as the other guardians. Rematches go higher.
+- **Safe points in the last battle** stand in `FINALE.md`, so this is the only guardian with them.
+- **No village, side quests or small villains in the Exile.** Nobody lives there, and the order of work asks for none.
+- **The final blow waits for the player.** The seven stand in their light and wait as long as it takes, up to 90 seconds.
+- **Eight God seals** are given now and will be used when the God level gear is built (part 9).

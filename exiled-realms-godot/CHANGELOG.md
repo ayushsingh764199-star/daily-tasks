@@ -1,5 +1,15 @@
 # Changes
 
+## 0.21.0
+- **Sovereign's Exile, the ninth and last land.** Broken streets, windows and bridges that float over a sea of cloud, a black sun over it all, great rays that swim through the air, a table with nine chairs. 7 places to find. No village: nobody is allowed to live there. If you fall, the Echo catches you, and it costs you health.
+- **Chapter 9, The Way Home**, in 6 steps: the Echo, the call of the eight, eight platforms with one memory for each hero, the Shattered Gate, and goodbye.
+- **Aurevon, the Architect of Exile**, as in the approved art. Four parts: the golden lanes; echoes of the eight guardians, two at a time, and the hero who knows each one has a moment; time breaks, and eight platforms must be held; and an eclipse in which he takes your friends away one by one, until all the realms call their names.
+- **All eight heroes fight.** You choose one, the phone plays the others, and their blows really count. Friends on the same Wi-Fi can play them too. They fall and get up again. The fight is lost only when nobody stands. Safe points after the second and the third part.
+- **The end:** only all eight together can finish it. A hug (Ragnar begins), eight ways home, a scene at home for each hero, the hero you play last of all, and the title.
+- Five films, two pieces of music, 118 spoken lines, new charm, chests, waystones, bounties, eight God seals.
+- The way in: speak to Elara in Lastlight after the Unborn God.
+- Fixed: an enemy that was struck again and again could be pushed up into the air, out of reach.
+
 ## 0.20.0
 - **The Cursed Wasteland, a new land.** Ash like snow, dead trees, stones that hang in the air, a sky with a hole in it, a street of doors that lead to nowhere. 17 places to find.
 - **Lastlight**: 24 houses, 50 or more people with their own lives and voices, an inn, and one lamp that nobody lets go out. Things come out of the ash at night.

@@ -904,7 +904,7 @@ func hold_down(t: float) -> bool:
 		return false
 	if Game.I.boss == null and Game.I.mini == null and not allies.values().any(func(p): return p.dead <= 0 and p.position.distance_to(Game.P.position) < 45):
 		return false # nobody is near: back to the last waystone
-	if allies.values().all(func(p): return p.dead > 0):
+	if allies.values().all(func(p): return p.dead > 0 or p is Mate and p.away):
 		if host and t > 3.:
 			lose.rpc()
 			return false

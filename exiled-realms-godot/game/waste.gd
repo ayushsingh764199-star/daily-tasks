@@ -17,7 +17,7 @@ var safe_ := Vector3.ZERO
 var times := 0
 var told := 0
 static func here(x: float) -> bool:
-	return x < -13000.
+	return x < -13000. and x > -15000.
 static func town(p: Vector3) -> bool:
 	return absf(p.x - X) < 53 and p.z > -38 and p.z < 105
 static func open() -> Waste:
@@ -407,7 +407,7 @@ static func roads():
 		G.prop(GATE.x + 2.6, GATE.z + 3., "Ride back to Hearthcross", func(_p): Valley.ride_back(), {"homeA": 1, "mark": false})
 		G.prop(GATE.x - 2.6, GATE.z + 3., "Ride to Frost Peaks", func(_p): Frost.ride_over(), {"homeB": 1, "mark": false})
 static func first_stone() -> int:
-	return Game.data.shrines.size() - Ash.SHRINES.size()
+	return Game.data.shrines.size() - Last.SHRINES.size() - Ash.SHRINES.size()
 static func ride_over():
 	var G := Game.I
 	Game.fx.play("ui", 1.6)

@@ -414,7 +414,11 @@ func in_stagger():
 func do_stagger(dt: float):
 	t -= dt
 	velocity = kv * maxf(0, t) * 3
+	var o := position
 	move_and_slide()
+	if not Game.I.can_go(o, position.x, position.z): # a blow does not throw it over an edge or up a cliff
+		position = o
+	position.y = lerpf(o.y, Game.H(position.x, position.z), minf(1, dt * 14)) # another body under it must not lift it into the air
 	if t <= 0:
 		cool = maxf(cool, .35)
 		hsm.dispatch(&"done")

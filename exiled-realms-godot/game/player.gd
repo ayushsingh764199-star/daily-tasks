@@ -464,7 +464,9 @@ func strike(f, co: float, st: int):
 	if empower:
 		mul *= 1.08 if Game.S.weapon > 0 else 1.
 		empower = false
-	var n := 1 if seal else Game.damage(Game.stat().atk * randf_range(.94, 1.06), co, f.def, mul)
+	if f is Aurevon and crit: # the player matters most
+		mul *= 1.25
+	var n := (3 if Aurevon.KNOWS[f.kind] == hero else 2) if f is Aurevon.Ghost else 1 if seal else Game.damage(Game.stat().atk * randf_range(.94, 1.06), co, f.def, mul)
 	if f is Foe:
 		f.dealt[Game.ME] = f.dealt.get(Game.ME, 0) + mini(n, int(maxf(0, f.hp)))
 	var far_: bool = Game.I.party.guest() # the host counts the health; here it is only a guess until he answers
