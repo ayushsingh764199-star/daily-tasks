@@ -13,7 +13,7 @@ var bub := 0.
 var paint := [] # the green pools
 var talkers := [] # the three who are asked about the river
 static func here(x: float) -> bool:
-	return x < -9000.
+	return x < -9000. and x > -11000.
 static func town(p: Vector3) -> bool:
 	return absf(p.x - X) < 56 and p.z > -38 and p.z < 104
 static func open() -> Swamp:
@@ -208,7 +208,7 @@ static func roads():
 		G.prop(GATE.x + 2.6, GATE.z + 3., "Ride back to Hearthcross", func(_p): Valley.ride_back(), {"back8": 1, "mark": false})
 		G.prop(GATE.x - 2.6, GATE.z + 3., "Ride to the Sunscorched Desert", func(_p): Desert.ride_over(), {"back9": 1, "mark": false})
 static func first_stone() -> int:
-	return Game.data.shrines.size() - Marsh.SHRINES.size()
+	return Game.data.shrines.size() - Winter.SHRINES.size() - Marsh.SHRINES.size()
 static func ride_over():
 	var G := Game.I
 	Game.fx.play("ui", 1.6)

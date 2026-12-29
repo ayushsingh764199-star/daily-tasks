@@ -1,8 +1,8 @@
 extends Node3D
 ## Turns what tools/make/valley.py and blossom.py wrote into the files the game loads: world/valley/*. Run once: godot res://tools/build_valley.tscn
-var land: String = "swamp" if "swamp" in OS.get_cmdline_user_args() else "desert" if "desert" in OS.get_cmdline_user_args() else "under" if "under" in OS.get_cmdline_user_args() else "caldera" if "caldera" in OS.get_cmdline_user_args() else "valley"
+var land: String = "frost" if "frost" in OS.get_cmdline_user_args() else "swamp" if "swamp" in OS.get_cmdline_user_args() else "desert" if "desert" in OS.get_cmdline_user_args() else "under" if "under" in OS.get_cmdline_user_args() else "caldera" if "caldera" in OS.get_cmdline_user_args() else "valley"
 var lava: bool = land == "caldera"
-var V: String = {"valley": "/home/claude/vraw/", "caldera": "/home/claude/craw/", "under": "/home/claude/uraw/", "desert": "/home/claude/draw/", "swamp": "/home/claude/braw/"}[land]
+var V: String = {"valley": "/home/claude/vraw/", "caldera": "/home/claude/craw/", "under": "/home/claude/uraw/", "desert": "/home/claude/draw/", "swamp": "/home/claude/braw/", "frost": "/home/claude/fraw/"}[land]
 var W: String = "res://world/%s/" % land
 var B: PackedByteArray
 func v3(a) -> PackedVector3Array:
@@ -27,6 +27,11 @@ func mat(k: String) -> Material:
 	var p := "res://mat/%s.tres" % k
 	if made.has(k):
 		var m: ShaderMaterial = load("res://mat/%s.tres" % made[k][0]).duplicate(); m.set_shader_parameter("tint", Color(made[k][1]) * {"lacq": 1.9, "jplast": 1.35}.get(k, 1.25 if k in ["basalt", "slate", "slab", "banner", "lime", "lroof", "adobe", "adobe2"] else 1.7 if k == "marble" else 1.5)); m.set_shader_parameter("grime", made[k][2]); m.set_shader_parameter("moss", made[k][3]); ResourceSaver.save(m, p); return load(p)
+	if k in ["snow", "ice", "glac"]: # what winter is made of
+		var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.normal_enabled = true
+		if k == "snow": m.albedo_color = Color("#e6ecf4"); m.albedo_texture = load("res://tex/snow_ah.png"); m.normal_texture = load("res://tex/snow_nr.png"); m.roughness = .82; m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		else: m.albedo_color = Color("#86b4cc" if k == "ice" else "#6aa2c4"); m.albedo_texture = load("res://tex/snow_ah.png"); m.normal_texture = load("res://tex/rock_n.png"); m.normal_scale = .35 if k == "ice" else .8; m.roughness = .10 if k == "ice" else .22; m.emission_enabled = true; m.emission = Color("#1c4a66" if k == "ice" else "#154566"); m.emission_energy_multiplier = .35; m.metallic_specular = .8; m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		ResourceSaver.save(m, p); return load(p)
 	if k == "cliff": # sandstone in the open
 		var m := StandardMaterial3D.new(); m.albedo_color = Color("#e0a472"); m.albedo_texture = load("res://tex/rock_ah.png"); m.normal_enabled = true; m.normal_texture = load("res://tex/rock_n.png"); m.roughness = .95; m.vertex_color_use_as_albedo = true; m.cull_mode = BaseMaterial3D.CULL_DISABLED; ResourceSaver.save(m, p); return load(p)
 	if k == "cave": # the bare rock, laid on by its place in the world
@@ -54,10 +59,10 @@ func _ready():
 	var ps := PackedScene.new(); ps.pack(root); print("valley ", ResourceSaver.save(ps, W + land + ".scn", ResourceSaver.FLAG_COMPRESS))
 	for q in [["heights", 768, Image.FORMAT_RF], ["layers", 768, Image.FORMAT_RGBA8], ["tint", 768, Image.FORMAT_RGBA8], ["tops", 3072, Image.FORMAT_R8]]: ResourceSaver.save(Image.create_from_data(q[1], q[1], false, q[2], FileAccess.get_file_as_bytes(V + q[0] + ".bin")), W + q[0] + ".res", ResourceSaver.FLAG_COMPRESS)
 	var pl := FileAccess.get_file_as_bytes(V + "plants.bin"); var wd := 4096; pl.resize(ceili(pl.size() / float(wd)) * wd); ResourceSaver.save(Image.create_from_data(wd, pl.size() / wd, false, Image.FORMAT_R8, pl), W + "plants.res", ResourceSaver.FLAG_COMPRESS)
-	B = FileAccess.get_file_as_bytes(V + "trees.bin"); var lm: ShaderMaterial = load("res://mat/leaf.tres").duplicate(); var ln: String = {"valley": "blossom", "caldera": "cinder", "under": "crystal", "desert": "palm", "swamp": "cypress"}[land]
+	B = FileAccess.get_file_as_bytes(V + "trees.bin"); var lm: ShaderMaterial = load("res://mat/leaf.tres").duplicate(); var ln: String = {"valley": "blossom", "caldera": "cinder", "under": "crystal", "desert": "palm", "swamp": "cypress", "frost": "snowfir"}[land]
 	if land == "under": lm = ShaderMaterial.new(); lm.shader = load("res://mat/crystal.gdshader"); lm.set_shader_parameter("mixed", 1.); lm.set_shader_parameter("hue_a", Color("#8a5cf0")); lm.set_shader_parameter("hue_b", Color("#58b4f0"))
 	else: lm.set_shader_parameter("tex", load("res://tex/%s.png" % ln))
-	ResourceSaver.save(lm, "res://mat/%s.tres" % ln); lm = load("res://mat/%s.tres" % ln); var tn: String = {"valley": "tree_b%d", "caldera": "tree_c%d", "under": "tree_u%d", "desert": "tree_s%d", "swamp": "tree_w%d"}[land]; var i := 0
+	ResourceSaver.save(lm, "res://mat/%s.tres" % ln); lm = load("res://mat/%s.tres" % ln); var tn: String = {"valley": "tree_b%d", "caldera": "tree_c%d", "under": "tree_u%d", "desert": "tree_s%d", "swamp": "tree_w%d", "frost": "tree_f%d"}[land]; var i := 0
 	for t in JSON.parse_string(FileAccess.get_file_as_string(V + "trees.json")):
 		var a: ArrayMesh = mesh(v3(t.P), v3(t.N), v2(t.U), grey(t.A), B.slice(t.I[0], t.I[0] + t.I[1] * 4).to_int32_array()); a.surface_set_material(0, load("res://mat/cave.tres" if land == "under" else "res://mat/treebark.tres")); ResourceSaver.save(a, W + tn % i + "_trunk.res", ResourceSaver.FLAG_COMPRESS)
 		var f := B.slice(t.LC[0], t.LC[0] + t.LC[1] * 4).to_float32_array(); var c := PackedColorArray(); for k in f.size() / 4: c.append(Color(f[k * 4], f[k * 4 + 1], f[k * 4 + 2], f[k * 4 + 3]))

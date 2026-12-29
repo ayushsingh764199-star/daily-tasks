@@ -2,7 +2,7 @@
 
 A 3D action game for Android phones. Made with Godot 4.6.3.
 
-**What you can play now (0.18.0):** six open lands you can walk anywhere in, with 102 places to find. Hearthcross with more than 50 people to talk to, day and night, raids, inns, zombies at night and seven legendary animals. The main story through Cherry Blossom Valley, the Lava Caldera, the Crystal Underworld, the Sunscorched Desert and Blackwater Swamp, up to the Puppeteer, 140 side quests, endless bounties, and the Veil, a challenge of 100 floors. Houses can be entered, villains speak, and up to 8 friends on the same Wi-Fi can play the story together, with companions played by the phone in the empty places. You start as Kael, with nothing, and earn a blade and armour. After the prologue you can play any of the eight heroes.
+**What you can play now (0.19.0):** seven open lands you can walk anywhere in, with 119 places to find. Hearthcross with more than 50 people to talk to, day and night, raids, inns, zombies at night and seven legendary animals. The main story through Cherry Blossom Valley, the Lava Caldera, the Crystal Underworld, the Sunscorched Desert, Blackwater Swamp and Frost Peaks, up to Abaddon, 160 side quests, endless bounties, and the Veil, a challenge of 100 floors. Houses can be entered, villains speak, and up to 8 friends on the same Wi-Fi can play the story together, with companions played by the phone in the empty places. You start as Kael, with nothing, and earn a blade and armour. After the prologue you can play any of the eight heroes.
 
 ## Built with
 

@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://mat/leaf.gdshader" id="1_2hkv6"]
+[ext_resource type="Texture2D" path="res://tex/snowfir.png" id="2_dqxya"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_2hkv6")
+shader_parameter/tex = ExtResource("2_dqxya")
+shader_parameter/sway = 0.055
+shader_parameter/bend = 1.0

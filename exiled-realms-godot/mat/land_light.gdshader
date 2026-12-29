@@ -5,6 +5,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // Every square uses the same flat mesh, lifted here. The far version sinks out of sight close to the camera.
 uniform sampler2D hm : filter_nearest, repeat_disable; uniform sampler2D wm : filter_linear_mipmap, repeat_disable; uniform sampler2D tm : filter_linear_mipmap, repeat_disable; uniform float far_land = 0.0; uniform vec2 org = vec2(384.0, 512.0); global uniform vec3 eye; global uniform float dusk;
 uniform sampler2D a0 : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D a1 : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D a2 : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D a3 : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D a4 : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform float frost = 0.0; // 1: nothing green grows here
 uniform sampler2D stain : repeat_enable, filter_linear_mipmap;
 varying vec2 p;
 float ht(ivec2 c) { return texelFetch(hm, clamp(c, ivec2(0), ivec2(767)), 0).r; }
@@ -19,7 +20,7 @@ void fragment() {
 	// close pictures repeat, so a turned and larger copy takes over with distance
 	if (w0 > .01) { const float k = .36; vec4 a = mix(textureGrad(a0, p * k, dx * k, dy * k), texture(a0, R * p * .083), .30 + .55 * far); float q = w0 * w0 * (a.a + .15); c += a.rgb * mix(vec3(.80, .95, .72), vec3(1.10, 1.06, .92), m.r) * q; s += q; }
 	if (w.x > .01) { const float k = .40; vec4 a = mix(textureGrad(a1, p * k, dx * k, dy * k), texture(a1, R * p * .11), .22 + .5 * far); float q = w.x * w.x * (a.a + .15); vec3 e = mix(a.rgb, a.rgb * vec3(.55, .95, .45) + vec3(.004, .012, .002), smoothstep(.45, .68, m.b)); c += e * q; s += q; }
-	if (w.y > .01) { const float k = .10; vec4 a = mix(textureGrad(a2, p * k, dx * k, dy * k), textureGrad(a2, p * .31, dx * .31, dy * .31), .4 * (1.0 - far)); float q = w.y * w.y * (a.a + .15); c += mix(a.rgb, a.rgb * vec3(.62, .82, .42), smoothstep(.48, .70, m.r) * .7) * q; s += q; }
+	if (w.y > .01) { const float k = .10; vec4 a = mix(textureGrad(a2, p * k, dx * k, dy * k), textureGrad(a2, p * .31, dx * .31, dy * .31), .4 * (1.0 - far)); float q = w.y * w.y * (a.a + .15); c += mix(a.rgb, a.rgb * vec3(.62, .82, .42), (1.0 - frost) * smoothstep(.48, .70, m.r) * .7) * q; s += q; }
 	if (w.z > .01) { const float k = .40; vec4 a = textureGrad(a3, p * k, dx * k, dy * k); float q = w.z * w.z * (a.a + .15); vec3 e = a.rgb * mix(.74, 1.14, m.b); e = mix(e, vec3(.052, .066, .022), smoothstep(.55, .25, a.a) * smoothstep(.45, .66, m.r) * .75); c += e * q; s += q; }
 	if (w.w > .01) { const float k = .42; vec4 a = mix(textureGrad(a4, p * k, dx * k, dy * k), texture(a4, R * p * .13), .25 + .4 * far); float q = w.w * w.w * (a.a + .15); c += a.rgb * mix(.78, 1.12, m.g) * q; s += q; }
 	s = max(s, .0001); c /= s; ALBEDO = c * tint * mix(.82, 1.16, f) * (1.0 - .34 * min(dusk, 1.0) * clamp(1.0 - w.z * 1.4, 0.0, 1.0)); ROUGHNESS = .9; SPECULAR = .2;

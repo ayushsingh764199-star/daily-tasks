@@ -129,7 +129,7 @@ static func list(u: Ui, v: VBoxContainer):
 		v.add_child(block(u, L[i], open.get(L[i].name, last) if full else true))
 		any = true
 	if any and finished(L[-1]):
-		v.add_child(u.card("The next chapter", "Snow in a swamp, and something that listens. It comes in a later update.", null, Ui.INK, "map"))
+		v.add_child(u.card("The next chapter", "A door that stands open, and somebody at home. It comes in a later update.", null, Ui.INK, "map"))
 ## The page that opens when a chapter ends.
 static func ended(u: Ui, v: VBoxContainer):
 	var L := all().filter(finished)

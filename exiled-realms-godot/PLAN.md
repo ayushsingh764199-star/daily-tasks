@@ -9,7 +9,7 @@ Any new chat can go on from here: read this file, then `BUILD_STATUS.md`, `DECIS
 - [x] **Part 3, Crystal Underworld and Nyx (0.16.0)** (kit: level 34, amethyst, the Hanging Labyrinth). To do before part 11: Moonpetal and Emberforge have about 32 people each; the rule says 50 or more.
 - [x] **Part 4, Sunscorched Desert and the Forgotten King (0.17.0)** (sapphire, the Throne Without a Name). The kit says level 42 / 47; the story hero arrives at about 43, so the king's kit level is brought down to 43.
 - [x] **Part 5, Blackwater Swamp and the Puppeteer (0.18.0)** (garnet, the Drowned Theatre). The kit says level 50 / 55; the story hero arrives at about 48, so the Puppeteer is level 50 in the story.
-- [ ] **Part 6, Frost Peaks and Abaddon** (60 / 65, frost diamond, the Silent Maw).
+- [x] **Part 6, Frost Peaks and Abaddon (0.19.0)** (frost diamond, the Silent Maw). The kit says level 60 / 65; the story hero arrives at about 55, so Abaddon is level 57 in the story.
 - [ ] **Part 7, Cursed Wasteland and the Unborn God** (70 / 75, void opal, the Gate of the Hollow Sky).
 - [ ] **Part 8, Sovereign's Exile, Aurevon**, the last battle with all eight heroes, the endings (`FINALE.md`).
 - [ ] **Part 9**, all 48 weapons, 240 armour pieces, inventory, skill trees, hero quests, and the regions still missing: Luminous Mushroom Grove, Emerald Jungle, Shattered Badlands, Azure Archipelago, Golden Savanna, Frozen Sea.
@@ -35,3 +35,5 @@ How part 5 was made: `swamp.py`, `cypress.py`, `wmap.py`, `tools/people/bcast.py
 - Clean screen, buttons that can be moved, mild fading blood, green for zombies.
 - Same package name and signing key, so the save stays. Pull before work and before a push. Never force-push.
 - Never say that something works if it was not tested.
+
+How part 6 was made: `peaks.py`, `snow_tex.py`, `pines.py`, `fmap.py`, `tools/people/fcast.py` and `frost.py`, `frost_music.py`, then `game/winter.gd` (words and numbers), `frost.gd` (the realm and the Silent Pass), `hush.gd` (films), `abaddon.gd`. Search for `Frost`, `Winter` and `Hush`. Before naming a new character file, check that `char/` has no such name. After `tools/build_lite.gd`, take back the light copies of the other lands with git. A new kind of story step also needs a mark in `story_goals()`; let `tools/bot.gd` walk it, it finds steps without one.

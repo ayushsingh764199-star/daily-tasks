@@ -31,6 +31,8 @@ func run():
 	if g.D.QUEST[int(a[1])].id.begins_with("ch03") and g.D.QUEST[int(a[1])].id > "ch03_1": s.pos = [-4000, 20]; s.gems = ["emerald", "moonstone"]
 	if g.D.QUEST[int(a[1])].id.begins_with("ch04") and g.D.QUEST[int(a[1])].id > "ch04_1": s.pos = [-6000, 20]; s.gems = ["emerald", "moonstone", "topaz"]
 	if g.D.QUEST[int(a[1])].id.begins_with("ch05"): s.pos = [-8000, 20]; s.altar = Desert.first_stone() + 1; s.lit = [s.altar]; s.gems = ["emerald", "moonstone", "topaz", "amethyst"]
+	if g.D.QUEST[int(a[1])].id.begins_with("ch07"): s.pos = [-12000, 20]; s.altar = Frost.first_stone() + 1; s.lit = [s.altar]; s.gems = ["emerald", "moonstone", "topaz", "amethyst", "sapphire", "garnet"]
+	if g.D.QUEST[int(a[1])].id in ["ch07_0", "ch07_1"]: s.pos = [-10000, 20]; s.altar = Swamp.first_stone() + 1; s.lit = [s.altar]
 	if g.D.QUEST[int(a[1])].id.begins_with("ch06"): s.pos = [-10000, 20]; s.altar = Swamp.first_stone() + 1; s.lit = [s.altar]; s.gems = ["emerald", "moonstone", "topaz", "amethyst", "sapphire"]
 	if g.D.QUEST[int(a[1])].id in ["ch06_0", "ch06_1"]: s.pos = [-8000, 20]; s.altar = Desert.first_stone() + 1; s.lit = [s.altar]
 	if g.D.QUEST[int(a[1])].id in ["ch05_0", "ch05_1"]: s.pos = [-6000, 20]
@@ -44,10 +46,10 @@ func run():
 	if "veil" in a: var v = Veil.new(); g.add_child(v); v.enter(1)
 	var duel := ""
 	for x in a: if x.begins_with("duel="): duel = x.substr(5)
-	if duel in ["garrick", "orsa", "aldric", "morthael", "tobin", "odile", "lucan", "vespera", "hask", "wenna", "dorn", "bellkeeper", "quill", "radek", "isolde", "nyx", "kasim", "orhan", "samira", "king", "pike", "delphine", "hobb", "puppeteer"]: # a story villain, again and again
+	if duel in ["garrick", "orsa", "aldric", "morthael", "tobin", "odile", "lucan", "vespera", "hask", "wenna", "dorn", "bellkeeper", "quill", "radek", "isolde", "nyx", "kasim", "orhan", "samira", "king", "pike", "delphine", "hobb", "puppeteer", "torvald", "sunniva", "halvard", "abaddon"]: # a story villain, again and again
 		await physics_frame; var won := 0; var N := 8; for x in a: if x.begins_with("n="): N = int(x.substr(2))
 		for n in N:
-			g.S.step = g.at({"garrick": "prologue_4c", "orsa": "ch01_2b", "aldric": "ch01_4b", "morthael": "ch01_5", "tobin": "ch02_1b", "odile": "ch02_2b", "lucan": "ch02_4b", "vespera": "ch02_5", "hask": "ch03_1b", "wenna": "ch03_2b", "dorn": "ch03_4b", "bellkeeper": "ch03_5", "quill": "ch04_1b", "radek": "ch04_2b", "isolde": "ch04_4b", "nyx": "ch04_5", "kasim": "ch05_1b", "orhan": "ch05_2b", "samira": "ch05_4b", "king": "ch05_5", "pike": "ch06_1b", "delphine": "ch06_3b", "hobb": "ch06_4b", "puppeteer": "ch06_5"}[duel]); g.setup(); g.S.level = int(a[2]); g.S.xp = 0; g.falls = [-1, 0]; g.S.hold = false; g.S.met = [duel]; g.S.pots.health_small = 5; g.P.dead = 0; g.P.hp = g.stat().hp; g.party.rally(true); g.P.mana = 80; g.S.ledger = []; g.fight = {}
+			g.S.step = g.at({"garrick": "prologue_4c", "orsa": "ch01_2b", "aldric": "ch01_4b", "morthael": "ch01_5", "tobin": "ch02_1b", "odile": "ch02_2b", "lucan": "ch02_4b", "vespera": "ch02_5", "hask": "ch03_1b", "wenna": "ch03_2b", "dorn": "ch03_4b", "bellkeeper": "ch03_5", "quill": "ch04_1b", "radek": "ch04_2b", "isolde": "ch04_4b", "nyx": "ch04_5", "kasim": "ch05_1b", "orhan": "ch05_2b", "samira": "ch05_4b", "king": "ch05_5", "pike": "ch06_1b", "delphine": "ch06_3b", "hobb": "ch06_4b", "puppeteer": "ch06_5", "torvald": "ch07_1b", "sunniva": "ch07_3b", "halvard": "ch07_4b", "abaddon": "ch07_5"}[duel]); g.setup(); g.S.level = int(a[2]); g.S.xp = 0; g.falls = [-1, 0]; g.S.hold = false; g.S.met = [duel]; g.S.pots.health_small = 5; g.P.dead = 0; g.P.hp = g.stat().hp; g.party.rally(true); g.P.mana = 80; g.S.ledger = []; g.fight = {}
 			if duel in Lands.BOSS: g.start_boss()
 			else: g.meet_mini(duel, Vector2(Trials.READY[duel].at[0], Trials.READY[duel].at[1]), 0., Trials.READY[duel].lv)
 			var t1 := 0.; var left := 1.
@@ -173,6 +175,7 @@ func think():
 			return
 		else:
 			tp = go[0]
+			if g.q().kind == "wards" and g.S.prog.size() < 3: var wa: Array = g.q().at[g.S.prog.size()]; tp = Vector3(wa[0], 0, wa[1]) # one ring, two, three
 			if g.q().kind == "suns" and g.S.prog.size() < 3: var su: Array = g.q().at[g.S.prog.size()]; tp = Vector3(su[0], 0, su[1])
 	if B is Bellkeeper: # behind a pillar for the final toll
 		if B.s == "final" and B.t > 0:
@@ -201,11 +204,13 @@ func think():
 		P.roll()
 		return
 	var n: Dictionary = g.nearest()
-	if not T and not n.is_empty() and not (n.label.begins_with("Touch the ") and g.q().kind == "suns" and n.label != "Touch the %s sun" % Desert.SUN[mini(2, g.S.prog.size())]) and n.label not in ["Greet", "Fish", "Go in", "Ride back to Hearthcross", "Ride to Cherry Blossom Valley"] and not (n.label == "Ride to the Lava Caldera" and Lands.now() >= 2) and not (n.label == "Ride to the Crystal Underworld" and Lands.now() == 3) and not (n.label == "Ride to the Sunscorched Desert" and Lands.now() == 4) and not (n.label == "Ride to Blackwater Swamp" and Lands.now() == 5) and not (n.label.begins_with("Ride to") and not g.q().id.substr(0, 4) == ("ch06" if "Swamp" in n.label else "ch05" if "Desert" in n.label else "ch04" if "Underworld" in n.label else "ch03" if "Caldera" in n.label else "ch02")) and (d < 2.6 or n.label in ["Cleanse the grave", "Claim the standard", "Put out the vow candle"]):
+	if not T and not n.is_empty() and not (n.label.begins_with("Touch the ") and g.q().kind == "suns" and n.label != "Touch the %s sun" % Desert.SUN[mini(2, g.S.prog.size())]) and n.label not in ["Greet", "Fish", "Go in", "Ride back to Hearthcross", "Ride to Cherry Blossom Valley"] and not (n.label == "Ride to the Lava Caldera" and Lands.now() >= 2) and not (n.label == "Ride to the Crystal Underworld" and Lands.now() == 3) and not (n.label == "Ride to the Sunscorched Desert" and Lands.now() == 4) and not (n.label in ["Ride to Blackwater Swamp", "Ride to Frost Peaks"] and Lands.now() >= 5 and not (n.label == "Ride to Frost Peaks" and Lands.now() == 5 and g.q().id.begins_with("ch07"))) and not (n.label.begins_with("Wake the stone") and n.label != Frost.RINGS[mini(2, g.S.prog.size())]) and not (n.label.begins_with("Ride to") and not g.q().id.substr(0, 4) == ("ch07" if "Frost" in n.label else "ch06" if "Swamp" in n.label else "ch05" if "Desert" in n.label else "ch04" if "Underworld" in n.label else "ch03" if "Caldera" in n.label else "ch02")) and (d < 2.6 or n.label in ["Cleanse the grave", "Claim the standard", "Put out the vow candle"]):
 		n.go.call()
 		return
 	if d > (1.6 if T else .8):
 		P.inp = Vector2(0, 1)
+		if Frost.I and not T and Frost.I.hushed(): # creep; stand still behind a stone when he has heard too much; run in the wind
+			P.inp = Vector2(0, 1. if Frost.I.gust > .3 else .3 if Frost.I.heard < .6 else 0.)
 	if Game.realm == 2 and side == 0 and P.inp.y > .5 and Game.wet(P.position.x + sin(y) * 3.4, P.position.z + cos(y) * 3.4) > .05:
 		var l_ := 1. if Game.wet(P.position.x + sin(y + 1.2) * 4., P.position.z + cos(y + 1.2) * 4.) < .05 else -1.
 		side = 1.35 * l_; log_t = t + .8; g.cam_yaw = y + side
@@ -224,7 +229,7 @@ func think():
 		else:
 			P.attack()
 	var p2 := Vector2(P.position.x, P.position.z)
-	if P.inp.y > .5 and p2.distance_to(lp) < .02 and P.move.is_empty():
+	if P.inp.y > .2 and p2.distance_to(lp) < (.02 if P.inp.y > .5 else .005) and P.move.is_empty():
 		stuck += 1 / 60.
 	else:
 		stuck = maxf(0, stuck - .005)

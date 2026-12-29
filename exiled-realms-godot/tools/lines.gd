@@ -13,10 +13,10 @@ func person(s: Array, f: int, kid := false):
 func go():
 	await process_frame; await process_frame
 	while current_scene == null or current_scene.state == "load": await process_frame
-	var g = current_scene; var s = g.FRESH.duplicate(true); s.armour = 1; g.testing = true; g.begin(s); Valley.open(); Caldera.open(); Underworld.open(); Desert.open(); Swamp.open()
+	var g = current_scene; var s = g.FRESH.duplicate(true); s.armour = 1; g.testing = true; g.begin(s); Valley.open(); Caldera.open(); Underworld.open(); Desert.open(); Swamp.open(); Frost.open()
 	for k in Epilogue.all(): film(Epilogue.film(k))
 	film(Tale.opening()); film(Tale.dream()); film(Tale.grave())
-	film(Reel.arrive()); film(Reel.bride()); film(Cinder.arrive()); film(Cinder.keeper()); film(Loom.arrive()); film(Loom.guide()); film(Mirage.arrive()); film(Mirage.crown()); film(Masque.arrive()); film(Masque.house())
+	film(Reel.arrive()); film(Reel.bride()); film(Cinder.arrive()); film(Cinder.keeper()); film(Loom.arrive()); film(Loom.guide()); film(Mirage.arrive()); film(Mirage.crown()); film(Masque.arrive()); film(Masque.house()); film(Hush.arrive()); film(Hush.maw())
 	for k in Mini.WHO: film(Lands.meet(k, Vector3.ZERO, 0.)); for q in ["in", "half", "end"]: add(Mini.WHO[k].name, Tale.LINES[k][q], "", 0)
 	for k in Words.BARK: for w in Words.BARK[k]: for t in Words.BARK[k][w]: add(Words.full(k), t, "", 0)
 	for t in ["…I remember. Aurevon. He told me they would stay.", g.D.BOSS.line, "Stay. STAY. You will all stay with me."]: add("Morthael", t, "", 0)
@@ -25,6 +25,7 @@ func go():
 	for t in ["You never look above.", "All eight? …You have got them? Then my hands are tired. My hands are so tired.", "Who let go? WHO LET GO? Hold on! Everybody hold ON!", "Hold on to me. Whatever happens. Hold on to me.", "Kael. Kael. It is Seraphina. I am down here. Come and find me."]: add("Nyx", t, "", 0)
 	for t in ["A king is remembered. Why am I not?", "Idris. …Yes. That was it. She used to shout it down the stairs.", "Who am I? WHO AM I? Will somebody PLEASE tell me who I AM?", "My banners. My people. March.", "I judge you. Forgotten."]: add("The Forgotten King", t, "", 0)
 	for t in ["How many of your choices were yours?", "Is that… the end? Oh. …They are clapping. Listen. They are all out of time.", "Sit down. SIT DOWN! Nobody leaves! It is NOT OVER!", "Do not wander off. I will hold you. I have you."]: add("The Puppeteer", t, "", 0)
+	for t in ["(a child’s voice) Where did everybody go?", "(a child’s voice) …Abba? You can stop now. We’re here. We were here the whole time."]: add("Abaddon", t, "", 0)
 	for w in Marsh.WITNESS: for l in w[4]: add("Kael" if l[0] == "" else l[0], l[1], w[2], 1)
 	for w in Marsh.WITNESS: add(w[1], Marsh.VERDICT.yes[1] if w[3] else Marsh.VERDICT.freed[1], w[2], 1); add(w[1], Marsh.VERDICT.no[1], w[2], 1)
 	add("Brann", "Right. I hit, you hit. Don’t let them near the fire.", "", 1)
@@ -38,7 +39,7 @@ func go():
 	for t in FileAccess.get_file_as_string("res://game/ui.gd").split("\n"):
 		if t.strip_edges().begins_with("L = [\""):
 			var L = JSON.parse_string(t.strip_edges().substr(4).get_slice(" if id", 0) + ("" if t.strip_edges().ends_with("]") else "]"))
-			if L is Array: for x in L: add("Iona" if "Garrick’s youngest" in t or "Petals. In my stable" in t else "Maeve" if "getting dark. I thought" in t or "felt it in my teeth" in t else "Brann" if "I’m listening. Say something" in t or "Put your hand on the wall" in t else "Orin" if "is she in one piece" in t else "Nadira" if "A ticket? For you" in t else "Mirela" if "Say something stupid. …‘Turnip" in t else "Orin" if "That’s sand. In a CAVE" in t else "Nadira" if "It’s stopped. Did you feel" in t else "Korr" if "Wake, down, run. That" in t else "Rowan", x, "", 1)
+			if L is Array: for x in L: add("Iona" if "Garrick’s youngest" in t or "Petals. In my stable" in t else "Maeve" if "getting dark. I thought" in t or "felt it in my teeth" in t else "Brann" if "I’m listening. Say something" in t or "Put your hand on the wall" in t else "Orin" if "is she in one piece" in t else "Mirela" if "SNOWING. On MY SWAMP" in t else "Eirik" if "YOU DON’T HAVE TO WHISPER" in t else "Nadira" if "A ticket? For you" in t else "Mirela" if "Say something stupid. …‘Turnip" in t else "Orin" if "That’s sand. In a CAVE" in t else "Nadira" if "It’s stopped. Did you feel" in t else "Korr" if "Wake, down, run. That" in t else "Rowan", x, "", 1)
 	for q in g.D.SIDE: add(g.D.TALK[q.giver].name, q.ask, "", 1)
 	var folk := []; for f in g.life.folk: if f.soul.size() > 10: folk.append(f)
 	for f in folk: person(f.soul, 2, f.kid)
@@ -56,11 +57,11 @@ func go():
 	for h in Side.HERMITS: person(h[5], 4)
 	var sex := {}; for f in folk: sex[f.soul[1]] = f.soul[0]
 	for h in Side.HERMITS: sex[h[5][1]] = h[5][0]
-	var kids := []; for k in Souls.KIDS + Vale.KIDS + Ember.KIDS + Deep.KIDS + Sand.KIDS + Marsh.KIDS: kids.append(k[1])
-	for q in Side.GRASS + Side.WOOD + Vale.SIDE + Ember.SIDE + Deep.SIDE + Sand.SIDE + Marsh.SIDE:
+	var kids := []; for k in Souls.KIDS + Vale.KIDS + Ember.KIDS + Deep.KIDS + Sand.KIDS + Marsh.KIDS + Winter.KIDS: kids.append(k[1])
+	for q in Side.GRASS + Side.WOOD + Vale.SIDE + Ember.SIDE + Deep.SIDE + Sand.SIDE + Marsh.SIDE + Winter.SIDE:
 		for t in [q.ask, q.yes, q.thx]: add(q.by, t, sex.get(q.by, "m"), 4, "kid" if q.by in kids else "")
 		for st in q.steps:
-			for l in st.get("lines", []): add("Kael" if l[0] == "" else l[0], l[1], sex.get(l[0], "f" if st.get("who", [""])[0] in ["f01", "f03", "f05", "f07", "f09", "f11", "f13", "f15", "f17", "f19", "v01", "v03", "v05", "v07", "mara", "iona", "asha", "sena", "s01", "s03", "s05", "s07", "b01", "b03", "b05", "b07"] else "m"), 4, "kid" if l[0] in kids or st.get("who", [""])[0] in ["f16", "f17", "f18"] else "")
+			for l in st.get("lines", []): add("Kael" if l[0] == "" else l[0], l[1], sex.get(l[0], "f" if st.get("who", [""])[0] in ["f01", "f03", "f05", "f07", "f09", "f11", "f13", "f15", "f17", "f19", "v01", "v03", "v05", "v07", "mara", "iona", "asha", "sena", "s01", "s03", "s05", "s07", "b01", "b03", "b05", "b07", "w01", "w03", "w05", "w07"] else "m"), 4, "kid" if l[0] in kids or st.get("who", [""])[0] in ["f16", "f17", "f18"] else "")
 			for p in st.get("pick", []):
 				var w: String = "" ; for l in st.get("lines", []): if l[0] != "": w = l[0]
 				add(w, p[1], sex.get(w, "m"), 4)

@@ -39,3 +39,7 @@
 - **The Puppeteer is level 50 in the story, not 55**, for the same reason as Nyx and the king. Rematches go higher.
 - **Draven's script** (0.18.0). In the end film Draven finds that his past may have been written by somebody else, and he chooses to stay. Later chapters must answer who wrote it. Eight keyholes in a ring and a ninth chair are shown there too.
 - **The string only pulls.** When the Puppeteer ties the hero, he can still move, dodge and strike. Nobody loses control of his hero.
+- **The silent village** (0.19.0). The kit says that Abaddon lost his eyes defending a mountain pass. The builder added why he fears sound: after the avalanche the village kept quiet, first out of love and then out of fear, and he believed that they were all dead. The eleven children, the bell without its clapper, Torvald, Sunniva and Halvard are new and not in the kit.
+- **Abaddon is level 57 in the story, not 65**, for the same reason as Nyx and the king. Rematches go higher.
+- **He can be led.** The ring shows how far you are heard, in the pass and in his cave. Quiet play is an advantage, never a must: he can also be beaten loudly.
+- **A ship in the Frozen Mirror** stands for the Frozen Sea until that region is built in part 9.

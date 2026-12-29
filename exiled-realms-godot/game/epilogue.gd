@@ -35,6 +35,11 @@ static func film(k: String) -> Array:
 		"stage": return Masque.stage()
 		"hobb": return Masque.hobb()
 		"bow": return Masque.bow()
+		"torvald": return Hush.torvald()
+		"sunniva": return Hush.sunniva()
+		"pass": return Hush.pass_()
+		"halvard": return Hush.halvard()
+		"loud": return Hush.loud()
 	return forest()
 static func all() -> Array:
 	return HAS.values()

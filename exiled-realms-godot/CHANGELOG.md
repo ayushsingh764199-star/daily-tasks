@@ -1,5 +1,16 @@
 # Changes
 
+## 0.19.0
+- **Frost Peaks, the eighth land.** Snow, fir trees, grey cliffs, blue ice, a frozen lake with a ship caught in it, three ward stones, a narrow pass under hanging ice, and a cave of ribs. 17 places to find.
+- **Snowwatch**: 24 houses, 50 or more people with their own lives and voices, an inn, and a village that has whispered for nine years. Things come out of the snow at night.
+- **Chapter 7, The Sound of Snow**, in 12 steps: a horn that makes no sound, three paw prints, three echoes from the ship, three ward stones ("begin with the quietest").
+- **The Silent Pass.** A ring round your feet shows how far you can be heard. Creep, hide behind the stones, or run while the wind howls. If you are loud, the snow comes down.
+- **Abaddon**, as in the approved art: a great blind beast with a skull and a bandage. He hunts by sound. Six stone pillars hide you; echo crystals call him away; in the end he runs at everything he hears, twice in a row.
+- **Three villains on the way**, each with a film in their own voice: Torvald Grimm, He Blew the Horn for Nothing; Sunniva Holt, She Taught Them to Be Quiet; Halvard Kold, He Cut the Rope.
+- **20 side quests.** New enemies: rime hounds, lost shouts, rime men. New animal: the ibex.
+- 10 films, two pieces of music, 540 spoken lines, new charms, a coat for Bramble, chests, waystones and bounties in the new land.
+- The way in: speak to Mirela in Reedhaven after the Puppeteer.
+
 ## 0.18.0
 - **Blackwater Swamp, the seventh land.** Black water, cypress trees with their knees in it, reeds, a rope ferry, seven green pools that burn a little, crocodile country, a prop wagon, a costume barge, dressing tents, and a round theatre that stood under the river for eleven years. 17 places to find.
 - **Reedhaven**: a town on planks with 23 houses to go into, 54 people with their own lives and voices, an inn, and marionettes that come over the bridge at night.

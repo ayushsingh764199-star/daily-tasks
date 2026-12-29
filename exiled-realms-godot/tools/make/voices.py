@@ -1,5 +1,5 @@
 # Speaks every line in /tmp/lines.json with Kokoro (Apache 2.0) and shapes each voice: helmets, a hollow skull, small rooms.
-import json,sys,os,numpy as np,subprocess,hashlib,time
+import re,json,sys,os,numpy as np,subprocess,hashlib,time
 import onnxruntime as ort
 from kokoro_onnx import Kokoro
 import soundfile as sf
@@ -9,7 +9,7 @@ O='/tmp/vo/'; R=24000
 so=ort.SessionOptions(); so.intra_op_num_threads=1
 K=Kokoro.from_session(ort.InferenceSession('/tmp/tts/kokoro-v1.0.int8.onnx',so,providers=['CPUExecutionProvider']),'/tmp/tts/voices-v1.0.bin')
 # voice, pace, pitch, effect
-CAST={'The Puppeteer':('bm_fable',.80,.90,'fog'),'Lorcan Pike':('bm_lewis',.90,1.04,'room'),'Delphine Arrow':('bf_emma',.86,1.02,'open'),'Hobb Carrow':('am_onyx',.78,.80,'open'),'Mirela':('bf_isabella',1.02,1.02,''),'Halen':('bm_george',.95,.95,''),'Edda':('bf_alice',.92,.96,''),'Ned Barlow':('am_michael',.92,.96,''),'Lettice Moor':('af_nova',.88,1.06,''),'Jem Askew':('am_liam',.98,1.02,''),'The Forgotten King':('bm_daniel',.80,.79,'grave'),'Kasim Vell':('am_puck',.92,.93,'open'),'Orhan Sool':('bm_fable',.88,.86,'open'),'Samira Dane':('bf_lily',.86,.94,'open'),'Nadira':('af_bella',1.03,1.0,''),'Farid':('am_echo',1.05,.96,''),'Zara':('af_sky',1.0,1.03,''),'Nyx':('af_nicole',.80,.93,'twin'),'Bastian Quill':('bm_daniel',1.0,.98,'open'),'Radek Thorne':('am_onyx',.96,.88,'open'),'Isolde Marl':('bf_isabella',.88,.99,'open'),'Orin':('am_michael',.92,.88,''),'Nell':('bf_alice',1.02,.95,''),'Irik':('am_puck',1.04,1.0,''),'Story':('bm_george',.88,.97,'room'),'Kael':('bm_lewis',.92,.90,'helm'),'Garrick Vane':('am_onyx',.90,.93,'open'),'Orsa':('af_nicole',.92,.96,'fog'),'Ser Aldric':('am_fenrir',.84,.82,'iron'),'Morthael':('bm_george',.86,.79,'grave'),
+CAST={'Abaddon':('af_sky',.88,1.16,'fog'),'Torvald Grimm':('bm_george',.84,.94,'open'),'Sunniva Holt':('bf_isabella',.88,.98,'room'),'Halvard Kold':('am_fenrir',.88,.86,'open'),'Eirik':('bm_lewis',.92,.94,''),'Inga':('af_heart',.98,1.02,''),'Bjorne':('am_adam',.92,.88,''),'The Puppeteer':('bm_fable',.80,.90,'fog'),'Lorcan Pike':('bm_lewis',.90,1.04,'room'),'Delphine Arrow':('bf_emma',.86,1.02,'open'),'Hobb Carrow':('am_onyx',.78,.80,'open'),'Mirela':('bf_isabella',1.02,1.02,''),'Halen':('bm_george',.95,.95,''),'Edda':('bf_alice',.92,.96,''),'Ned Barlow':('am_michael',.92,.96,''),'Lettice Moor':('af_nova',.88,1.06,''),'Jem Askew':('am_liam',.98,1.02,''),'The Forgotten King':('bm_daniel',.80,.79,'grave'),'Kasim Vell':('am_puck',.92,.93,'open'),'Orhan Sool':('bm_fable',.88,.86,'open'),'Samira Dane':('bf_lily',.86,.94,'open'),'Nadira':('af_bella',1.03,1.0,''),'Farid':('am_echo',1.05,.96,''),'Zara':('af_sky',1.0,1.03,''),'Nyx':('af_nicole',.80,.93,'twin'),'Bastian Quill':('bm_daniel',1.0,.98,'open'),'Radek Thorne':('am_onyx',.96,.88,'open'),'Isolde Marl':('bf_isabella',.88,.99,'open'),'Orin':('am_michael',.92,.88,''),'Nell':('bf_alice',1.02,.95,''),'Irik':('am_puck',1.04,1.0,''),'Story':('bm_george',.88,.97,'room'),'Kael':('bm_lewis',.92,.90,'helm'),'Garrick Vane':('am_onyx',.90,.93,'open'),'Orsa':('af_nicole',.92,.96,'fog'),'Ser Aldric':('am_fenrir',.84,.82,'iron'),'Morthael':('bm_george',.86,.79,'grave'),
 'Rowan':('bm_fable',.95,.94,''),'Bram':('am_michael',.95,.86,''),'Iona':('bf_alice',.96,.98,''),'Mara':('bf_isabella',.90,.96,''),'Silas':('bm_daniel',.86,.88,''),'Draven':('am_puck',.96,.92,''),'Ragnar':('am_onyx',.93,.92,''),'Azrael':('bm_daniel',.90,.95,''),'Seraphina':('bf_emma',.92,.95,''),'Lyra':('af_heart',1.0,1.01,''),'Ravenna':('bf_isabella',.90,.90,''),'Celestia':('af_bella',.96,1.02,''),'Vespera':('af_nicole',.86,1.0,'fog'),'Tobin Wray':('am_puck',1.02,1.03,'open'),'Odile':('bf_lily',.90,.90,'room'),'Lucan':('bm_lewis',.90,1.02,'fog'),'Maeve':('bf_emma',.92,.94,''),'Ren':('am_michael',.98,.98,''),'Asha':('af_heart',1.0,1.06,''),'The Hundred and Thirteenth':('bm_daniel',.90,.98,'fog'),'Halvard Holm':('bm_fable',.84,.90,''),'Lost traveller':('am_liam',1.05,1.04,''),'Sergeant Holt Brannick':('am_eric',.94,.93,'')}
 MEN=['am_adam','am_echo','am_eric','am_liam','am_michael','am_puck','am_onyx','bm_daniel','bm_fable','bm_george','bm_lewis','am_fenrir']; WOM=['af_alloy','af_aoede','af_bella','af_heart','af_jessica','af_kore','af_nova','af_river','af_sarah','bf_alice','bf_emma','bf_isabella','bf_lily']
 def cast(l):
@@ -41,7 +41,10 @@ def fx(x,e):
         n=len(x); t=np.arange(n)/R; low=bp(x*np.cos(2*np.pi*58*t),60,1500)*1.1; low=np.r_[np.zeros(1100),low][:n]; air=bp(x,2200,6500)*.7; return wet(x*.85+low+air,'fog',.30)
     if e=='fog': return wet(x+bp(x,1500,5000)*.4,'fog',.22)
     return wet(x,e,.22)
+def hush(x): # a whisper: the breath of a voice, and very little of the voice
+    n=len(x); env=np.sqrt(np.maximum(0,sosfilt(butter(1,18,fs=R,output='sos'),x*x))); return bp(x,1100,7000)*1.1+bp(rg.standard_normal(n),1200,7000)*env*.38+x*.10
 def words(t):
+    t=re.sub(r'\([^)]*\)','',t).strip()
     t=t.replace('’',"'").replace('‘','').replace('…','... ' if not t.startswith('…') else '').replace('“','').replace('”','')
     return ' '.join(w.lower() if len([c for c in w if c.isalpha()])>1 and w.upper()==w else w for w in t.split()).strip()
 L=sorted([l for l in json.load(open('/tmp/lines.json')) if l['first'] in LV and (not only or l['who'] in only)],key=lambda l:l['first'])[SH::N]; t0=time.time(); sec=0
@@ -52,7 +55,7 @@ for n,l in enumerate(L):
     if not any(c.isalpha() for c in tx): continue
     try: a,_=K.create(tx,voice=v,speed=float(np.clip(sp/p,.55,1.6)),lang='en-gb' if v[0]=='b' or l['who'] in ('Garrick Vane','Orsa','Ser Aldric') else 'en-us')
     except Exception as x: print('ERR',l['who'],tx,x,flush=True); continue
-    a=pitch(a.astype('f8'),p); a=fx(a,e); q=np.where(np.abs(a)>.004*np.abs(a).max())[0]; a=a[max(0,q[0]-600):q[-1]+1800]
+    a=pitch(a.astype('f8'),p); a=hush(a) if '(whispering' in l['t'] else a; a=fx(a,e); q=np.where(np.abs(a)>.004*np.abs(a).max())[0]; a=a[max(0,q[0]-600):q[-1]+1800]
     r=np.sqrt((a**2)[np.abs(a)>.05*np.abs(a).max()].mean()); a=np.tanh(a*(.17/r)*1.1)/1.1*1.0; a[:200]*=np.linspace(0,1,200); a[-900:]*=np.linspace(1,0,900); sec+=len(a)/R
     w=int(R/25); m=len(a)//w; env=np.sqrt((bp(a,150,3500)[:m*w].reshape(m,w)**2).mean(1)); env=np.clip((env/np.percentile(env,92)-.10)/.9,0,1)**.8
     sf.write(f+'.wav',a.astype('f4'),R); subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f+'.wav','-c:a','libvorbis','-q:a','1' if l['first']==0 else '0','-ac','1',f+'.ogg'],check=True); os.remove(f+'.wav')

@@ -7,7 +7,8 @@ const SPOT := {
 	2: [["village", -4000., 60., PI, 12.], ["village_in", -4000., 10., 0., 12.], ["river", -4000., -40., PI, 12.], ["citadel", -4000., -285., PI, 12.]],
 	3: [["village", -6000., 62., PI, 12.], ["village_in", -6000., 6., 0., 12.], ["gorge", -6000., -80., PI, 12.], ["labyrinth", -6000., -285., PI, 12.]],
 	4: [["village", -8000., 62., PI, 12.], ["village_in", -8000., 6., 0., 12.], ["oasis", -7910., 6., 2.6, 12.], ["throne", -8000., -285., PI, 12.]],
-	5: [["village", -10000., 62., PI, 12.], ["village_in", -10000., 6., 0., 12.], ["bridge", -10000., -80., PI, 12.], ["theatre", -10000., -284., PI, 12.]]}
+	5: [["village", -10000., 62., PI, 12.], ["village_in", -10000., 6., 0., 12.], ["bridge", -10000., -80., PI, 12.], ["theatre", -10000., -284., PI, 12.]],
+	6: [["village", -12000., 62., PI, 12.], ["village_in", -12000., 6., 0., 12.], ["mirror", -11884., 2., 2., 12.], ["pass", -12000., -196., PI, 12.], ["maw", -12000., -284., PI, 12.]]}
 func _initialize(): change_scene_to_file("res://main.tscn"); go()
 func go():
 	await process_frame; await process_frame
