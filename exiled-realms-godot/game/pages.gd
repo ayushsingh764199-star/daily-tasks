@@ -312,6 +312,7 @@ static func journal(u: Ui, v: VBoxContainer):
 	r.add_child(u.card("Sunscorched Desert: %d of %d" % [Sand.SIDE.filter(func(x): return x.id in S.sqd).size(), Sand.SIDE.size()], "Blackwater Swamp: %d of %d" % [Marsh.SIDE.filter(func(x): return x.id in S.sqd).size(), Marsh.SIDE.size()], null))
 	if S.count.get("bounty", 0) or S.veil:
 		r.add_child(u.card("Bounties: %d" % int(S.count.get("bounty", 0)), "The Veil: floor %d of 100" % int(S.veil), null))
+	r.add_child(u.card("The eight heroes’ own stories: %d of 8" % Oaths.LIST.filter(func(x): return x.id in S.sqd).size(), "Each hero has one. It begins on the Hero page.", null, Ui.GOLD, "quest"))
 	if S.sqd.size():
 		var names: Array = S.sqd.map(func(x): return Q.all[x].t if Q.all.has(x) else "")
 		var t := u.label(", ".join(names) + ".", 24, Ui.DIM)

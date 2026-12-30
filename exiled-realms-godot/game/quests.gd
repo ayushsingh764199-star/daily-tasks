@@ -20,6 +20,13 @@ func _ready():
 			if not givers.has(q.by):
 				givers[q.by] = []
 			givers[q.by].append(q.id)
+	for q in Oaths.LIST:
+		q = q.duplicate()
+		q.wood = true
+		q.by = ""
+		q.yes = ""
+		q["self"] = true
+		all[q.id] = q
 func tell(t: String, sec := 4.):
 	Game.I.party.tell(t, sec)
 ## The hero who does the step: a friend, or the one on this phone.
@@ -55,6 +62,8 @@ func step(id: String) -> Dictionary:
 func can(id: String) -> bool:
 	var q: Dictionary = all[id]
 	var S := Game.S
+	if q.has("hero"):
+		return not on(id) and not fin(id) and hero_().hero == q.hero and Oaths.open(q)
 	if on(id) or fin(id) or S.step < Game.I.at("ch02_1" if q.get("vale") else "ch01_1" if q.wood else "prologue_2") or (Game.I.party.host_lv if Game.I.party.guest() else S.level) < q.lv - 3:
 		return false
 	if q.get("need") == "horse" and not S.horse:
@@ -156,9 +165,13 @@ func finish(id: String):
 		S.sqd.append(id)
 	S.gold += roundi(q.gold * Game.boon("gold"))
 	S.dia += 1 if q.wood or q.lv > 3 else 0
+	if q.has("hero"):
+		S.sp += 1
 	var line := "%d gold, %d experience" % [roundi(q.gold * Game.boon("gold")), q.xp]
 	if q.wood or q.lv > 3:
 		line += ", a blue diamond"
+	if q.has("hero"):
+		line += ", a skill point"
 	var w: String = q.get("item", "")
 	var it := ""
 	if w.begins_with("r:"): # a keepsake, only for the memory of it
@@ -176,6 +189,8 @@ func finish(id: String):
 		Game.I.horse.dress()
 		it += "Pip has made Bramble a coat of quilted armour. "
 	Game.I.add_xp(q.xp)
+	if q.has("hero") and Heroes.mine() == q.hero:
+		Oaths.words(q.thx)
 	Game.ui.toast(q.t, "Finished. " + line + "." + ("\n" + it if it else ""), 5.5)
 	Game.fx.play("level")
 	Game.fx.burst(Game.P.position + Vector3.UP, 40, "#ffd27a", 4, 1.4, .1, 1.1)
@@ -198,6 +213,9 @@ func earn(id: String):
 		if q.wood or q.lv > 3:
 			S.dia += 1
 			line += ", a blue diamond"
+		if q.has("hero"):
+			S.sp += 1
+			line += ", a skill point"
 	var w: String = q.get("item", "")
 	if w != "" and not done_:
 		if w.begins_with("r:"):
@@ -218,7 +236,7 @@ func send_live():
 	for id in live:
 		var L: Dictionary = live[id]
 		var k: String = step(id).k
-		if k in ["lead", "chase", "race"]:
+		if k in ["lead", "chase", "race", "sneak"] and not L.get("idle"):
 			var at := PackedVector3Array()
 			for b in L.npc:
 				if is_instance_valid(b):
@@ -241,6 +259,10 @@ func heard(id: String, n: int, t: float, run: bool, me: bool, at: PackedVector3A
 	var L: Dictionary = live[id]
 	var s := step(id)
 	match s.k:
+		"sneak":
+			for i in mini(at.size(), L.npc.size()):
+				if is_instance_valid(L.npc[i]):
+					L.npc[i].set_meta("to", at[i])
 		"lead":
 			if run and not L.get("go"):
 				L.go = true
@@ -280,6 +302,9 @@ func guest_tick(dt: float):
 				glide(b, b.get_meta("to"), dt)
 			else:
 				b.tick(dt)
+		if step(id).k == "film" and L.w < 0 and Game.I.state == "play" and Game.I.film == null and Lands.now() == int(all[id].land):
+			L.w = 0
+			Film.run(Oaths.film(id), func(): pass)
 		if L.has("o") and L.o.has_meta("to"):
 			L.o.position = L.o.position.lerp(L.o.get_meta("to"), 1 - exp(-10 * dt))
 	var tv: Folk = Game.I.folk.get("traveler")
@@ -325,6 +350,9 @@ func start(id: String):
 	var s := step(id)
 	var L := {"props": [], "foes": [], "npc": [], "t": 0., "w": -1, "n": 0, "id": id}
 	live[id] = L
+	if not Oaths.here(all[id]): # his own story waits until he is back
+		L.idle = true
+		return
 	var got: Array = Game.S.sq[id].got
 	match s.k:
 		"find":
@@ -345,6 +373,31 @@ func start(id: String):
 				var p := thing("none", s.at[i], L)
 				p.label = s.act
 				p.use = func(_p): tune(id, i)
+		"turn":
+			if got.size() != s.at.size():
+				got.clear()
+				for q in s.at:
+					got.append(int(q[2]))
+			for i in s.at.size():
+				var p := thing(s.look, s.at[i], L)
+				p.label = s.act
+				p.use = func(_p): turn(id, i)
+			point(id, true)
+		"sneak":
+			var p := thing(s.look, s.at, L)
+			p.label = s.act
+			p.use = func(_p): used(id)
+			L.go = true
+			L.see = 0.
+			for g in s.guards:
+				var f: Folk = body([["raider", "raider2", "raider3"][L.npc.size() % 3], "Guard"], g[0], 0., false, L)
+				f.yaw = atan2(g[1][0] - g[0][0], g[1][1] - g[0][1])
+				f.set_meta("leg", 1)
+				f.a.add_child(cone())
+		"hold":
+			for k in s.get("herd", []):
+				var i: int = L.npc.size()
+				body([k, ""], [s.at[0] + sin(i * 1.26) * 2.6, s.at[1] + cos(i * 1.26) * 2.6], 0., false, L).yaw = i * 1.9
 		"fish":
 			var p := thing("rod", s.at, L)
 			p.label = "Fish"
@@ -477,18 +530,137 @@ func tune(id: String, i: int):
 		Game.fx.play("bad")
 		tell("%s That was wrong. Something is offended." % s.at[i][2], 4)
 		foes(live[id], s.foes, hero_().position, s.lv, 9)
+## A stone or a mirror is turned once, and with it whatever hangs on it.
+func turn(id: String, i: int):
+	var s := step(id)
+	var L: Dictionary = live[id]
+	if L.w > 0:
+		return
+	var got: Array = Game.S.sq[id].got
+	for k in [i] + s.link[i]:
+		got[k] = (int(got[k]) + 1) % int(s.n)
+	Game.fx.play("bell", .7 + .1 * i)
+	point(id)
+	if got.all(func(x): return int(x) == 0):
+		L.w = 1
+		Game.fx.play("ward")
+		await get_tree().create_timer(1.1).timeout
+		if live.get(id) == L:
+			next(id)
+	else:
+		if not L.has("told"):
+			L.told = true
+			tell(s.hint, 7)
+		Game.I.save()
+func point(id: String, now := false):
+	var s := step(id)
+	var got: Array = Game.S.sq[id].got
+	for i in mini(got.size(), live[id].props.size()):
+		var g: Node3D = live[id].props[i].g.get_node_or_null("arm")
+		if g == null:
+			continue
+		var a := TAU * int(got[i]) / float(s.n)
+		if now:
+			g.rotation.y = a
+		else:
+			if a < g.rotation.y - .01:
+				a += TAU
+			var tw := g.create_tween().set_trans(Tween.TRANS_CUBIC)
+			tw.tween_property(g, "rotation:y", a, .5)
+			tw.tween_callback(func(): g.rotation.y = fposmod(a, TAU))
+		g.get_node("lit").visible = int(got[i]) == 0
+## What a guard can see: a pale fan on the ground in front of him.
+const SIGHT := 8.5
+const WIDE := .62
+func cone() -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 10:
+		var a := -WIDE + 2. * WIDE * i / 10.
+		var b := -WIDE + 2. * WIDE * (i + 1) / 10.
+		for q in [Vector3.ZERO, Vector3(sin(b), 0, cos(b)) * SIGHT, Vector3(sin(a), 0, cos(a)) * SIGHT]:
+			st.set_color(Color(1, 1, 1, .5 if q == Vector3.ZERO else .10))
+			st.add_vertex(q)
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	var mt_ := StandardMaterial3D.new()
+	mt_.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt_.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt_.vertex_color_use_as_albedo = true
+	mt_.albedo_color = Color("#ffcf5a")
+	mt_.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mt_.no_depth_test = true
+	m.material_override = mt_
+	m.position.y = .22
+	m.name = "cone"
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+func sneak(L: Dictionary, s: Dictionary, dt: float, id: String):
+	var seen := false
+	for i in L.npc.size():
+		var b: Folk = L.npc[i]
+		var g: Array = s.guards[i]
+		var k: int = b.get_meta("leg")
+		var to := Vector3(g[k][0], 0, g[k][1])
+		var rest: float = b.get_meta("rest", 0.)
+		var d := Vector2(to.x - b.position.x, to.z - b.position.z).length()
+		if rest > 0.:
+			b.set_meta("rest", rest - dt)
+			b.sp = 0.
+		elif d < .7:
+			b.set_meta("rest", 1.4)
+			b.set_meta("leg", (k + 1) % g.size())
+		else:
+			b.face(to, dt, 2.6)
+			b.sp = lerpf(b.sp, 1.3 if absf(angle_difference(b.yaw, atan2(to.x - b.position.x, to.z - b.position.z))) < .5 else 0., minf(1, dt * 5))
+			b.position += Vector3(sin(b.yaw), 0, cos(b.yaw)) * b.sp * dt
+		b.position.y = Game.H(b.position.x, b.position.z)
+		b.a.rotation.y = b.yaw
+		b.a.visible = b.position.distance_to(Game.P.position) < 70
+		b.a.play("w_stand" if b.sp < .3 else "LightWalking", .25)
+		for h in [Game.P] + Game.I.party.allies.values():
+			if not is_instance_valid(h) or h is Mate or h.dead > 0:
+				continue
+			var v := Vector2(h.position.x - b.position.x, h.position.z - b.position.z)
+			var low: bool = h == Game.P and h.crouch
+			if v.length() < 1.3 or v.length() < SIGHT * (.55 if low else 1.) and absf(angle_difference(b.yaw, atan2(v.x, v.y))) < WIDE:
+				seen = true
+				if h == Game.P:
+					L.me = true
+	L.see = clampf(L.see + (dt * 1.7 if seen else -dt * .8), 0., 1.)
+	var c := Color("#ffcf5a").lerp(Color("#ff3a20"), L.see)
+	for b in L.npc:
+		b.a.get_node("cone").material_override.albedo_color = c
+	if seen and not L.get("hey"):
+		L.hey = true
+		Game.fx.play("whisper", 1.4)
+	if L.see <= 0.:
+		L.hey = false
+		L.me = false
+	if L.see >= 1.:
+		Game.fx.play("bad")
+		tell("Somebody saw you. They have locked it again. Wait until they look away, and crouch: then they see only half as far.", 6)
+		if L.get("me"):
+			Game.P.unride()
+			Game.I.go_to(Vector3(s.from[0], 0, s.from[1]))
+		start(id)
 func speak(id: String, f: Folk):
 	var s := step(id)
-	Game.ui.scene(f, s.get("npc", s.who[1] if s.has("who") else ""), s.lines, s.get("pick", []), func(k): Game.S.sq[id].pick = k; next(id))
+	Game.ui.scene(f, s.get("npc", s.who[1] if s.has("who") else ""), s.lines, s.get("pick", []), func(k):
+		if s.has("right") and k != s.right: # he can say it, but he cannot do it
+			tell(s.no, 5)
+			return
+		Game.S.sq[id].pick = k
+		next(id))
 ## --- making things ---
 func body(w: Array, p: Array, yw: float, ghost: bool, L: Dictionary):
-	if w[0] in ["dog", "sheep", "wolf"]:
+	if w[0] in ["dog", "sheep", "wolf", "deer"]:
 		var b := Beast.new().setup(w[0], Vector3(p[0], 0, p[1]), .78)
 		b.hold = true
 		add_child(b)
 		L.npc.append(b)
 		return b
-	var f := Folk.new().setup(w[0], p[0], p[1], yw, {"job": "w_stand", "story": true, "tint": Color(.62, .92, 1.35) if ghost else Color.WHITE, "s": .84 if w[1].begins_with("Elin") else .72 if w[1].begins_with("Wynn") else 1.})
+	var f := Folk.new().setup(w[0], p[0], p[1], yw, {"job": "w_stand", "story": true, "tint": Color(.62, .92, 1.35) if ghost else Color.WHITE, "s": .84 if w[1].begins_with("Elin") else .72 if w[1].begins_with("Wynn") or w[1] in Oaths.SMALL else 1.})
 	f.soul = []
 	if ghost:
 		var l := OmniLight3D.new()
@@ -615,6 +787,58 @@ func thing(look: String, p: Array, L: Dictionary, made := false) -> Dictionary:
 			add.call(cyl(.34, .22, .4, 16), M.call("iron"), Vector3(0, .35, 0))
 			add.call(cyl(.31, .31, .03, 16), flat("#6a4020"), Vector3(0, .54, 0))
 			add.call(cyl(.3, .34, .14), M.call("ember"), Vector3(0, .07, 0))
+		"beam":
+			for q in [-.9, .9]:
+				add.call(cyl(.13, .15, 2.7 if made else .5, 8), M.call("log"), Vector3(q, 1.35 if made else .25, 0))
+			if made:
+				add.call(cyl(.14, .14, 2.3, 8), M.call("log"), Vector3(0, 2.72, 0), Vector3(0, 0, PI / 2))
+				add.call(bx(.3, .12, .3), M.call("iron"), Vector3(-.9, 2.72, 0))
+				add.call(bx(.3, .12, .3), M.call("iron"), Vector3(.9, 2.72, 0))
+			else:
+				add.call(cyl(.14, .14, 2.6, 8), M.call("log"), Vector3(0, .2, .5), Vector3(0, .5, PI / 2))
+		"core":
+			add.call(cyl(.5, .62, .4, 9), M.call("dstone"), Vector3(0, .2, 0))
+			add.call(ball(.17), Boss.glow("#ff9a40", 3.4), Vector3(0, .72, 0))
+			for i in 5:
+				add.call(bx(.09, .09, .09), M.call("dstone"), Vector3(sin(i * 1.26) * .42, .7 + .1 * sin(i * 2.), cos(i * 1.26) * .42), Vector3(i, i * 2., 0))
+			glow_(g, "#ff9a40", 2.4, 7, .9)
+			y = 1.6
+		"drift":
+			for i in 5:
+				add.call(ball([.9, .7, .75, .5, .55][i]), flat("#e8eef6", .8), Vector3([0, -.8, .8, -.3, .5][i], .1, [0, .2, .1, .7, .6][i]))
+			add.call(bx(.9, 1.5, .1), M.call("wood"), Vector3(0, .8, -.35), Vector3(-.12, 0, .06))
+			y = 2.
+		"stone", "mirror", "star":
+			add.call(cyl(.42, .55, .8, 9), M.call("dstone"), Vector3(0, .4, 0))
+			var arm := Node3D.new()
+			arm.name = "arm"
+			g.add_child(arm)
+			var lit := Node3D.new()
+			lit.name = "lit"
+			arm.add_child(lit)
+			var put := func(to: Node3D, m: Mesh, mt_: Material, q := Vector3.ZERO, e := Vector3.ZERO):
+				var n: MeshInstance3D = Game.I.shape(m, mt_, q)
+				n.rotation = e
+				to.add_child(n)
+			var col: String = {"stone": "#ffc45a", "mirror": "#bfe0ff", "star": "#8ad8ff"}[look]
+			if look == "mirror":
+				put.call(arm, bx(.9, 1.3, .08), M.call("iron"), Vector3(0, 1.5, 0))
+				put.call(arm, bx(.76, 1.14, .02), flat("#9db4c4", .12), Vector3(0, 1.5, .05))
+				put.call(lit, bx(.74, 1.1, .02), Boss.glow(col, 1.6), Vector3(0, 1.5, .065))
+			else:
+				var pm := PrismMesh.new()
+				pm.size = Vector3(.5, .95, .2)
+				put.call(arm, pm, M.call("dstone"), Vector3(0, 1.0, .25), Vector3(PI / 2, 0, 0))
+				put.call(arm, cyl(.30, .36, .22, 9), M.call("dstone"), Vector3(0, .9, 0))
+				pm = PrismMesh.new()
+				pm.size = Vector3(.26, .6, .22)
+				put.call(lit, pm, Boss.glow(col, 2.8), Vector3(0, 1.01, .28), Vector3(PI / 2, 0, 0))
+				if look == "star":
+					put.call(arm, ball(.13), Boss.glow(col, 1.6), Vector3(0, 1.25, 0))
+			# where it has to point: a line on the ground
+			add.call(bx(.10, .03, 1.5), Boss.glow(col, 1.2), Vector3(0, .05, 1.35))
+			glow_(lit, col, 2.2, 6, 1.4)
+			y = 2.5 if look == "mirror" else 1.9
 		"swing":
 			for q in [-.45, .45]:
 				add.call(cyl(.10, .13, 3.2, 8), M.call("log"), Vector3(q * 3.2, 1.6, 0), Vector3(0, 0, q * .2))
@@ -730,8 +954,17 @@ func tick(dt: float):
 		if not live.has(id):
 			continue
 		var L: Dictionary = live[id]
+		if L.get("idle"):
+			continue
 		var s := step(id)
 		match s.k:
+			"sneak":
+				sneak(L, s, dt, id)
+			"film":
+				if L.w < 0 and Game.I.state == "play" and Game.I.film == null and P.dead <= 0 and Lands.now() == int(all[id].land) and N.reach(Oaths.STAGE[id][0], Oaths.STAGE[id][1]) < 90.:
+					L.w = 0
+					P.unride()
+					Film.run(Oaths.film(id), func(): if live.get(id) == L: next(id))
 			"go":
 				if N.reach(s.at[0], s.at[1]) < s.r:
 					if s.get("night") and Game.life.n < .5:
@@ -752,6 +985,8 @@ func tick(dt: float):
 				elif not L.foes.any(func(f): return is_instance_valid(f) and f.hp > 0):
 					next(id)
 			"hold":
+				for b in L.npc:
+					b.tick(dt)
 				if L.w < 0:
 					if N.reach(s.at[0], s.at[1]) < 13 and up:
 						L.w = 0
@@ -919,6 +1154,13 @@ func target(id: String) -> Vector3:
 		"race":
 			var a: Array = s.pts[L.n] if L.get("t", 0.) > 0 else s.at
 			return Vector3(a[0], 0, a[1])
+		"turn":
+			for i in s.at.size():
+				if int(Game.S.sq[id].got[i] if i < Game.S.sq[id].got.size() else 1) != 0:
+					return Vector3(s.at[i][0], 0, s.at[i][1])
+			return Vector3(s.at[0][0], 0, s.at[0][1])
+		"film":
+			return Vector3(Oaths.STAGE[id][0], 0, Oaths.STAGE[id][1])
 	return Vector3(s.at[0], 0, s.at[1])
 func words(id: String) -> Array:
 	var s := step(id)
@@ -929,4 +1171,8 @@ func words(id: String) -> Array:
 		c = "%d of %d" % [Game.S.sq[id].got.size(), s.n]
 	elif s.k == "go" and s.get("night") and Game.life.n < .5:
 		c = "only at night"
+	elif s.k == "turn":
+		c = "%d of %d" % [Game.S.sq[id].got.filter(func(x): return int(x) == 0).size() if Game.S.sq[id].got.size() == s.at.size() else 0, s.at.size()]
+	if not Oaths.here(all[id]):
+		return ["Change to %s to go on with this" % Heroes.name_(all[id].hero), ""]
 	return [s.t, c]

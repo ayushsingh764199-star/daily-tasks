@@ -73,6 +73,7 @@ static func join():
 	Trials.LIST.append("aurevon")
 	Trials.HARD.merge({"aurevon": .5})
 	Side.CHARMS.merge(CHARMS)
+	Oaths.setup()
 	Chapters.SAY.merge(SAY)
 	Epilogue.HAS.merge({"ch09_2": "gather", "ch09_5": "home9"})
 	for f in Tale.FOE:

@@ -2231,6 +2231,10 @@ func become(id: String):
 	P.mana = minf(P.mana, stat().mana)
 	P.cd = [0., 0., 0., 0.]
 	party.recast()
+	if not party.guest():
+		for k in quests.live.keys(): # their own stories stop and go on with them
+			if quests.all[k].has("hero"):
+				quests.start(k)
 	ui.portrait()
 	fx.play("gem")
 	fx.burst(P.position + Vector3.UP, 40, Heroes.ALL[id].c, 4, 1.2, .12, 1.)

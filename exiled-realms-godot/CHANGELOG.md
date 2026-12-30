@@ -1,5 +1,12 @@
 # Changes
 
+## 0.23.0 (part 9b: the eight heroes' own stories)
+- **A personal quest for each of the eight heroes**, from the design kit. They begin on the Hero page, from level 10 on, when you play as that hero. Kael goes back to the keep where he was given an order. Draven looks for the villages that were rubbed off the map. Ravenna reads out lost names. Lyra follows eleven tracks. Ragnar holds up another mine. Celestia sits up with people who cannot sleep. Azrael finds a door that he knows. Seraphina goes to the lake.
+- **New things to do in them:** sneak past guards (you see on the ground what they can see; crouch and they see half as far), and turn stones, mirrors and stars that move each other.
+- **Eight memories:** a short film with their own voice at the end of each. You can watch it again on the Hero page.
+- **Rewards:** gold, experience, a skill point for all heroes, a blue diamond and a charm of their own.
+- 111 new spoken lines. Friends can help, see the film, and are paid too.
+
 ## 0.22.0 (part 9, first half: gear and skills)
 - **All 48 blades.** Six for each hero: Common, Rare, Epic, Legendary, Mythic, God. Every better blade adds something new it can do, and keeps what the old one could. Kael has three new greatblades. Bram forges them: he needs your level, gold, ore, and marks or relics from villains. Epic, Legendary and Mythic can also be had for blue diamonds you earned. God blades only for a God seal from Aurevon.
 - **All 240 pieces of armour.** Helm, chest, gloves, legs and boots, in six tiers and eight sets. They fall from enemies, more often from strong ones, always from villains. Each piece has a small gift, such as more health or quicker special attacks. Two, four and five pieces give more. You can see the tier on the hero's body. Armour takes the shape of whoever wears it, so nothing is lost when you change hero.

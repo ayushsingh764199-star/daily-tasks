@@ -58,3 +58,6 @@
 - **The suits** (Watch mail, Oathplate) stay under the pieces.
 - **Every hero has all skill points.** Changing hero never costs progress.
 - **Mythic asks for guardian relics and level 65**, so it comes at the end of the story. God asks for level 80: rematches and New Game+.
+- **Personal quests stand in lands that exist** (0.23.0). The kit puts Ragnar's in the Badlands, which are not built; it is in the mine of the Lava Caldera. Each opens at the level of its land: Kael 10, Draven 12, Ravenna 14, Lyra 18, Ragnar 25, Celestia 32, Azrael 38, Seraphina 48. The kit says level 10 and 250 gold for all; the first one has exactly that, and later ones pay more.
+- **Only that hero can go on with it.** If you change hero, the quest waits.
+- **The secrets of the ending stay secret:** Ragnar does not hear the end of the joke, and Ravenna does not say the name. Both happen only in the last film.

@@ -26,8 +26,10 @@ func run():
 	for q in 200: await physics_frame
 	ok(is_finite(g.P.position.y) and absf(g.P.position.y - G.H(g.P.position.x, g.P.position.z)) < .3, "Kael stands on the ground")
 	if "gear" in OS.get_cmdline_user_args(): await load("res://tools/t_gear.gd").new().run(self); print("%d checks, %d failed" % [n, bad]); quit(); return
+	if "oaths" in OS.get_cmdline_user_args(): await load("res://tools/t_oaths.gd").new().run(self); print("%d checks, %d failed" % [n, bad]); quit(); return
 	await load("res://tools/t_gear.gd").new().run(self)
 	await limits(g)
+	await load("res://tools/t_oaths.gd").new().run(self)
 	await companions(g)
 	await stronger(g)
 	if "comfort" in OS.get_cmdline_user_args(): await comfort(g); print("%d checks, %d failed" % [n, bad]); quit(); return
@@ -87,7 +89,7 @@ func gear(g):
 func wild(g):
 	var S = g.S; var Q = g.quests; var W = g.wilds; var P = g.P
 	ok(Side.GRASS.size() >= 20 and Side.WOOD.size() >= 20, "twenty side quests or more in each half of the land (%d, %d)" % [Side.GRASS.size(), Side.WOOD.size()]); ok(W.sites.size() == 143, "143 places to find")
-	for id in Q.all: ok(Q.all[id].steps.size() > 0 and Q.person(Q.all[id].by) != null, "quest %s has steps and somebody who gives it" % id)
+	for id in Q.all: ok(Q.all[id].steps.size() > 0 and (Q.all[id].has("hero") or Q.person(Q.all[id].by) != null), "quest %s has steps and somebody who gives it" % id)
 	for t in [[0., 900., "south"], [0., -900., "north"], [900., 0., "east"], [-900., 0., "west"]]: g.go_to(Vector3(t[0], 0, t[1])); g.bound(P); ok(absf(P.position.x) <= 332 and P.position.z <= 206 and P.position.z >= -462, "the land ends safely in the " + t[2])
 	g.go_to(Vector3(-60, 0, 20)); g.cam_yaw = -PI / 2; P.inp = Vector2(0, 1); for q in 600: await physics_frame
 	ok(P.position.x < -85, "you can walk straight out of the village (%.0f)" % P.position.x); P.inp = Vector2.ZERO

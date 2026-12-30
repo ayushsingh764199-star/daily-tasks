@@ -72,5 +72,10 @@ func go():
 			for p in st.get("pick", []):
 				var w: String = "" ; for l in st.get("lines", []): if l[0] != "": w = l[0]
 				add(w, p[1], sex.get(w, "m"), 4)
+	for q in Oaths.LIST:
+		film(Oaths.film(q.id)); add(Heroes.name_(q.hero), q.ask, "", 1); add(Heroes.name_(q.hero), q.thx, "", 1)
+		for st in q.steps:
+			for l in st.get("lines", []): add(Heroes.name_(q.hero) if l[0] == "" else l[0], l[1], Oaths.SEX.get(l[0], "m"), 1, "kid" if l[0] in Oaths.SMALL else "")
+			for p in st.get("pick", []): add(st.who[1], p[1], Oaths.SEX.get(st.who[1], "m"), 1, "kid" if st.who[1] in Oaths.SMALL else "")
 	FileAccess.open("/tmp/lines.json", FileAccess.WRITE).store_string(JSON.stringify(out)); var n := [0, 0, 0, 0, 0]; for o in out: n[o.first] += o.t.length()
 	print("LINES ", out.size(), " letters ", n); quit()

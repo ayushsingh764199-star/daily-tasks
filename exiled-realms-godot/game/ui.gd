@@ -1874,6 +1874,7 @@ func hero_page(v: VBoxContainer):
 	var tb := button("Open", screen.bind("tree"), np > 0)
 	tb.name = "SkillTree"
 	right.add_child(card("Skill tree: %d point%s to spend" % [np, "" if np == 1 else "s"], "%d of 42 learned by %s" % [Tree_.used(), Heroes.name_()], tb, GOLD if np else INK, "quest"))
+	right.add_child(Oaths.card(self))
 	if S.weapon >= 0:
 		right.add_child(heading("Skills", "blade"))
 		for s in Heroes.skills():

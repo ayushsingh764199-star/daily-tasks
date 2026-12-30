@@ -38,6 +38,9 @@ const HOW := {
 	"lead": "Tap the button next to them, then walk ahead. They follow you. Wait if they fall behind.",
 	"chase": "Follow it. It waits if you are slow.",
 	"race": "Touch the first ring to start, then run through every ring before time runs out.",
+	"turn": "Turn them until every one points along the line on the ground. Some turn another one with them.",
+	"sneak": "The bright fan is what a guard can see. Go behind them, or crouch: then they see half as far.",
+	"film": "Come closer, and remember.",
 	"order": "Touch the things in the right order. Read the quest words again if you’re stuck.",
 	"fish": "Tap Fish at the yellow mark. Tap again when the needle is in the bright part.",
 	"back": "Go back to the person who asked. They have something to say."}
@@ -175,7 +178,7 @@ static func side(u: Ui, v: VBoxContainer):
 			if q.by != "":
 				line.call("people", "From %s, %s. Level %d." % [q.by, ("in " if area(Q.spot(q.by))[0] != "n" else "") + area(Q.spot(q.by)), q.lv])
 			else:
-				line.call("work", "From the bounty board. Level %d." % q.lv)
+				line.call("work", "From the bounty board. Level %d." % q.lv if not q.has("hero") else "%s’s own story. Level %d." % [Heroes.name_(q.hero), q.lv])
 			word.call("“%s”" % (q.thx if done and q.thx != "" else q.ask) if q.by != "" else q.ask, 27, Color("#d6cdb9"))
 			if not done:
 				r.add_child(u.heading("What to do", "guide"))
