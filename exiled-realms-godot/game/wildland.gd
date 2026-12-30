@@ -8,6 +8,11 @@ var land: Land
 var dust: CPUParticles3D
 var first_ := 0
 var pets := [] # animals that belong here
+var rain: CPUParticles3D
+var loops := [] # rain on the leaves, and the jungle when it is glad
+var cat: Beast # whose house this is
+var cat_t := 30.
+var cat_o := Vector3.ZERO
 var haze := 0. # 1: he can hardly see
 var puff_t := 14.
 var home_ := false # are the ones who came back already here?
@@ -54,6 +59,8 @@ func _ready():
 		l.distance_fade_enabled = true
 		l.distance_fade_begin = 60.
 		add_child(l)
+	if B.CFG.has("rain"):
+		weather()
 	show_(false)
 	people()
 	if Game.I.state != "load":
@@ -68,11 +75,16 @@ func show_(on: bool):
 	visible = on
 	dust.emitting = on
 	land.visible = on
+	for l in loops:
+		l.stream_paused = not on
 	RenderingServer.global_shader_parameter_set("eye", Game.I.cam.global_position)
 func follow(p: Vector3, all := false):
 	land.follow(p, all)
 	dust.position = p + Vector3(0, 2.6, 0)
 	dust.visible = Game.I.home == null and Game.I.cfg.gfx != "Very low"
+	if rain:
+		rain.position = p + Vector3(0, 7.5, 0)
+		rain.visible = Game.I.home == null
 func _physics_process(dt: float):
 	if not visible or Game.I.state == "paused" or Game.P == null:
 		return
@@ -81,6 +93,10 @@ func _physics_process(dt: float):
 	haze = move_toward(haze, 0., dt * .22)
 	if B.CFG.has("spores"):
 		spores(dt)
+	if B.CFG.has("rain"):
+		sound(dt)
+		current(dt)
+		prowl(dt)
 ## A cap that has been waiting for somebody to walk past. You see where it will go off. The blue ones only cloud the air; the pink ones sting as well.
 func spores(dt: float):
 	var G := Game.I
@@ -103,6 +119,221 @@ func puff(p: Vector3, sting: bool):
 			Game.ui.tip(B.CFG.tip)
 		if sting:
 			Game.I.blow(0, p.x, p.z, 2.8, 0, 1, Game.stat().hp * .12, p), c)
+# --- the jungle: rain, a river that pulls, and somebody else's house ---
+static func fallen(x: float) -> float: # how far the river has gone down since the wheel was turned
+	return .5 if x < -19000. and x > -21000. and Canopy.after() else 0.
+func weather():
+	rain = CPUParticles3D.new()
+	rain.amount = 90 if Game.I.cfg.gfx == "Very low" else 170 if Game.I.cfg.gfx == "Low" else 320
+	rain.lifetime = .62
+	rain.preprocess = .6
+	rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	rain.emission_box_extents = Vector3(9, .6, 9)
+	rain.direction = Vector3(.05, -1, .03)
+	rain.spread = 1.
+	rain.gravity = Vector3.ZERO
+	rain.initial_velocity_min = 13.
+	rain.initial_velocity_max = 16.
+	rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var q := QuadMesh.new()
+	q.size = Vector2(.012, .62)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(.82, .92, .90, .34)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA # nothing thick right before the eyes
+	m.distance_fade_min_distance = 1.5
+	m.distance_fade_max_distance = 5.
+	q.material = m
+	rain.mesh = q
+	add_child(rain)
+	for n in ["rain", "jungle"]:
+		var a := AudioStreamPlayer.new()
+		var s: AudioStreamOggVorbis = load("res://audio/sfx/x_%s.ogg" % n)
+		s.loop = true
+		a.stream = s
+		a.bus = "Sfx"
+		a.volume_db = -60.
+		add_child(a)
+		a.play()
+		loops.append(a)
+	for f in data_[id].falls:
+		var a := AudioStreamPlayer3D.new()
+		var s: AudioStreamOggVorbis = load("res://audio/sfx/x_falls.ogg")
+		s.loop = true
+		a.stream = s
+		a.bus = "Sfx"
+		a.unit_size = 9.
+		a.max_distance = 80.
+		a.position = Vector3(f[0], 4., f[1])
+		a.set_meta("hall", f[1] < -300.)
+		add_child(a)
+		a.play()
+		loops.append(a)
+	calm(B.after())
+## The wheel has been turned: no rain, no falls over the Sanctuary, and half a metre less river.
+func calm(on: bool):
+	if rain:
+		rain.emitting = not on
+	for l in loops:
+		if l.has_meta("hall") and l.get_meta("hall") and on:
+			l.stop()
+	var t := get_node_or_null("Built")
+	if t:
+		for m in t.get_children():
+			if m is MeshInstance3D and m.material_override == load("res://mat/fall.tres") and m.position.z + m.get_aabb().get_center().z < -300.:
+				m.visible = not on
+	for w in land.get_children():
+		if w.has_meta("water"):
+			w.position.y = -.5 if on else 0.
+	var c := get_node_or_null("Crack")
+	if on and c == null:
+		add_child(crack(X(id) + 204., 2.))
+## Where the river goes now.
+static func crack(x: float, z: float) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Crack"
+	for band in [[-1., 1.], [-1.5, -.98], [1.5, .98]]: # the dark in the middle, and an edge that glows and fades into the earth
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for i in 27:
+			var k := i / 26.
+			var w := .04 + .62 * sin(k * PI) * (.72 + .30 * sin(i * 2.7) + .16 * sin(i * 5.3))
+			var a := (k - .5) * 9.6
+			var b := .55 * sin(i * .6) + .22 * sin(i * 1.7)
+			for e in band:
+				var p := Vector2(x + a * .55 + (e * w + b) * .83, z + a * .83 - (e * w + b) * .55)
+				st.set_color(Color("#040203") if band[0] == -1. else Color("#ff6a2a", .85 if absf(e) < 1. else 0.))
+				st.set_normal(Vector3.UP)
+				st.add_vertex(Vector3(p.x, Game.H(p.x, p.y) + .05, p.y))
+		var m := MeshInstance3D.new()
+		m.mesh = st.commit()
+		var t := StandardMaterial3D.new()
+		t.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		t.vertex_color_use_as_albedo = true
+		if band[0] != -1.:
+			t.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		t.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.material_override = t
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(m)
+	var l := OmniLight3D.new()
+	l.light_color = Color("#ff6a30")
+	l.light_energy = 2.4
+	l.omni_range = 9.
+	l.position = Vector3(x, Game.H(x, z) + .8, z)
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 60.
+	n.add_child(l)
+	var d := Caldera.puff(14, Vector3(1.6, .1, 2.6), .9, Color("#c0603a", .20), 3.4)
+	d.direction = Vector3(.1, 1, 0)
+	d.gravity = Vector3(.1, .5, 0)
+	d.position = l.position - Vector3(0, .5, 0)
+	n.add_child(d)
+	return n
+func sound(dt: float):
+	var on: bool = Game.I.home == null
+	loops[0].volume_db = move_toward(loops[0].volume_db, -60. if not rain.emitting else -15. if on else -27., dt * 30.)
+	loops[1].volume_db = move_toward(loops[1].volume_db, (-24. if rain.emitting else -14.) if on else -34., dt * 14.)
+## In the river it carries you along, towards the crack in the east.
+func current(dt: float):
+	var P := Game.P
+	if P.air or P.dead > 0 or Game.I.state != "play" or Game.I.home or Game.wet(P.position.x, P.position.z) < .35:
+		return
+	var l: Array = data_[id].stream
+	var k := -1
+	var best := 81.
+	for i in l.size() - 1:
+		var d: float = Vector2(l[i][0] - P.position.x, l[i][1] - P.position.z).length_squared()
+		if d < best:
+			best = d
+			k = i
+	if k < 0:
+		return
+	var v := Vector2(l[k + 1][0] - l[k][0], l[k + 1][1] - l[k][1]).normalized() * dt * (.5 if B.after() else 1.3)
+	P.position += Vector3(v.x, 0, v.y)
+	Game.I.bound(P)
+## A leopard. It says 'go away' once, and it means it. Whoever walks out of the ring is let go.
+func prowl(dt: float):
+	var G := Game.I
+	var P := Game.P
+	if cat:
+		if cat.hold:
+			cat.a.rotation.y = lerp_angle(cat.a.rotation.y, atan2(P.position.x - cat.position.x, P.position.z - cat.position.z), minf(1., dt * 5.))
+			Beast.legs(cat.a, cat.st, 0., dt, 0., 1.)
+		else:
+			cat.tick(dt)
+			if cat.position.distance_to(P.position) > 26.:
+				cat.queue_free()
+				cat = null
+		return
+	if G.state != "play" or G.boss or G.mini or G.home or not G.fight.is_empty() or P.dead > 0 or G.party.guest() or P.mounted or town(P.position) or P.position.z < -240. or P.speed < .5 or G.foes().any(func(f): return f.hp > 0 and f.position.distance_to(P.position) < 26.):
+		return
+	cat_t -= dt
+	if cat_t <= 0.:
+		cat_t = randf_range(70., 130.)
+		crouch(atan2(P.vel.x, P.vel.z) + randf_range(-.6, .6))
+func crouch(yaw_: float, need := 5.):
+	var P := Game.P
+	var p := P.position + Vector3(sin(yaw_), 0, cos(yaw_)) * 6.4
+	if Game.wet(p.x, p.z) > .1 or absf(Game.H(p.x, p.z) - Game.H(P.position.x, P.position.z)) > 3.:
+		return
+	cat = Beast.new().setup("leopard", p)
+	cat.hold = true
+	add_child(cat)
+	cat_o = P.position + (p - P.position) * .35
+	Game.fx.play("growl", .7)
+	Game.ui.tip(B.CFG.tip)
+	Game.fx.warn(0, cat_o.x, cat_o.z, 6.6, 0, need, 1, func():
+		if not is_instance_valid(cat) or not cat.hold:
+			return
+		cat.hold = false
+		if Vector2(P.position.x - cat_o.x, P.position.z - cat_o.z).length() < 6.6 and P.dead <= 0 and Game.I.state == "play" and Game.I.film == null:
+			Game.I.spawn("leopard", cat.position.x, cat.position.z, Game.I.foe_level(Lands.FOE[id]), true)
+			cat.queue_free()
+			cat = null
+			Game.fx.play("roar", 1.5)
+		else:
+			cat.to = cat.position + (cat.position - P.position).normalized() * 30.
+			cat.run = 3., "#d8e850")
+## Two wet feet, again and again, off between the ferns.
+static func steps_(d: Array) -> Node3D:
+	var n := Node3D.new()
+	var o := Vector3(d[1], Game.H(d[1], d[2]), d[2])
+	for k in 9:
+		var z := (k - 4) * .8
+		var x := .30 if k % 2 else -.10
+		for q in [[.13, .21], [.17, -.15]]: # larger than life: they have to be seen between the ferns
+			var m := MeshInstance3D.new()
+			var c := CylinderMesh.new()
+			c.top_radius = q[0]
+			c.bottom_radius = q[0]
+			c.height = .015
+			m.mesh = c
+			m.material_override = Boss.glow("#9affc8", 2.2)
+			m.position = Vector3(x, Game.H(o.x + x, o.z + z + q[1]) - o.y + .16, z + q[1])
+			n.add_child(m)
+	for k in 6:
+		var x := (1.3 + .3 * (k % 3)) * (1. if k % 2 else -1.)
+		var z := (k - 2.5) * 1.1
+		for t in ["trunk", "leaves"]:
+			var m := MeshInstance3D.new()
+			m.mesh = load("res://world/jungle/tree_j2_%s.res" % t)
+			m.scale = Vector3.ONE * (.42 + .08 * (k % 3))
+			m.position = Vector3(x, Game.H(o.x + x, o.z + z) - o.y - .05, z)
+			m.rotation.y = k * 1.9
+			n.add_child(m)
+	var l := OmniLight3D.new()
+	l.light_color = Color("#8fffc0")
+	l.light_energy = 3.0
+	l.omni_range = 10.
+	l.position.y = 1.4
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 60.
+	n.add_child(l)
+	return n
 ## What a cloud does to the eyes: for a few seconds there is only light.
 func veil(G: Game):
 	if haze > 0.:
@@ -187,7 +418,13 @@ func settle():
 ## The ones who came home at the end of the story.
 func back():
 	home_ = true
-	small(B.HOME, 42.)
+	if B.CFG.has("rain"):
+		calm(true)
+	var odd: Array = B.HOME.filter(func(q): return B.CFG.get("home", {}).has(q[1]))
+	small(B.HOME.filter(func(q): return not q in odd), 42.)
+	for q in odd: # they look like themselves
+		var f := Game.life.add(B.CFG.home[q[1]][0], X(id) + 3.4, 44., 1., {"job": "walk", "walk": true, "soul": q, "s": B.CFG.home[q[1]][1]})
+		f.door = Game.life.homes[first_][0]
 	settle()
 	Game.I.quests.all_start()
 # --- the way there and back ---
@@ -199,7 +436,7 @@ static func roads():
 		if not G.props.any(func(p): return p.o.has("wild%d" % i)) and G.S.step >= G.at("prologue_2"):
 			var o := {"wild%d" % i: 1, "mark": false}
 			if Lands.of(d[1]) == 0:
-				o.merge({"mark": true, "y": 2.2, "c": "#b088ff", "node": b.CFG.sign.call(d) if b.CFG.has("sign") else trail(d)}, true)
+				o.merge({"mark": true, "y": 2.2, "c": Lands.GLOW[i], "node": steps_(d) if b.CFG.has("rain") else trail(d)}, true)
 			G.prop(d[1], d[2], d[3], func(_p): ride_over(i), o)
 		if is_instance_valid(at.get(i)) and not G.props.any(func(p): return p.o.has("back%d" % (20 + i))):
 			G.prop(Lands.GATE[i].x + 2.6, Lands.GATE[i].z + 3., "Ride back to Hearthcross", func(_p): Valley.ride_back(), {"back%d" % (20 + i): 1, "mark": false})

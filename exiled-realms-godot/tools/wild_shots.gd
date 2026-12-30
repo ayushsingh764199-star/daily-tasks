@@ -27,11 +27,11 @@ func go():
 			for k in b.FILMS: await play(Lands.reel(i).film(k), k)
 			for k in b.WHO: await play(Lands.reel(i).meet(k, Vector3(b.READY[k].at[0], 0, b.READY[k].at[1]), 0.), "meet_" + k)
 		"world":
-			var y := Lands.X[i] as float; g.S.sqd = ["m01"]
-			for w in [["osmund", 2.6], ["sporeling", 2.4], ["clicker", 2.4], ["fox", 1.6], ["myra", 2.2], ["pell", 2.2], ["neve", 2.2]]: # each of them close by, in the square
-				g.go_to(Vector3(y + 6., 0, 56.), PI); await hold(4); var c := Node3D.new(); g.add_child(c); var ac := Actor.new(w[0], Color.WHITE, false); c.add_child(ac); var at_ := Vector3(y + 1., g.H(y + 1., 52.), 52.); c.position = at_; c.rotation.y = .5; if w[0] in ["clicker", "fox"]: Beast.legs(ac, {"ph": 0., "g": 0.}, 0., .1)
+			var y := Lands.X[i] as float; g.S.sqd = ["m01"] if i == 9 else ["n01"]
+			for w in ([["teague", 2.6], ["robin", 2.1], ["viner", 2.5], ["leopard", 1.9], ["monkey", 1.2], ["hornwasp", 1.9], ["tala", 2.2], ["jori", 2.2], ["mina", 2.2], ["j00", 2.3], ["j01", 2.3], ["j02", 2.3], ["j03", 2.3], ["j05", 2.3], ["j06", 2.3]] if i == 10 else [["osmund", 2.6], ["sporeling", 2.4], ["clicker", 2.4], ["fox", 1.6], ["myra", 2.2], ["pell", 2.2], ["neve", 2.2]]): # each of them close by, in the square
+				g.go_to(Vector3(y + 6., 0, 56.), PI); await hold(4); var c := Node3D.new(); g.add_child(c); var ac := Actor.new(w[0], Color.WHITE, false); c.add_child(ac); var at_ := Vector3(y + 1., g.H(y + 1., 52.), 52.); c.position = at_; c.rotation.y = .5; if w[0] in ["clicker", "fox", "leopard", "monkey", "hornwasp"]: Beast.legs(ac, {"ph": 0., "g": 0.}, 0., .1)
 				else: ac.play("w_stand")
-				g.ui.hud.visible = false; g.P.visible = false; g.state = "film"; g.film = null; g.cine.position = at_ + Vector3(.5, 1.25 if w[1] > 2. else .7, w[1]); g.cine.look_at(at_ + Vector3(0, 1.0 if not w[0] in ["clicker", "fox"] else .4, 0)); g.cine.priority = 60; g.state = "paused"; await hold(50); await shot(w[0]); g.cine.priority = 0; g.state = "play"; g.ui.hud.visible = true; g.P.visible = true; c.queue_free()
+				g.ui.hud.visible = false; g.P.visible = false; g.state = "film"; g.film = null; g.cine.position = at_ + Vector3(.5, 1.25 if w[1] > 2. else .7, w[1]); g.cine.look_at(at_ + Vector3(0, 1.0 if not w[0] in ["clicker", "fox", "leopard", "monkey", "hornwasp"] else .4, 0)); g.cine.priority = 60; g.state = "paused"; await hold(50); await shot(w[0]); g.cine.priority = 0; g.state = "play"; g.ui.hud.visible = true; g.P.visible = true; c.queue_free()
 		"pages":
 			for p in ["map", "side", "films", "inn"]: g.ui.inn = b.CFG.inn; g.ui.screen(p); await hold(20); await shot(p); g.ui.close_all(); g.state = "play"
 			g.go_to(Vector3(b.CFG.door[0][1] - 2., 0, b.CFG.door[0][2] + 6.), PI); await hold(60); await shot("door"); g.S.time = 23.; g.life.n = 1.; await hold(60); await shot("door_night")

@@ -40,7 +40,7 @@ func go():
 		for st in q.steps:
 			var pts := []; if st.has("at") and st.at is Array: pts = st.at if st.at[0] is Array else [st.at]
 			for p in pts: if spot_ok(p, "%s %s %s" % [id, st.k, p], 1.0) == "inside" and st.k not in ["hold", "kill"]: fail("%s %s %s inside something, try %s" % [id, st.k, p, clear_(p)]) if st.get("look", "none") not in ["none", "rune"] else 0
-			if st.has("good"): if st.good.any(func(i): return st.looks[i] != "ring_ok"): fail(id + " calls the wrong ones good")
+			if st.has("good"): if st.good.any(func(i): return st.looks[i] != st.looks[st.good[0]]): fail(id + " calls the wrong ones good")
 			for p in st.get("pts", []): if spot_ok(p, "%s %s %s" % [id, st.k, p], .9) == "inside": fail("%s point %s inside something" % [id, p])
 			if st.get("npc") and Q.person(st.npc) == null: fail(id + " person " + st.npc)
 	var W = g.wilds
@@ -70,8 +70,9 @@ func go():
 		if id[0] == "a": S.step = g.at("ch08_4"); S.level = maxi(S.level, 61)
 		if id[0] == "f": S.step = g.at("ch07_5"); S.level = maxi(S.level, 54)
 		if id[0] == "r": S.step = g.at("ch06_5"); S.level = maxi(S.level, 47)
-		if id in ["m15", "m16"] and Q.person(q.by) == null: S.sqd.append("m05"); Wildland.at[9].setup({})
+		if id in ["m15", "m16", "n15", "n16"] and Q.person(q.by) == null: S.sqd.append(id[0] + "05"); Wildland.at[9 if id[0] == "m" else 10].setup({})
 		if id[0] == "m": S.level = maxi(S.level, 14)
+		if id[0] == "n": S.step = g.at("ch02_5"); S.level = maxi(S.level, 24); S.weapon = maxi(S.weapon, 1)
 		if id in ["u19", "u20"]: S.gems = ["emerald", "moonstone", "topaz", "amethyst"]
 		if id in ["d19", "d20"]: S.gems = ["emerald", "moonstone", "topaz", "amethyst", "sapphire"]
 		if id in ["a19", "a20"]: S.gems = Lands.GEM.duplicate()
@@ -94,6 +95,18 @@ func go():
 			stuck += 1; if stuck > 700: fail("%s stuck at step %d %s" % [id, last, st.k]); print(g.P.position, Q.target(id), L.get("go"), L.get("npc", []).map(func(b): return [b.position, b.sp])); break
 			if st.get("night"): S.time = 23.; g.life.n = 1.
 			match st.k:
+				"turn": # walk to each stone and turn it, along the shortest way there is
+					var todo := [[S.sq[id].got.map(func(v): return int(v)), []]]; var seen := {}; var way := []
+					while todo.size():
+						var c: Array = todo.pop_front(); if c[0].all(func(v): return v == 0): way = c[1]; break
+						if seen.has(str(c[0])): continue
+						seen[str(c[0])] = 1
+						for k in st.at.size():
+							var m: Array = c[0].duplicate(); for z in [k] + st.link[k]: m[z] = (m[z] + 1) % int(st.n)
+							todo.append([m, c[1] + [k]])
+					if way.is_empty(): await wait(60); continue
+					await to(Vector3(st.at[way[0]][0] + .9, 0, st.at[way[0]][1] + .5)); var tn = g.nearest(); if tn.is_empty(): fail("%s no stone %d" % [id, way[0]]); break
+					tn.go.call(); await wait(20)
 				"find", "use", "order", "talk", "fish", "race":
 					if st.has("npc"):
 						var o = Q.person(st.npc); o.inside = false; o.hide = false; o.a.visible = true; await to(o.position + Vector3(1.5, 0, .8)); (U.meet(o) if o.soul.size() > 9 else U.talk(key_(st.npc))); await wait(2); if o.soul.size() < 10: for z in 12: if press(["Next"]): await wait(1)

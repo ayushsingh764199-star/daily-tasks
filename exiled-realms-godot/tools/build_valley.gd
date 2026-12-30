@@ -1,8 +1,8 @@
 extends Node3D
 ## Turns what tools/make/valley.py and blossom.py wrote into the files the game loads: world/valley/*. Run once: godot res://tools/build_valley.tscn
-var land: String = "grove" if "grove" in OS.get_cmdline_user_args() else "exile" if "exile" in OS.get_cmdline_user_args() else "waste" if "waste" in OS.get_cmdline_user_args() else "frost" if "frost" in OS.get_cmdline_user_args() else "swamp" if "swamp" in OS.get_cmdline_user_args() else "desert" if "desert" in OS.get_cmdline_user_args() else "under" if "under" in OS.get_cmdline_user_args() else "caldera" if "caldera" in OS.get_cmdline_user_args() else "valley"
+var land: String = "jungle" if "jungle" in OS.get_cmdline_user_args() else "grove" if "grove" in OS.get_cmdline_user_args() else "exile" if "exile" in OS.get_cmdline_user_args() else "waste" if "waste" in OS.get_cmdline_user_args() else "frost" if "frost" in OS.get_cmdline_user_args() else "swamp" if "swamp" in OS.get_cmdline_user_args() else "desert" if "desert" in OS.get_cmdline_user_args() else "under" if "under" in OS.get_cmdline_user_args() else "caldera" if "caldera" in OS.get_cmdline_user_args() else "valley"
 var lava: bool = land == "caldera"
-var V: String = {"valley": "/home/claude/vraw/", "caldera": "/home/claude/craw/", "under": "/home/claude/uraw/", "desert": "/home/claude/draw/", "swamp": "/home/claude/braw/", "frost": "/home/claude/fraw/", "waste": "/home/claude/araw/", "exile": "/home/claude/xraw/", "grove": "/home/claude/graw/"}[land]
+var V: String = {"valley": "/home/claude/vraw/", "caldera": "/home/claude/craw/", "under": "/home/claude/uraw/", "desert": "/home/claude/draw/", "swamp": "/home/claude/braw/", "frost": "/home/claude/fraw/", "waste": "/home/claude/araw/", "exile": "/home/claude/xraw/", "grove": "/home/claude/graw/", "jungle": "/home/claude/jraw/"}[land]
 var W: String = "res://world/%s/" % land
 var B: PackedByteArray
 func v3(a) -> PackedVector3Array:
@@ -56,19 +56,19 @@ func _ready():
 	var root := Node3D.new(); root.name = land.capitalize(); var mats := {}
 	for o in J.meshes:
 		if not mats.has(o.mat): mats[o.mat] = mat(o.mat)
-		var mi := MeshInstance3D.new(); mi.name = o.mat; mi.mesh = mesh(v3(o.P), v3(o.N), v2(o.U), grey(o.A), B.slice(o.I[0], o.I[0] + o.I[1] * 4).to_int32_array()); mi.material_override = mats[o.mat]; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if o.mat in ["lit", "flame", "moonw", "gold", "iron", "silver", "lattice", "magma", "web", "cave", "crys_v", "crys_c", "crys_r"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; root.add_child(mi, true); mi.owner = root
+		var mi := MeshInstance3D.new(); mi.name = o.mat; mi.mesh = mesh(v3(o.P), v3(o.N), v2(o.U), grey(o.A), B.slice(o.I[0], o.I[0] + o.I[1] * 4).to_int32_array()); mi.material_override = mats[o.mat]; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if o.mat in ["lit", "flame", "moonw", "gold", "iron", "silver", "lattice", "magma", "web", "vine", "fall", "cave", "crys_v", "crys_c", "crys_r"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; root.add_child(mi, true); mi.owner = root
 		if o.mat in ["gold", "iron", "flame", "cloth_r", "cloth_b"]: mi.visibility_range_end = 110.
-		if o.mat == "web": mi.visibility_range_end = 90.
+		if o.mat in ["web", "vine"]: mi.visibility_range_end = 90.
 		if o.mat == "lattice": mi.visibility_range_end = 55.
 	var ps := PackedScene.new(); ps.pack(root); print("valley ", ResourceSaver.save(ps, W + land + ".scn", ResourceSaver.FLAG_COMPRESS))
 	for q in [["heights", 768, Image.FORMAT_RF], ["layers", 768, Image.FORMAT_RGBA8], ["tint", 768, Image.FORMAT_RGBA8], ["tops", 3072, Image.FORMAT_R8]]: ResourceSaver.save(Image.create_from_data(q[1], q[1], false, q[2], FileAccess.get_file_as_bytes(V + q[0] + ".bin")), W + q[0] + ".res", ResourceSaver.FLAG_COMPRESS)
 	var pl := FileAccess.get_file_as_bytes(V + "plants.bin"); var wd := 4096; pl.resize(ceili(pl.size() / float(wd)) * wd); ResourceSaver.save(Image.create_from_data(wd, pl.size() / wd, false, Image.FORMAT_R8, pl), W + "plants.res", ResourceSaver.FLAG_COMPRESS)
 	if land == "exile": get_tree().quit(); return # it borrows the trees of the wasteland
-	B = FileAccess.get_file_as_bytes(V + "trees.bin"); var lm: ShaderMaterial = load("res://mat/leaf.tres").duplicate(); var ln: String = {"valley": "blossom", "caldera": "cinder", "under": "crystal", "desert": "palm", "swamp": "cypress", "frost": "snowfir", "waste": "gnarl", "grove": "shroom"}[land]
+	B = FileAccess.get_file_as_bytes(V + "trees.bin"); var lm: ShaderMaterial = load("res://mat/leaf.tres").duplicate(); var ln: String = {"valley": "blossom", "caldera": "cinder", "under": "crystal", "desert": "palm", "swamp": "cypress", "frost": "snowfir", "waste": "gnarl", "grove": "shroom", "jungle": "jungle"}[land]
 	if land == "under": lm = ShaderMaterial.new(); lm.shader = load("res://mat/crystal.gdshader"); lm.set_shader_parameter("mixed", 1.); lm.set_shader_parameter("hue_a", Color("#8a5cf0")); lm.set_shader_parameter("hue_b", Color("#58b4f0"))
 	elif land == "grove": lm = ShaderMaterial.new(); lm.shader = load("res://mat/mushroom.gdshader"); lm.set_shader_parameter("mixed", 1.); lm.set_shader_parameter("hue_a", Color("#7a44d8")); lm.set_shader_parameter("hue_b", Color("#24a6c4"))
 	else: lm.set_shader_parameter("tex", load("res://tex/%s.png" % ln))
-	ResourceSaver.save(lm, "res://mat/%s.tres" % ln); lm = load("res://mat/%s.tres" % ln); var tn: String = {"valley": "tree_b%d", "caldera": "tree_c%d", "under": "tree_u%d", "desert": "tree_s%d", "swamp": "tree_w%d", "frost": "tree_f%d", "waste": "tree_a%d", "grove": "tree_g%d"}[land]; var i := 0
+	ResourceSaver.save(lm, "res://mat/%s.tres" % ln); lm = load("res://mat/%s.tres" % ln); var tn: String = {"valley": "tree_b%d", "caldera": "tree_c%d", "under": "tree_u%d", "desert": "tree_s%d", "swamp": "tree_w%d", "frost": "tree_f%d", "waste": "tree_a%d", "grove": "tree_g%d", "jungle": "tree_j%d"}[land]; var i := 0
 	for t in JSON.parse_string(FileAccess.get_file_as_string(V + "trees.json")):
 		var a: ArrayMesh = mesh(v3(t.P), v3(t.N), v2(t.U), grey(t.A), B.slice(t.I[0], t.I[0] + t.I[1] * 4).to_int32_array()); a.surface_set_material(0, mat("stem") if land == "grove" else load("res://mat/cave.tres" if land == "under" else "res://mat/treebark.tres")); ResourceSaver.save(a, W + tn % i + "_trunk.res", ResourceSaver.FLAG_COMPRESS)
 		var f := B.slice(t.LC[0], t.LC[0] + t.LC[1] * 4).to_float32_array(); var c := PackedColorArray(); for k in f.size() / 4: c.append(Color(f[k * 4], f[k * 4 + 1], f[k * 4 + 2], f[k * 4 + 3]))

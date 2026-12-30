@@ -65,3 +65,6 @@
 - **The grove is beside the story.** It can be visited from the beginning, nothing in the chapters needs it, and its end does not touch the end of the main story. The kit's road from the Haunted Forest is the way in.
 - **The twelfth bed** is a hook for the Emerald Jungle, where the kit wants a scout to be rescued.
 - **It is always dusk there**, so the lamps burn by day too.
+- **The Man Who Cut the Rope** (0.25.0). The kit gives the jungle no guardian, only side quests: gather rope and mend the bridge, escort a scout, three herbs without disturbing nests, the tablet behind the waterfall, the water puzzle of the temple. The builder joined them into one story: Teague Marlow cut a bridge to save forty houses while his daughter Robin was still on it. She is the sleeper of the twelfth bed. Teague, Robin and the townspeople are new and not in the kit. He is a small villain, not a guardian.
+- **The rain can be stopped.** After the story of the jungle it never rains there again, three waterfalls are gone and the river is half a metre lower. This is the first place that the player changes for good.
+- **A leopard is a warning first.** The kit asks for territorial wildlife with an escape zone: there are four to five seconds to walk out of the ring.

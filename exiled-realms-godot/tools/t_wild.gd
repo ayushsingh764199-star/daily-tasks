@@ -29,6 +29,12 @@ func land(b):
 		g.go_to(Vector3(X, 0, 150.)); await wait(3); g.P.inv = 0.; W.puff(g.P.position, true); for k in 130: await T.physics_frame
 		ok(W.haze > .3 and g.P.hp < g.stat().hp, "a pink cloud hides everything and stings (%.2f, %.2f)" % [W.haze, g.P.hp / g.stat().hp]); W.haze = 0.; g.P.hp = g.stat().hp; W.puff(g.P.position + Vector3(9, 0, 0), true); for k in 130: await T.physics_frame
 		ok(W.haze == 0. and g.P.hp >= g.stat().hp * .99, "whoever walks away is not touched")
+	if b.CFG.has("rain"):
+		ok(W.rain.emitting and W.loops.size() == 2 + Wildland.data_[i].falls.size(), "it rains, and the falls can be heard"); var st: Array = Wildland.data_[i].stream; var mid: int = st.size() / 2 + 6
+		g.go_to(Vector3(st[mid][0], 0, st[mid][1])); await wait(10); var x0: float = g.P.position.x; await wait(60); ok(g.P.position.x - x0 > .8, "the river carries him to the east (%.1f m)" % (g.P.position.x - x0))
+		g.go_to(Vector3(X - 6., 0, -150.)); await wait(5); for f in g.foes(): f.gone()
+		W.crouch(PI, 1.5); ok(W.cat != null, "a leopard crouches"); await wait(110); ok(g.foes().any(func(f): return f.type == "leopard"), "whoever stays in its house has to fight"); for f in g.foes(): f.gone()
+		g.go_to(Vector3(X - 6., 0, -150.)); W.crouch(PI, 1.5); ok(W.cat != null, "it says so again"); g.P.position += Vector3(0, 0, 14.); await wait(110); ok(not g.foes().any(func(f): return f.type == "leopard") and (W.cat == null or not W.cat.hold), "whoever walks out of the ring is let go"); if W.cat: W.cat.queue_free(); W.cat = null
 	# a night attack
 	g.go_to(Vector3(X, 0, 30.)); g.start_raid(); await wait(5); ok(g.fight.size() and int(g.fight.land) == i and g.foes().filter(func(f): return f.hp > 0).size() >= 3, "%s can be attacked at night" % Lands.TOWN[i]); for k in 60 * 40:
 		await wait(1); if g.fight.is_empty(): break
@@ -50,6 +56,20 @@ func land(b):
 					else: for x in st.at.size(): var ps: Array = Q.live[q.id].props.filter(func(p): return p.label != null); ps[0].use.call(ps[0]); await wait(2)
 				"use": Q.live[q.id].props[0].use.call(Q.live[q.id].props[0])
 				"order": for x in st.right: Q.tune(q.id, x); await wait(2)
+				"turn":
+					for x in st.at.size(): ok(Q.live[q.id].props.size() == st.at.size(), "a stone to turn")
+					var seen := {}; var todo := [[st.at.map(func(p): return int(p[2])), []]]; var way = null # find the shortest way
+					while todo.size() and way == null:
+						var c: Array = todo.pop_front()
+						if c[0].all(func(v): return v == 0): way = c[1]; break
+						if seen.has(str(c[0])): continue
+						seen[str(c[0])] = 1
+						for k in st.at.size():
+							var m: Array = c[0].duplicate(); for z in [k] + st.link[k]: m[z] = (m[z] + 1) % int(st.n)
+							todo.append([m, c[1] + [k]])
+					ok(way != null, "%s: the stones can be solved" % q.id)
+					if way != null: for k in way: Q.turn(q.id, k)
+					await wait(90)
 				"talk": ok(Q.person(st.npc) != null, st.npc + " can be asked"); Q.next(q.id)
 				"fish": for x in st.n: Q.fished(q.id); await wait(1)
 				"kill", "hold":
@@ -66,18 +86,18 @@ func land(b):
 				"chase": for p in st.pts: for k in 60 * 12: g.P.position = Vector3(Q.live[q.id].o.position.x, g.P.position.y, Q.live[q.id].o.position.z) if Q.live.has(q.id) and Q.live[q.id].has("o") else g.P.position; await wait(1); if Q.at(q.id) != n: break
 				"duel":
 					for k in 90: await wait(1); if g.mini: break
-					ok(g.mini != null and g.mini.type == st.who, "%s: %s is waiting" % [q.id, st.who]); if g.film: g.film.skip(); await wait(5)
+					ok(g.mini != null and g.mini.type == st.who, "%s: %s is waiting (%s, film %s, home %s, fight %s, w %s, at %s, d %.1f)" % [q.id, st.who, g.state, g.film, g.home, g.fight.size(), Q.live[q.id].w if Q.live.has(q.id) else "-", Q.at(q.id), g.P.position.distance_to(to)]); if g.film: g.film.skip(); await wait(5)
 					g.respawn(); await wait(10); ok(Q.at(q.id) == n and g.mini == null, "whoever loses can come back"); g.ui.shut(); g.ui.close_all(); g.state = "play"; g.go_to(Vector3(to.x, 0, to.z + 40.)); await wait(5); g.go_to(Vector3(to.x, 0, to.z + 8.)); for k in 60: await wait(1); if g.mini: break
 					ok(g.mini != null, "and he is there again"); if g.film: g.film.skip(); await wait(5)
 					if g.mini: g.mini.cool = 0.; g.mini.hp = 0.; g.mini.die()
 					for k in 60 * 10: await wait(1); if Q.at(q.id) != n: break
-				"go": g.go_to(Vector3(st.at[0], 0, st.at[1])); await wait(3)
+				"go": if Q.at(q.id) == n: g.go_to(Vector3(st.at[0], 0, st.at[1])); await wait(3)
 				"film":
 					for k in 200: await wait(1); if g.film: break
 					ok(g.film != null and g.film.shots.size() >= 3, "%s: the film “%s” plays" % [q.id, st.film]); if g.film: for x in g.film.shots.size(): await wait(3); if g.film: g.film.next()
 			await wait(4); ok(not Quests.on(q.id) or Q.at(q.id) == n + 1, "%s step %d (%s) can be done" % [q.id, n, st.k])
 		Q.finish(q.id); await wait(4); ok(Quests.fin(q.id), q.id + " is finished")
-	ok(g.S.step == step0, "the story itself has not moved"); ok(b.after() and b.stage() == 2, nm + ": it is over"); ok(b.HOME.all(func(x): return Q.person(x[1]) != null), "whoever was away has come home"); ok(b.WHO.keys().all(func(x): return Trials.beaten(x) and x in Trials.open_()), "the villain can be challenged again")
+	ok(g.S.step == step0, "the story itself has not moved"); ok(b.after() and b.stage() == 2, nm + ": it is over"); ok(b.HOME.all(func(x): return Q.person(x[1]) != null), "whoever was away has come home"); if b.CFG.has("rain"): ok(not W.rain.emitting and g.wet(X + 8., -319.) < .3 and Wildland.fallen(X) > .4, "the rain has stopped and the river is lower"); ok(b.WHO.keys().all(func(x): return Trials.beaten(x) and x in Trials.open_()), "the villain can be challenged again")
 	for f in fk: ok(Lands.book(i).AFTER.size() == 8 and Lands.book(i).TOPIC[1].size() == 6, "people talk about it afterwards"); break
 	var L: Array = Pages.seen(); for k in b.FILMS: ok(L.any(func(x): return x[0] == b.FILMS[k][0]), "“%s” can be watched again" % b.FILMS[k][0])
 	for sh in Lands.reel(i).arrive() + b.FILMS.keys().reduce(func(a, k): return a + Lands.reel(i).film(k), []) + b.WHO.keys().reduce(func(a, k): return a + Lands.reel(i).meet(k, Vector3(X, 0, 0), 0.), []): if sh.text != "": ok(Voice.has(Voice.key(sh.get("by", "Story"), sh.text)), "spoken: " + sh.text)

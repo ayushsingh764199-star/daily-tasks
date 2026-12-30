@@ -1,5 +1,14 @@
 # Changes
 
+## 0.25.0 (part 9d: the Emerald Jungle)
+- **A second land beside the story, for level 20 and up.** Trees as high as towers, lianas, ferns, broken old walls, a river, four waterfalls, and rain that has not stopped for seven years. In the Haunted Forest, at the road into Lantern Hollow, follow the shining wet footprints. 15 places to find, 8 waystones, 14 chests.
+- **Canopy Crossing**: a town on pillars in the middle of the river, with four rope bridges. 25 houses, all open, more than 50 people with their own lives, an inn, a clinic, a covered market, and night attacks. Tala, Jori and Mina come from the design kit.
+- **16 side quests.** The first five tell one story, The Man Who Cut the Rope. The three from the kit are in it: Canopy Crossing, Herbal Remedy, The Lost Temple Tablet. It goes on from the twelfth bed of the Mushroom Grove.
+- **Teague Marlow**, a small villain with his own film, sad story, voice and five attacks. At the end the rain stops for good: the falls of the Sanctuary run dry, the river is lower, and somebody wakes up. The town bows, and something opens in the east.
+- **The jungle has rules.** When a leopard crouches you are standing in its house: walk out of the ring and it lets you go, stay and it comes. The river carries you along to the east.
+- New creatures: vine sentries, hornwasps, black leopards, and monkeys who harm nobody.
+- One new piece of music, sounds of rain, falling water and birds, three films and 84 new spoken lines. Friends can play all of it with you.
+
 ## 0.24.0 (part 9c: the Luminous Mushroom Grove)
 - **A new land beside the story, for level 8 and up.** Mushrooms as high as houses, small streams, a pool that shines, and a sky that is always five minutes before bed. In the Haunted Forest, east of Lantern Hollow, follow the small lights on the ground. 15 places to find, 8 waystones, 14 chests.
 - **Glowfen**: 24 round houses under mushroom roofs, all open, more than 50 people with their own lives, an inn, a herb lab, a lantern shop, and night attacks. Myra, Pell and Neve come from the design kit.

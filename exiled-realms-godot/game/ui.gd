@@ -1410,7 +1410,7 @@ func screen(n: String):
 			t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			v.add_child(t)
-			text.call("Open now: the Open Grassland, the Haunted Forest, Cherry Blossom Valley, the Lava Caldera, the Crystal Underworld, the Sunscorched Desert, Blackwater Swamp, Frost Peaks, the Cursed Wasteland, Sovereign’s Exile and the Luminous Mushroom Grove (from the Haunted Forest, follow the small lights). The other realms come in later updates.")
+			text.call("Open now: the Open Grassland, the Haunted Forest, Cherry Blossom Valley, the Lava Caldera, the Crystal Underworld, the Sunscorched Desert, Blackwater Swamp, Frost Peaks, the Cursed Wasteland, Sovereign’s Exile, the Luminous Mushroom Grove (from the Haunted Forest, follow the small lights) and the Emerald Jungle (from the road into Lantern Hollow, follow the wet steps). The other realms come in later updates.")
 		"journal":
 			head.call("Journal")
 			Pages.journal(self, v)

@@ -14,7 +14,7 @@ static var west := false # is the camera in Cherry Blossom Valley?
 static var realm := 0 # the number of the land the camera is in
 const EDGE := {"x": 332., "s": 206., "n": 462.}
 static func wet(x: float, z: float) -> float: # how deep the water is here
-	return 0. if Exile.here(x) else maxf(0., -.55 - H(x, z))
+	return 0. if Exile.here(x) else maxf(0., -.55 - Wildland.fallen(x) - H(x, z))
 ## Where the hero is on the map. In a house, that is its front door.
 static func here() -> Vector3:
 	return I.home.door if I.home else P.position
@@ -525,10 +525,14 @@ const LOOKS := [ # meadow at dawn, forest at night, the ossuary under the moon
 	# the grove: the last five minutes before bed
 	{"top": "#141238", "mid": "#3f3f7c", "low": "#7a5ea0", "sun_c": "#d8d0ff", "sun": "#b8b4f4", "e": 1.25, "dir": Vector3(-.42, .74, .34), "amb": 2.6, "fog": "#3c4470", "dens": .0088, "hd": .030, "exp": 1.0, "cl": .40, "cc": "#3a3468", "st": .7, "rim": "#c8b0ff", "disc": .0, "moon": .35},
 	# the Sporepool
-	{"top": "#0b0c24", "mid": "#2c3a66", "low": "#3a6a8a", "sun_c": "#d0f0ff", "sun": "#a8d8f4", "e": 1.1, "dir": Vector3(.30, .80, .40), "amb": 2.6, "fog": "#2a4866", "dens": .0100, "hd": .034, "exp": 1.05, "cl": .30, "cc": "#22305a", "st": .8, "rim": "#a8e8ff", "disc": .0, "moon": .5}]
+	{"top": "#0b0c24", "mid": "#2c3a66", "low": "#3a6a8a", "sun_c": "#d0f0ff", "sun": "#a8d8f4", "e": 1.1, "dir": Vector3(.30, .80, .40), "amb": 2.6, "fog": "#2a4866", "dens": .0100, "hd": .034, "exp": 1.05, "cl": .30, "cc": "#22305a", "st": .8, "rim": "#a8e8ff", "disc": .0, "moon": .5},
+	# the jungle: a green roof, and rain
+	{"top": "#5c6f70", "mid": "#879a92", "low": "#aeb9a4", "sun_c": "#fbffe8", "sun": "#eee8c4", "e": 1.15, "dir": Vector3(.36, .80, .30), "amb": 1.35, "fog": "#84968c", "dens": .0085, "hd": .026, "exp": 1.0, "cl": .92, "cc": "#6f8a80", "st": .0, "rim": "#d8ffc0", "disc": .0, "moon": .0},
+	# the Sunken Sanctuary
+	{"top": "#34474a", "mid": "#647f7a", "low": "#8fa89a", "sun_c": "#f0fff0", "sun": "#d4e4c8", "e": 1.1, "dir": Vector3(-.30, .82, .36), "amb": 1.4, "fog": "#5c7670", "dens": .0100, "hd": .032, "exp": 1.03, "cl": .85, "cc": "#48685e", "st": .0, "rim": "#b8ffd8", "disc": .0, "moon": .0}]
 func look(f: float, a: float, dk: float, n := 0.):
-	var D2: Dictionary = LOOKS[[2, 2, 6, 8, 10, 12, 14, 16, 18, 20][realm]]
-	var D0: Dictionary = LOOKS[[0, 4, 5, 7, 9, 11, 13, 15, 17, 19][realm]]
+	var D2: Dictionary = LOOKS[[2, 2, 6, 8, 10, 12, 14, 16, 18, 20, 22][realm]]
+	var D0: Dictionary = LOOKS[[0, 4, 5, 7, 9, 11, 13, 15, 17, 19, 21][realm]]
 	var c := func(k):
 		return Color(D0[k]).lerp(Color(LOOKS[3][k]), n).lerp(Color(LOOKS[1][k]), f).lerp(Color(D2[k]), a)
 	var m := func(k):
@@ -966,7 +970,7 @@ func respawn():
 	if by != "" and not testing and not party.guest():
 		ui.screen("fallen")
 func music():
-	fx.sing("bride" if boss is Vespera else "bell" if boss is Bellkeeper else "nyx" if boss is Nyx else "king" if boss is King else "puppeteer" if boss is Puppeteer else "abaddon" if boss is Abaddon else "unborn" if boss is Unborn else "aurevon" if boss is Aurevon else "boss%d" % maxi(1, boss.phase) if boss else "boss1" if mini else "fight" if not fight.is_empty() or deep or quests.live.values().any(func(L): return L.w >= 0 and L.foes.size() > 2) else "forest" if forest(P.position.z) > .5 else ["meadow", "valley", "caldera", "under", "desert", "swamp", "frost", "waste", "exile", "grove"][Lands.now()])
+	fx.sing("bride" if boss is Vespera else "bell" if boss is Bellkeeper else "nyx" if boss is Nyx else "king" if boss is King else "puppeteer" if boss is Puppeteer else "abaddon" if boss is Abaddon else "unborn" if boss is Unborn else "aurevon" if boss is Aurevon else "boss%d" % maxi(1, boss.phase) if boss else "boss1" if mini else "fight" if not fight.is_empty() or deep or quests.live.values().any(func(L): return L.w >= 0 and L.foes.size() > 2) else "forest" if forest(P.position.z) > .5 else ["meadow", "valley", "caldera", "under", "desert", "swamp", "frost", "waste", "exile", "grove", "jungle"][Lands.now()])
 # --- every step ---
 func _physics_process(dt: float):
 	if state == "load" or (state == "paused" and not party.live()): # with friends, the world never stops

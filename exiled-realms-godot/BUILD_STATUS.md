@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.24.0, 30 December 2026. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.25.0, 31 December 2026. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -9,12 +9,15 @@ Version 0.24.0, 30 December 2026. The order of work is in `PLAN.md`. Follows `07
 | 2 | Local Wi-Fi rooms: 2, then 4, then 8 players, AI fills empty places | One open world for up to 8 (0.15.0), with companions in the empty places. Tested with four copies on one computer. **Gate still open:** needs real phones |
 | 3 | All eight heroes with their own models, moves and weapons | Playable (0.11.0): seven new models, seven weapon families in six forms, 28 special attacks, voices. Personal quests: 0.23.0. Armour looks since 0.22.0. Old note: armour looks for the seven, skill trees |
 | 4 | Regions and guardians 1 to 5 | Guardians 1 to 8 are built, and Aurevon (phase 6). Cherry Blossom Valley with Vespera (0.12.0) and the Lava Caldera with the Bellkeeper (0.13.0) are built. The Crystal Underworld with Nyx came in 0.16.0, the Sunscorched Desert with the Forgotten King in 0.17.0, Blackwater Swamp with the Puppeteer in 0.18.0, Frost Peaks with Abaddon in 0.19.0, the Cursed Wasteland with the Unborn God in 0.20.0. Not built: the valley and caldera weapons and armour from the kit |
-| 5 | Other regions, all 46 NPCs, 48 weapons, 240 armour pieces, guardians 5 to 8 | 48 weapons and 240 pieces are in (0.22.0). Luminous Mushroom Grove (0.24.0); five regions are missing |
+| 5 | Other regions, all 46 NPCs, 48 weapons, 240 armour pieces, guardians 5 to 8 | 48 weapons and 240 pieces are in (0.22.0). Luminous Mushroom Grove (0.24.0) and Emerald Jungle (0.25.0); four regions are missing |
 | 6 | Sovereign's Exile, Aurevon, endings (plan for the last battle: `FINALE.md`), New Game+ | The Exile, Aurevon, the last battle and the end are built (0.21.0). New Game+ is only the simple "Walk the exile again"; more in part 10 |
 | 7 | Final art, sound, speed, store checks | Not started |
 
 ## Tested
 
+- 0.25.0: `tools/t_wild.gd` now checks every land beside the story. For the Emerald Jungle: the houses, people, inn, a night attack, all 16 quests from the first step to the last by jumping from place to place, Teague lost once and won once, the rain, the pull of the river, the leopard (whoever stays must fight, whoever leaves is let go), that the rain stops and the river is lower afterwards, and old saves. `tools/qtest.gd` played the same 16 through the buttons. `tools/duo_wild.gd -- --test host 10`: a friend picks the herbs, meets Teague, sees the film and is paid, 22 checks.
+- 0.25.0: Teague at level 20 with the gear he asks for (temper 8): the test script won 9 of 10 at strength 0.80, with 13 to 26% health left at the worst moment; with temper 6, 5 of 6. `tools/budget.gd`: 5 places on all four settings, all inside the limits.
+- 0.25.0 not tested: walking through a quest in real time, a real phone, how the voices, the music and the rain sound.
 - 0.24.0: `tools/t_wild.gd` checks the Mushroom Grove and plays all 16 quests from the first step to the last by jumping from place to place, with the villain lost once and won once, the film, the children who come home, the inn, a night attack, the clouds, and that old saves keep their waystones. `tools/qtest.gd` played the same 16 through the buttons. `tools/duo_wild.gd`: a friend picks the mushrooms, meets Osmund, sees the film and is paid, 22 checks. Osmund at level 10 with the gear he asks for: the test script won 10 of 10 at strength 1.45, with 11 to 52% health left at the worst moment (1 of 10 at 1.65). `tools/budget.gd`: 5 places on four levels, all inside the limits. Pictures of the places, the people, all films and the map.
 - 0.24.0 not tested: walking through a quest in real time, a real phone, how the new voices and the music sound. A small script slept once in all ten inns.
 - 0.23.0: `tools/t_oaths.gd` plays all eight personal quests from the first step to the last, by jumping from place to place; both answers of the puzzles, being seen and not being seen, and that only the right hero can go on. Nobody has walked through one in real time. A small calculation shows that the guards can be passed without being seen (43 seconds crouching, 22 upright). `tools/duo_oaths.gd`: a friend turns the stones, sees the guards and the film, and is paid, 18 checks. Pictures of all eight films and most quest places.

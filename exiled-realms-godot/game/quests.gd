@@ -704,7 +704,7 @@ func foes(L: Dictionary, kinds: Array, c: Vector3, lv: int, r: float, on_ := tru
 			x = c.x + sin(a) * r * .5
 			z = c.z + cos(a) * r * .5
 		var big := i == kinds.size()
-		var k: String = kinds[i] if not big else boss[0] if boss[0] in ["sentry", "crawler", "hollow", "echo", "threadling", "cwolf", "sentinel", "stalker", "husk", "sandsentry", "croc", "marion", "drowner", "hound", "wail", "rime", "withered", "voidling", "graven", "clicker", "sporeling"] else "wolf" if boss[0].begins_with("wolf") else "revenant" if boss[0] == "revenant" else "raider"
+		var k: String = kinds[i] if not big else boss[0] if boss[0] in ["sentry", "crawler", "hollow", "echo", "threadling", "cwolf", "sentinel", "stalker", "husk", "sandsentry", "croc", "marion", "drowner", "hound", "wail", "rime", "withered", "voidling", "graven", "clicker", "sporeling", "viner", "hornwasp"] else "wolf" if boss[0].begins_with("wolf") else "revenant" if boss[0] == "revenant" else "raider"
 		var f := Foe.new().setup(k, x, z, Game.I.foe_level(lv + 2) if not big else Game.rival(lv), on_)
 		if big:
 			f.grow(boss)
@@ -750,6 +750,39 @@ func thing(look: String, p: Array, L: Dictionary, made := false) -> Dictionary:
 		"paw":
 			for q in [[0, 0, .13], [-.12, .16, .06], [0, .2, .06], [.12, .16, .06]]:
 				add.call(cyl(q[2], q[2], .02), flat("#2a1c12"), Vector3(q[0], .03, q[1]))
+		"coil":
+			for q in 3:
+				var tr := TorusMesh.new()
+				tr.inner_radius = .16
+				tr.outer_radius = .27
+				add.call(tr, M.call("hay"), Vector3(.02 * q, .06 + .09 * q, 0), Vector3(.05 * q, q, 0))
+			y = .8
+		"anchor":
+			add.call(cyl(.13, .17, 1.3, 9), M.call("timber"), Vector3(0, .6, 0))
+			for q in 4:
+				add.call(cyl(.17, .17, .05, 10), M.call("hay"), Vector3(0, .72 + .07 * q, 0), Vector3(.12, 0, .08))
+			y = 1.5
+		"nest": # from above it is as white as the flowers
+			for q in 10:
+				var an := q * .63
+				add.call(cyl(.02, .02, .30, 5), M.call("hay"), Vector3(sin(an) * .19, .07 + .03 * (q % 3), cos(an) * .19), Vector3(1.5, an + 1.2, 0))
+			for q in 4:
+				add.call(ball(.055), flat("#e8f0f4"), Vector3(.075 * cos(q * 1.57), .12, .075 * sin(q * 1.57)))
+			add.call(ball(.08), flat("#3f7a9a"), Vector3(.16, .20, .02))
+			add.call(ball(.05), flat("#e8b04a"), Vector3(.21, .28, .02))
+		"wetfoot":
+			for q in [[0., 0., 1.], [.20, .46, -1.]]:
+				add.call(cyl(.055, .055, .02), Boss.glow("#9affc8", 1.1), Vector3(q[0], .03, q[1] + .10))
+				add.call(cyl(.075, .075, .02), Boss.glow("#9affc8", 1.1), Vector3(q[0], .03, q[1] - .10))
+				for z in 4:
+					add.call(cyl(.022, .022, .02, 6), Boss.glow("#9affc8", 1.1), Vector3(q[0] + (z - 1.5) * .042, .03, q[1] - .21 + .008 * z * q[2]))
+		"goat":
+			var gt := Beast.new().setup("ibex", Vector3.ZERO, .9)
+			gt.hold = true
+			gt.position = Vector3(-1.1, 0, -1.4)
+			gt.a.rotation.y = .6
+			g.add_child(gt)
+			y = 1.2
 		"pawglow":
 			for q in [[0, 0, .10], [-.09, .13, .045], [0, .16, .045], [.09, .13, .045]]:
 				add.call(cyl(q[2], q[2], .02), Boss.glow("#8ff4ff", 1.6), Vector3(q[0], .03, q[1]))
