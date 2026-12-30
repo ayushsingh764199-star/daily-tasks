@@ -31,7 +31,8 @@ func go():
 	await process_frame; await process_frame
 	while current_scene == null or current_scene.state == "load": await process_frame
 	g = current_scene; g.testing = true; U = g.ui; var a := OS.get_cmdline_user_args(); var only := a.slice(a.find("--test") + 1); var s = g.FRESH.duplicate(true); s.step = g.at("ch01_5"); s.level = 14; s.weapon = 1; s.armour = 2; s.horse = true; s.pos = [0, 15]; s.time = 10.; g.begin(s); S = g.S; g.Engine if false else null; await wait(5)
-	var Q = g.quests; Valley.open(); Caldera.open(); Underworld.open(); Desert.open(); Swamp.open(); Frost.open(); Waste.open(); await wait(3)
+	var Q = g.quests; Valley.open(); Caldera.open(); Underworld.open(); Desert.open(); Swamp.open(); Frost.open(); Waste.open(); for b in Lands.EXTRA: Wildland.open(b.N).back()
+	await wait(3)
 	for id in Q.all:
 		var q: Dictionary = Q.all[id]; if Q.person(q.by) == null: fail(id + " giver missing " + q.by)
 		var it: String = q.get("item", ""); if it != "":
@@ -39,6 +40,7 @@ func go():
 		for st in q.steps:
 			var pts := []; if st.has("at") and st.at is Array: pts = st.at if st.at[0] is Array else [st.at]
 			for p in pts: if spot_ok(p, "%s %s %s" % [id, st.k, p], 1.0) == "inside" and st.k not in ["hold", "kill"]: fail("%s %s %s inside something, try %s" % [id, st.k, p, clear_(p)]) if st.get("look", "none") not in ["none", "rune"] else 0
+			if st.has("good"): if st.good.any(func(i): return st.looks[i] != "ring_ok"): fail(id + " calls the wrong ones good")
 			for p in st.get("pts", []): if spot_ok(p, "%s %s %s" % [id, st.k, p], .9) == "inside": fail("%s point %s inside something" % [id, p])
 			if st.get("npc") and Q.person(st.npc) == null: fail(id + " person " + st.npc)
 	var W = g.wilds
@@ -68,6 +70,8 @@ func go():
 		if id[0] == "a": S.step = g.at("ch08_4"); S.level = maxi(S.level, 61)
 		if id[0] == "f": S.step = g.at("ch07_5"); S.level = maxi(S.level, 54)
 		if id[0] == "r": S.step = g.at("ch06_5"); S.level = maxi(S.level, 47)
+		if id in ["m15", "m16"] and Q.person(q.by) == null: S.sqd.append("m05"); Wildland.at[9].setup({})
+		if id[0] == "m": S.level = maxi(S.level, 14)
 		if id in ["u19", "u20"]: S.gems = ["emerald", "moonstone", "topaz", "amethyst"]
 		if id in ["d19", "d20"]: S.gems = ["emerald", "moonstone", "topaz", "amethyst", "sapphire"]
 		if id in ["a19", "a20"]: S.gems = Lands.GEM.duplicate()
@@ -123,6 +127,11 @@ func go():
 						for e in L.foes:
 							if is_instance_valid(e) and e.hp > 0: e.die()
 				"chase": await to(Q.target(id)); await wait(8)
+				"duel":
+					await to(Q.target(id) + Vector3(0, 0, 9)); await wait(4)
+					if g.film: g.film.skip(); await wait(3)
+					if g.mini and g.mini.hp > 0: g.mini.cool = 0.; g.mini.hp = 0.; g.mini.die(); await wait(60)
+				"film": await to(Q.target(id) + Vector3(0, 0, 6)); await wait(3); if g.film: await wait(5); g.film.skip(); await wait(3)
 			await wait(1)
 		if not Q.fin(id) and not id in S.bdone: fail(id + " not finished"); if Q.on(id): Q.stop(id); S.sq.erase(id)
 		else: print("ok ", id, " ", q.t)

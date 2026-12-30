@@ -190,7 +190,7 @@ func tick(dt: float):
 	n = move_toward(n, w, dt * .5)
 	if G.state == "film" or absf(n - w) > .5:
 		n = w
-	shine(maxf(n, Game.forest(G.cam.global_position.z)))
+	shine(maxf(maxf(n, Lands.lamps()), Game.forest(G.cam.global_position.z)))
 	if bells > 0:
 		bell_t -= dt
 		if bell_t <= 0:

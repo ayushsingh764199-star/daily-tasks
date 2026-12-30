@@ -14,7 +14,7 @@ static var west := false # is the camera in Cherry Blossom Valley?
 static var realm := 0 # the number of the land the camera is in
 const EDGE := {"x": 332., "s": 206., "n": 462.}
 static func wet(x: float, z: float) -> float: # how deep the water is here
-	return 0. if x < -15000. else maxf(0., -.55 - H(x, z))
+	return 0. if Exile.here(x) else maxf(0., -.55 - H(x, z))
 ## Where the hero is on the map. In a house, that is its front door.
 static func here() -> Vector3:
 	return I.home.door if I.home else P.position
@@ -300,12 +300,13 @@ func _ready():
 	data.sites.append_array(Ash.SITES)
 	data.shrines.append_array(Last.SHRINES)
 	data.sites.append_array(Last.SITES)
+	Wildland.join()
 	if FileAccess.file_exists("user://settings.json"):
 		var c = JSON.parse_string(FileAccess.get_file_as_string("user://settings.json"))
 		if c is Dictionary:
 			cfg.merge(c, true)
 			cfg.fps = int(cfg.fps)
-	Lands.awake = [true, false, false, false, false, false, false, false, false]
+	Lands.awake = Lands.asleep()
 	var fresh_ := Power.first(cfg)
 	Power.lite = Power.SET.get(cfg.gfx, Power.SET.Auto).lite
 	party = Party.new()
@@ -520,10 +521,14 @@ const LOOKS := [ # meadow at dawn, forest at night, the ossuary under the moon
 	# over the clouds, where a sun has stopped halfway
 	{"top": "#23262e", "mid": "#3c3f4a", "low": "#6a6068", "sun_c": "#ffe2b8", "sun": "#ffe8cc", "e": 1.35, "dir": Vector3(-.30, .52, -.62), "amb": 2.7, "fog": "#383a44", "dens": .0036, "hd": .0, "exp": 1.0, "cl": .82, "cc": "#4a4a54", "st": .25, "rim": "#ffd8a0", "disc": .0, "moon": .0},
 	# the shattered gate
-	{"top": "#121319", "mid": "#262832", "low": "#5a4a40", "sun_c": "#ffe0b0", "sun": "#ffe4c4", "e": 1.65, "dir": Vector3(.34, .66, .44), "amb": 3.3, "fog": "#26262e", "dens": .0050, "hd": .0, "exp": 1.02, "cl": .80, "cc": "#33323a", "st": .5, "rim": "#ffd090", "disc": .0, "moon": .0}]
+	{"top": "#121319", "mid": "#262832", "low": "#5a4a40", "sun_c": "#ffe0b0", "sun": "#ffe4c4", "e": 1.65, "dir": Vector3(.34, .66, .44), "amb": 3.3, "fog": "#26262e", "dens": .0050, "hd": .0, "exp": 1.02, "cl": .80, "cc": "#33323a", "st": .5, "rim": "#ffd090", "disc": .0, "moon": .0},
+	# the grove: the last five minutes before bed
+	{"top": "#141238", "mid": "#3f3f7c", "low": "#7a5ea0", "sun_c": "#d8d0ff", "sun": "#b8b4f4", "e": 1.25, "dir": Vector3(-.42, .74, .34), "amb": 2.6, "fog": "#3c4470", "dens": .0088, "hd": .030, "exp": 1.0, "cl": .40, "cc": "#3a3468", "st": .7, "rim": "#c8b0ff", "disc": .0, "moon": .35},
+	# the Sporepool
+	{"top": "#0b0c24", "mid": "#2c3a66", "low": "#3a6a8a", "sun_c": "#d0f0ff", "sun": "#a8d8f4", "e": 1.1, "dir": Vector3(.30, .80, .40), "amb": 2.6, "fog": "#2a4866", "dens": .0100, "hd": .034, "exp": 1.05, "cl": .30, "cc": "#22305a", "st": .8, "rim": "#a8e8ff", "disc": .0, "moon": .5}]
 func look(f: float, a: float, dk: float, n := 0.):
-	var D2: Dictionary = LOOKS[[2, 2, 6, 8, 10, 12, 14, 16, 18][realm]]
-	var D0: Dictionary = LOOKS[[0, 4, 5, 7, 9, 11, 13, 15, 17][realm]]
+	var D2: Dictionary = LOOKS[[2, 2, 6, 8, 10, 12, 14, 16, 18, 20][realm]]
+	var D0: Dictionary = LOOKS[[0, 4, 5, 7, 9, 11, 13, 15, 17, 19][realm]]
 	var c := func(k):
 		return Color(D0[k]).lerp(Color(LOOKS[3][k]), n).lerp(Color(LOOKS[1][k]), f).lerp(Color(D2[k]), a)
 	var m := func(k):
@@ -546,7 +551,7 @@ func look(f: float, a: float, dk: float, n := 0.):
 	RenderingServer.global_shader_parameter_set("dusk", maxf(n, maxf(f * .9, a)) * (.95 if plain > 1 else 1.)) # leaves and grass lose their green in the dark
 	RenderingServer.global_shader_parameter_set("wind", .45 + .15 * f)
 	for l in lamps:
-		l.light_energy = ((1.1 + 2.0 * f + 1.4 * a) if not l.get_meta("night") else 0.) * l.get_meta("k") + 2.6 * n * l.get_meta("k")
+		l.light_energy = ((1.1 + 2.0 * f + 1.4 * a) if not l.get_meta("night") else 0.) * l.get_meta("k") + 2.6 * maxf(n, Lands.lamps()) * l.get_meta("k")
 		l.visible = l.light_energy > .02
 ## Below the surface everything turns green and close.
 var wetness := 0.
@@ -841,7 +846,7 @@ func can_go(o: Vector3, x: float, z: float) -> bool:
 	var h := H(x, z)
 	var h0 := H(o.x, o.z)
 	var l := Vector2(x - o.x, z - o.z).length()
-	if o.x < -15000. and h < 1.5 and h < h0: # over the edge
+	if Exile.here(o.x) and h < 1.5 and h < h0: # over the edge
 		return false
 	return l < .0001 or ((h - h0) / l < 1.15 or h < .8) and (h > -1.65 or h >= h0)
 func bound(b: Node3D):
@@ -961,7 +966,7 @@ func respawn():
 	if by != "" and not testing and not party.guest():
 		ui.screen("fallen")
 func music():
-	fx.sing("bride" if boss is Vespera else "bell" if boss is Bellkeeper else "nyx" if boss is Nyx else "king" if boss is King else "puppeteer" if boss is Puppeteer else "abaddon" if boss is Abaddon else "unborn" if boss is Unborn else "aurevon" if boss is Aurevon else "boss%d" % maxi(1, boss.phase) if boss else "boss1" if mini else "fight" if not fight.is_empty() or deep or quests.live.values().any(func(L): return L.w >= 0 and L.foes.size() > 2) else "forest" if forest(P.position.z) > .5 else ["meadow", "valley", "caldera", "under", "desert", "swamp", "frost", "waste", "exile"][Lands.now()])
+	fx.sing("bride" if boss is Vespera else "bell" if boss is Bellkeeper else "nyx" if boss is Nyx else "king" if boss is King else "puppeteer" if boss is Puppeteer else "abaddon" if boss is Abaddon else "unborn" if boss is Unborn else "aurevon" if boss is Aurevon else "boss%d" % maxi(1, boss.phase) if boss else "boss1" if mini else "fight" if not fight.is_empty() or deep or quests.live.values().any(func(L): return L.w >= 0 and L.foes.size() > 2) else "forest" if forest(P.position.z) > .5 else ["meadow", "valley", "caldera", "under", "desert", "swamp", "frost", "waste", "exile", "grove"][Lands.now()])
 # --- every step ---
 func _physics_process(dt: float):
 	if state == "load" or (state == "paused" and not party.live()): # with friends, the world never stops
@@ -1056,6 +1061,8 @@ func _physics_process(dt: float):
 		drown(dt)
 		if realm == 4 and is_instance_valid(Desert.I):
 			Desert.I.veil(self)
+		if realm >= Lands.STORY and Lands.realm(realm):
+			Lands.realm(realm).veil(self)
 	var big := boss != null and not boss.over
 	var c := cos(cam_yaw)
 	var s := sin(cam_yaw)
@@ -1272,6 +1279,7 @@ func setup():
 		Waste.roads()
 	if a.id.begins_with("ch09") and a.id != "ch09_0" or S.step > at("ch09_0"):
 		Exile.roads()
+	Wildland.roads()
 	for i in range(1, Lands.N):
 		if Lands.realm(i):
 			Lands.realm(i).setup(a)
@@ -1377,7 +1385,12 @@ func start_raid(land_ := -1):
 	life.alarm = true
 	life.ring(5)
 	fight.land = land_
-	if land_ == 7:
+	if land_ >= Lands.STORY:
+		var w_: Dictionary = Lands.book(land_).CFG.raid
+		fight.merge({"west": true, "at": Vector2(Lands.X[land_], w_.z), "waves": w_.waves}, true)
+		party.shout(w_.call[0], w_.call[1], 4)
+		party.tell(w_.call[2], 5)
+	elif land_ == 7:
 		fight.merge({"west": true, "at": Vector2(Waste.X, 8), "waves": [["withered", "withered", "voidling"], ["graven", "withered", "voidling", "withered"]]}, true)
 		party.shout("There is knocking at the wall", "The withered and the void. Protect Lastlight.", 4)
 		party.tell("Three knocks! That’s not two and one, that’s three! It’s NOT one of ours! LAMPS!", 5)
@@ -1524,7 +1537,7 @@ func mini_down(m: Mini):
 	var gift: String = Vale.GIFT[k]
 	if not gift.get_slice(":", 1) in S.charms:
 		spoils.put(gift, m.position)
-	for w in ["p:1", "o:1"] + (["f:moon:2"] if Vale.WHO.has(k) else ["f:moon:3"] if Ember.WHO.has(k) else ["f:moon:4"] if Deep.WHO.has(k) else ["f:moon:5"] if Sand.WHO.has(k) else ["f:moon:6"] if Marsh.WHO.has(k) else ["f:moon:7"] if Winter.WHO.has(k) else ["f:moon:8"] if Ash.WHO.has(k) else []):
+	for w in ["p:1", "o:1"] + (["f:moon:2"] if Vale.WHO.has(k) else ["f:moon:3"] if Ember.WHO.has(k) else ["f:moon:4"] if Deep.WHO.has(k) else ["f:moon:5"] if Sand.WHO.has(k) else ["f:moon:6"] if Marsh.WHO.has(k) else ["f:moon:7"] if Winter.WHO.has(k) else ["f:moon:8"] if Ash.WHO.has(k) else ["f:moon:1"] if k in Lands.every("WHO") else []):
 		spoils.put(w, m.position)
 	fx.play("gem")
 	await get_tree().create_timer(3.6 if not testing else .3).timeout
@@ -1534,7 +1547,7 @@ func mini_down(m: Mini):
 	if k == "garrick":
 		S.time = 5.4
 		S.pots.health_small += 2
-	if q().kind in ["mini", "raid"]:
+	if q().kind in ["mini", "raid"] and q().get("mini", "garrick") == k: # not for somebody who has nothing to do with the story
 		advance()
 	roam()
 	music()
@@ -1552,7 +1565,7 @@ func mini_won(k: String, at_: Vector3):
 	var gift: String = Vale.GIFT[k]
 	if not gift.get_slice(":", 1) in S.charms:
 		spoils.put(gift, at_)
-	for w in ["p:1", "o:1"] + (["f:moon:2"] if Vale.WHO.has(k) else ["f:moon:3"] if Ember.WHO.has(k) else ["f:moon:4"] if Deep.WHO.has(k) else ["f:moon:5"] if Sand.WHO.has(k) else ["f:moon:6"] if Marsh.WHO.has(k) else ["f:moon:7"] if Winter.WHO.has(k) else ["f:moon:8"] if Ash.WHO.has(k) else []):
+	for w in ["p:1", "o:1"] + (["f:moon:2"] if Vale.WHO.has(k) else ["f:moon:3"] if Ember.WHO.has(k) else ["f:moon:4"] if Deep.WHO.has(k) else ["f:moon:5"] if Sand.WHO.has(k) else ["f:moon:6"] if Marsh.WHO.has(k) else ["f:moon:7"] if Winter.WHO.has(k) else ["f:moon:8"] if Ash.WHO.has(k) else ["f:moon:1"] if k in Lands.every("WHO") else []):
 		spoils.put(w, at_)
 	ui.toast(c.name + " rests", "%d gold, 1 blue diamond and %d experience" % [c.gold, c.xp], 4)
 	music()
@@ -1684,7 +1697,7 @@ func go_in(i: int):
 	h.door = Vector3(n[0].x + sin(n[1]) * 1.5, 0, n[0].z + cos(n[1]) * 1.5)
 	h.out = n[1]
 	var inn_ := -1
-	for q in 3:
+	for q in life.inns.size():
 		if life.inns[q] and life.inns[q][0] == n[0]:
 			inn_ = q
 	var k := "inn" if inn_ >= 0 else Home.which(n[0])
@@ -1919,7 +1932,7 @@ func steps(dt: float):
 	var z := 1 + Lands.now() if Lands.now() else 1 if forest(P.position.z) > .5 else 0
 	if z != zone and boss == null and mini == null and fight.is_empty():
 		if zone >= 0:
-			ui.toast(["Open Grassland", "Haunted Forest", "Cherry Blossom Valley", "Lava Caldera", "Crystal Underworld", "Sunscorched Desert", "Blackwater Swamp", "Frost Peaks", "Cursed Wasteland", "Sovereign’s Exile"][z], ["", "Recommended level 8 and up", "Recommended level 16 and up", "Recommended level 25 and up", "Recommended level 32 and up", "Recommended level 38 and up", "Recommended level 45 and up", "Recommended level 52 and up", "Recommended level 59 and up", "Recommended level 66 and up"][z])
+			ui.toast(Lands.NAME[z - 1], "Recommended level %d and up" % Lands.LEVEL[z - 1], 4.) if z > Lands.STORY else ui.toast(["Open Grassland", "Haunted Forest", "Cherry Blossom Valley", "Lava Caldera", "Crystal Underworld", "Sunscorched Desert", "Blackwater Swamp", "Frost Peaks", "Cursed Wasteland", "Sovereign’s Exile"][z], ["", "Recommended level 8 and up", "Recommended level 16 and up", "Recommended level 25 and up", "Recommended level 32 and up", "Recommended level 38 and up", "Recommended level 45 and up", "Recommended level 52 and up", "Recommended level 59 and up", "Recommended level 66 and up"][z])
 	if z != zone and boss == null and fight.is_empty():
 		zone = z
 		music()
@@ -1981,7 +1994,7 @@ func story_goals() -> Array:
 	if a.kind == "talk":
 		for w in a.who:
 			if not w in S.prog:
-				c.append(folk[w].position if folk.has(w) else (Caldera.GATE if Ember.TALK.has(w) else Underworld.GATE if Deep.TALK.has(w) else Desert.GATE if Sand.TALK.has(w) else Swamp.GATE if Marsh.TALK.has(w) else Frost.GATE if Winter.TALK.has(w) else Waste.GATE if Ash.TALK.has(w) else Exile.GATE if Last.TALK.has(w) else Valley.GATE))
+				c.append(folk[w].position if folk.has(w) else (Caldera.GATE if Ember.TALK.has(w) else Underworld.GATE if Deep.TALK.has(w) else Desert.GATE if Sand.TALK.has(w) else Swamp.GATE if Marsh.TALK.has(w) else Frost.GATE if Winter.TALK.has(w) else Waste.GATE if Ash.TALK.has(w) else Exile.GATE if Last.TALK.has(w) else Lands.GATE[Lands.teller(w).N] if Lands.teller(w) else Valley.GATE))
 	if a.kind == "arm":
 		c.append(folk.bram.position)
 	if a.kind == "raid" and (mini or not S.hold): # while he waits at the gate, the mark is on him alone

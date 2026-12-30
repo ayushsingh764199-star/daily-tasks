@@ -45,7 +45,7 @@ static func start_hunt():
 	var G := Game.I
 	G.leave_home()
 	var h := Game.here()
-	var l: Array = [[-2052., 96.], [-1944., 72.], [-2070., -70.]] if Valley.here(h.x) else Ember.HUNT if Lands.of(h.x) == 2 else Deep.HUNT if Lands.of(h.x) == 3 else Sand.HUNT if Lands.of(h.x) == 4 else Marsh.HUNT if Lands.of(h.x) == 5 else Winter.HUNT if Lands.of(h.x) == 6 else Ash.HUNT if Lands.of(h.x) == 7 else Last.HUNT if Lands.of(h.x) == 8 else GLADES if h.z < -70 else FIELDS
+	var l: Array = [[-2052., 96.], [-1944., 72.], [-2070., -70.]] if Valley.here(h.x) else Ember.HUNT if Lands.of(h.x) == 2 else Deep.HUNT if Lands.of(h.x) == 3 else Sand.HUNT if Lands.of(h.x) == 4 else Marsh.HUNT if Lands.of(h.x) == 5 else Winter.HUNT if Lands.of(h.x) == 6 else Ash.HUNT if Lands.of(h.x) == 7 else Last.HUNT if Lands.of(h.x) == 8 else Lands.book(Lands.of(h.x)).HUNT if Lands.of(h.x) >= Lands.STORY else GLADES if h.z < -70 else FIELDS
 	l = l.duplicate()
 	l.sort_custom(func(a, b): return Vector2(a[0] - h.x, a[1] - h.z).length() < Vector2(b[0] - h.x, b[1] - h.z).length())
 	G.wilds.clear()

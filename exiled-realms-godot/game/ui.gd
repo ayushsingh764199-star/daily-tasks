@@ -1410,7 +1410,7 @@ func screen(n: String):
 			t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			v.add_child(t)
-			text.call("Open now: the Open Grassland, the Haunted Forest, Cherry Blossom Valley, the Lava Caldera, the Crystal Underworld, the Sunscorched Desert, Blackwater Swamp, Frost Peaks, the Cursed Wasteland and Sovereign’s Exile. The other realms come in later updates.")
+			text.call("Open now: the Open Grassland, the Haunted Forest, Cherry Blossom Valley, the Lava Caldera, the Crystal Underworld, the Sunscorched Desert, Blackwater Swamp, Frost Peaks, the Cursed Wasteland, Sovereign’s Exile and the Luminous Mushroom Grove (from the Haunted Forest, follow the small lights). The other realms come in later updates.")
 		"journal":
 			head.call("Journal")
 			Pages.journal(self, v)
@@ -1491,9 +1491,9 @@ func screen(n: String):
 			if spare:
 				row.call("Sell all hides", "12 gold for each.", button("Sell for %d gold" % (spare * 12), func(): S.gold += spare * 12; S.hides.wolf = 0; S.hides.boar = 0; S.hides.deer = 0; screen("forge")), INK, "coin")
 		"inn":
-			head.call(["Rowan’s inn", "The Last Lantern inn", "The Guest Lodge of Moonpetal"][inn])
+			head.call(Doors.INNS[inn])
 			money.call()
-			text.call(["A low fire, a long table, and Rowan pretending not to count the empty chairs.", "Mara keeps the fire lit all night. Nobody asks her who it is for.", "Clean sheets, eight cups on the table, and soup that Nell has been keeping warm for years."][inn], 30, DIM)
+			text.call(["A low fire, a long table, and Rowan pretending not to count the empty chairs.", "Mara keeps the fire lit all night. Nobody asks her who it is for.", "Clean sheets, eight cups on the table, and soup that Nell has been keeping warm for years.", "Clean beds, warm bread, and somebody who wants to know if you wiped your feet."][mini(inn, 3)], 30, DIM)
 			var sl := HBoxContainer.new()
 			sl.add_theme_constant_override("separation", 14)
 			v.add_child(sl)
@@ -1942,7 +1942,7 @@ func talk(id: String):
 	var T: Dictionary = Game.D.TALK[id]
 	var q := Game.I.q()
 	var first: bool = not id in S.met
-	var L: Array = (T.first if first else Words.KEEP[id][Ember.stage() if Ember.TALK.has(id) else Deep.stage() if Deep.TALK.has(id) else Sand.stage() if Sand.TALK.has(id) else Marsh.stage() if Marsh.TALK.has(id) else Winter.stage() if Winter.TALK.has(id) else Ash.stage() if Ash.TALK.has(id) else Last.stage() if Last.TALK.has(id) else Vale.stage() if Vale.TALK.has(id) else Words.stage()] if Words.KEEP.has(id) else T.again).duplicate()
+	var L: Array = (T.first if first else Words.KEEP[id][Ember.stage() if Ember.TALK.has(id) else Deep.stage() if Deep.TALK.has(id) else Sand.stage() if Sand.TALK.has(id) else Marsh.stage() if Marsh.TALK.has(id) else Winter.stage() if Winter.TALK.has(id) else Ash.stage() if Ash.TALK.has(id) else Last.stage() if Last.TALK.has(id) else Lands.teller(id).stage() if Lands.teller(id) else Vale.stage() if Vale.TALK.has(id) else Words.stage()] if Words.KEEP.has(id) else T.again).duplicate()
 	var after := []
 	if first:
 		S.met.append(id)
@@ -2140,7 +2140,7 @@ func topics(f: Folk, words: String, used: Array):
 	if Game.woods(f.home) and st == 0:
 		st = 1
 	if not f.kid and not "about" in used:
-		b.add_child(button(("About the bride" if not Vale.after() else "About the day after") if Valley.here(f.home.x) else ("About the bell" if not Ember.after() else "About the quiet") if Lands.of(f.home.x) == 2 else ("About the ceiling" if not Deep.after() else "About the eight") if Lands.of(f.home.x) == 3 else ("About the king" if not Sand.after() else "About Idris") if Lands.of(f.home.x) == 4 else ("About the theatre" if not Marsh.after() else "About the last night") if Lands.of(f.home.x) == 5 else ("About the quiet" if not Winter.after() else "About the big one") if Lands.of(f.home.x) == 6 else ("About the door" if not Ash.after() else "About Ann") if Lands.of(f.home.x) == 7 else ("About him" if not Last.after() else "About the dishes") if Lands.of(f.home.x) == 8 else "About " + Words.NAME[st], about.bind(f, st, used + ["about"])))
+		b.add_child(button(("About the bride" if not Vale.after() else "About the day after") if Valley.here(f.home.x) else ("About the bell" if not Ember.after() else "About the quiet") if Lands.of(f.home.x) == 2 else ("About the ceiling" if not Deep.after() else "About the eight") if Lands.of(f.home.x) == 3 else ("About the king" if not Sand.after() else "About Idris") if Lands.of(f.home.x) == 4 else ("About the theatre" if not Marsh.after() else "About the last night") if Lands.of(f.home.x) == 5 else ("About the quiet" if not Winter.after() else "About the big one") if Lands.of(f.home.x) == 6 else ("About the door" if not Ash.after() else "About Ann") if Lands.of(f.home.x) == 7 else ("About him" if not Last.after() else "About the dishes") if Lands.of(f.home.x) == 8 else Lands.book(Lands.of(f.home.x)).CFG.about[int(Lands.book(Lands.of(f.home.x)).after())] if Lands.of(f.home.x) >= Lands.STORY else "About " + Words.NAME[st], about.bind(f, st, used + ["about"])))
 	if not "news" in used and ("who" in used or "mind" in used or "about" in used): # never more answers than a hand has fingers
 		b.add_child(button("Any news?", func(): Game.fx.play("talk"); topics(f, Souls.news().pick_random(), used + ["news"])))
 	b.add_child(button("Goodbye", talk_done, a.is_empty()))
@@ -2437,7 +2437,7 @@ func lines(id: String, T: Dictionary, L: Array, i: int, after: Array, ask: Array
 		b.add_child(button("Not now", done))
 		b.add_child(button("I’ll do it", func(): Game.S.side[sd.id] = {"got": []}; Game.I.sides(); toast(sd.title, sd.text); done.call(); Game.I.save(), true))
 	else:
-		var a := Game.I.quests.about(T.name) if Ember.TALK.has(id) or Deep.TALK.has(id) or Sand.TALK.has(id) or Marsh.TALK.has(id) or Winter.TALK.has(id) or Ash.TALK.has(id) else []
+		var a := Game.I.quests.about(T.name) if Ember.TALK.has(id) or Deep.TALK.has(id) or Sand.TALK.has(id) or Marsh.TALK.has(id) or Winter.TALK.has(id) or Ash.TALK.has(id) or Lands.teller(id) else []
 		if a.size() and a[0] != "wait" and (a[0] != "new" or Game.I.quests.can(a[1])):
 			var qb := button("Can I help?" if a[0] == "new" else "It’s done" if a[0] == "back" else "I’m here about something", helped.bind(Game.I.folk[id], a, []), true)
 			qb.name = "Quest"

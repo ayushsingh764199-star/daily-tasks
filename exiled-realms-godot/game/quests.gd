@@ -20,6 +20,13 @@ func _ready():
 			if not givers.has(q.by):
 				givers[q.by] = []
 			givers[q.by].append(q.id)
+	for b in Lands.EXTRA:
+		for q in b.SIDE:
+			q = q.duplicate()
+			q.wood = false
+			q.land = b.N
+			all[q.id] = q
+			givers.get_or_add(q.by, []).append(q.id)
 	for q in Oaths.LIST:
 		q = q.duplicate()
 		q.wood = true
@@ -95,7 +102,7 @@ func person(n: String) -> Folk:
 	for f in Game.life.folk:
 		if f.soul.size() and f.soul[1] == n:
 			return f
-	for k in Ember.TALK.keys() + Deep.TALK.keys() + Sand.TALK.keys() + Marsh.TALK.keys() + Winter.TALK.keys() + Ash.TALK.keys(): # Brann, Sena, Korr, Orin, Nell and Irik ask for help themselves
+	for k in Ember.TALK.keys() + Deep.TALK.keys() + Sand.TALK.keys() + Marsh.TALK.keys() + Winter.TALK.keys() + Ash.TALK.keys() + Lands.every("TALK"): # Brann, Sena, Korr, Orin, Nell and Irik ask for help themselves
 		if Game.D.TALK[k].name == n:
 			return Game.I.folk.get(k)
 	return null
@@ -194,8 +201,14 @@ func finish(id: String):
 	Game.ui.toast(q.t, "Finished. " + line + "." + ("\n" + it if it else ""), 5.5)
 	Game.fx.play("level")
 	Game.fx.burst(Game.P.position + Vector3.UP, 40, "#ffd27a", 4, 1.4, .1, 1.1)
+	homecoming(q)
 	Deeds.check()
 	Game.I.save()
+## The end of a story beside the story: whoever was away comes home.
+func homecoming(q: Dictionary):
+	var w: Node3D = Lands.realm(int(q.get("land", 0))) if int(q.get("land", 0)) >= Lands.STORY else null
+	if w:
+		w.setup({})
 ## A friend's share, on his own phone. It counts in his own story too, so the same quest never pays twice.
 func earn(id: String):
 	var q: Dictionary = all[id]
@@ -228,6 +241,7 @@ func earn(id: String):
 	Game.I.add_xp(q.xp)
 	Game.ui.toast(q.t, "Finished together. " + line + ".", 5.5)
 	Game.fx.play("level")
+	homecoming(q)
 	Deeds.check()
 	Game.I.save()
 ## What moves, for the friends' phones.
@@ -304,7 +318,7 @@ func guest_tick(dt: float):
 				b.tick(dt)
 		if step(id).k == "film" and L.w < 0 and Game.I.state == "play" and Game.I.film == null and Lands.now() == int(all[id].land):
 			L.w = 0
-			Film.run(Oaths.film(id), func(): pass)
+			Film.run(reel(id), func(): pass)
 		if L.has("o") and L.o.has_meta("to"):
 			L.o.position = L.o.position.lerp(L.o.get_meta("to"), 1 - exp(-10 * dt))
 	var tv: Folk = Game.I.folk.get("traveler")
@@ -361,7 +375,7 @@ func start(id: String):
 					if s.get("keep"):
 						thing(s.look, s.at[i], L, true)
 					continue
-				var p := thing(s.look, s.at[i], L)
+				var p := thing(s.looks[i] if s.has("looks") else s.look, s.at[i], L)
 				p.label = s.act
 				p.use = func(_p): found(id, i)
 		"use":
@@ -491,11 +505,19 @@ func found(id: String, i: int):
 	var s := step(id)
 	var got: Array = Game.S.sq[id].got
 	got.append(i)
+	if s.has("good") and not i in s.good: # it only looks like the right one
+		Game.fx.play("bad")
+		Game.fx.burst(Vector3(s.at[i][0], Game.H(s.at[i][0], s.at[i][1]) + .5, s.at[i][1]), 40, "#ff9ad0", 2.2, 1.6, .14, 1.4, 0)
+		Game.P.hurt(Game.stat().hp * .08, Vector3(s.at[i][0], 0, s.at[i][1])) if hero_() == Game.P else null
+		tell(s.bad, 5)
+		start(id)
+		Game.I.save()
+		return
 	Game.fx.play("ember" if s.look in ["candle", "lamp"] else "pick")
 	var line: String = s.say[i] if s.has("say") else "%s %d of %d." % [s.item, got.size(), s.at.size()]
 	tell(line, 5. if s.has("say") else 2.5)
 	Game.fx.burst(Vector3(s.at[i][0], Game.H(s.at[i][0], s.at[i][1]) + .8, s.at[i][1]), 12, "#ffd27a", 1.6, 1.4, .07, .8, -1)
-	if got.size() >= s.at.size():
+	if got.size() >= s.at.size() or s.has("good") and s.good.all(func(x): return x in got or float(x) in got):
 		if s.has("say"):
 			var t: String = s.get("then", "")
 			next(id)
@@ -682,7 +704,7 @@ func foes(L: Dictionary, kinds: Array, c: Vector3, lv: int, r: float, on_ := tru
 			x = c.x + sin(a) * r * .5
 			z = c.z + cos(a) * r * .5
 		var big := i == kinds.size()
-		var k: String = kinds[i] if not big else boss[0] if boss[0] in ["sentry", "crawler", "hollow", "echo", "threadling", "cwolf", "sentinel", "stalker", "husk", "sandsentry", "croc", "marion", "drowner", "hound", "wail", "rime", "withered", "voidling", "graven"] else "wolf" if boss[0].begins_with("wolf") else "revenant" if boss[0] == "revenant" else "raider"
+		var k: String = kinds[i] if not big else boss[0] if boss[0] in ["sentry", "crawler", "hollow", "echo", "threadling", "cwolf", "sentinel", "stalker", "husk", "sandsentry", "croc", "marion", "drowner", "hound", "wail", "rime", "withered", "voidling", "graven", "clicker", "sporeling"] else "wolf" if boss[0].begins_with("wolf") else "revenant" if boss[0] == "revenant" else "raider"
 		var f := Foe.new().setup(k, x, z, Game.I.foe_level(lv + 2) if not big else Game.rival(lv), on_)
 		if big:
 			f.grow(boss)
@@ -728,6 +750,30 @@ func thing(look: String, p: Array, L: Dictionary, made := false) -> Dictionary:
 		"paw":
 			for q in [[0, 0, .13], [-.12, .16, .06], [0, .2, .06], [.12, .16, .06]]:
 				add.call(cyl(q[2], q[2], .02), flat("#2a1c12"), Vector3(q[0], .03, q[1]))
+		"pawglow":
+			for q in [[0, 0, .10], [-.09, .13, .045], [0, .16, .045], [.09, .13, .045]]:
+				add.call(cyl(q[2], q[2], .02), Boss.glow("#8ff4ff", 1.6), Vector3(q[0], .03, q[1]))
+		"ring_ok", "cup_bad": # they look the same from above. Look at the foot
+			add.call(cyl(.035, .045, .52), M.call("stem"), Vector3(0, .26, 0))
+			add.call(cyl(.05, .20, .10, 18), Boss.glow("#8a5af0", .9), Vector3(0, .56, 0))
+			add.call(cyl(.20, .17, .02, 18), Boss.glow("#c8b0ff", 1.8), Vector3(0, .505, 0))
+			if look == "ring_ok":
+				add.call(cyl(.05, .10, .035, 16), flat("#f0e8f8"), Vector3(0, .37, 0))
+			else:
+				add.call(cyl(.13, .07, .12, 16), flat("#d890b8"), Vector3(0, .06, 0))
+				add.call(ball(.075), flat("#e8b0cc"), Vector3(0, .10, 0))
+			y = .95
+		"jar":
+			add.call(cyl(.10, .10, .24, 14), Boss.glow("#7af0ff", 1.5), Vector3(0, .16, 0))
+			add.call(cyl(.11, .11, .05, 14), M.call("wood"), Vector3(0, .30, 0))
+			y = .8
+		"fox":
+			var fx_ := Beast.new().setup("fox", Vector3.ZERO, 1.)
+			fx_.hold = true
+			fx_.position = Vector3(-1.6, 0, -2.4)
+			fx_.a.rotation.y = .6
+			g.add_child(fx_)
+			y = 1.0
 		"wool":
 			for i in 5:
 				add.call(ball(.16), flat("#e6decb", 1.), Vector3(sin(i * 1.3) * .2, .14, cos(i * 1.3) * .2))
@@ -941,6 +987,11 @@ func ring(L: Dictionary, s: Dictionary, i: int):
 	var b: Array = s.pts[mini(i + 1, s.pts.size() - 1)] if i < s.pts.size() - 1 else s.pts[i - 1]
 	p.g.rotation.y = atan2(b[0] - a[0], b[1] - a[1])
 	L.ring = p
+## The film of a step, and where it plays: a hero's own memory, or one from the book of a land.
+func reel(id: String) -> Array:
+	return Lands.reel(int(all[id].land)).film(step(id).film) if step(id).has("film") else Oaths.film(id)
+func stage_(id: String) -> Array:
+	return step(id).at if step(id).has("film") else Oaths.STAGE[id]
 # --- every step ---
 func tick(dt: float):
 	var P := Game.P
@@ -961,10 +1012,19 @@ func tick(dt: float):
 			"sneak":
 				sneak(L, s, dt, id)
 			"film":
-				if L.w < 0 and Game.I.state == "play" and Game.I.film == null and P.dead <= 0 and Lands.now() == int(all[id].land) and N.reach(Oaths.STAGE[id][0], Oaths.STAGE[id][1]) < 90.:
+				if L.w < 0 and Game.I.state == "play" and Game.I.film == null and P.dead <= 0 and Lands.now() == int(all[id].land) and N.reach(stage_(id)[0], stage_(id)[1]) < 90.:
 					L.w = 0
 					P.unride()
-					Film.run(Oaths.film(id), func(): if live.get(id) == L: next(id))
+					Film.run(reel(id), func(): if live.get(id) == L: next(id))
+			"duel": # a villain of his own: he stands there until he is beaten
+				if "mini:" + s.who in Game.S.ledger:
+					next(id)
+				elif L.w < 0:
+					if N.reach(s.at[0], s.at[1]) < 16. and up and Game.I.state == "play" and Game.I.mini == null and Game.I.film == null and Game.I.home == null and Game.I.boss == null and Game.I.fight.is_empty():
+						L.w = 0
+						Game.I.meet_mini(s.who, Vector2(s.at[0], s.at[1]), 0., int(s.lv))
+				elif Game.I.mini == null and Game.I.state == "play" and N.reach(s.at[0], s.at[1]) > 24.: # he won. You may come back
+					L.w = -1
 			"go":
 				if N.reach(s.at[0], s.at[1]) < s.r:
 					if s.get("night") and Game.life.n < .5:
@@ -1101,7 +1161,7 @@ func lead(L: Dictionary, s: Dictionary, dt: float, id: String):
 		next(id)
 ## A small sign over anybody with something to ask, or something to hear.
 func signs():
-	for f in Game.life.folk + (Ember.TALK.keys() + Deep.TALK.keys() + Sand.TALK.keys() + Marsh.TALK.keys() + Winter.TALK.keys() + Ash.TALK.keys()).map(func(k): return Game.I.folk.get(k)).filter(func(x): return x != null):
+	for f in Game.life.folk + (Ember.TALK.keys() + Deep.TALK.keys() + Sand.TALK.keys() + Marsh.TALK.keys() + Winter.TALK.keys() + Ash.TALK.keys() + Lands.every("TALK")).map(func(k): return Game.I.folk.get(k)).filter(func(x): return x != null):
 		if f.soul.is_empty():
 			continue
 		var n: String = f.soul[1]
@@ -1160,7 +1220,7 @@ func target(id: String) -> Vector3:
 					return Vector3(s.at[i][0], 0, s.at[i][1])
 			return Vector3(s.at[0][0], 0, s.at[0][1])
 		"film":
-			return Vector3(Oaths.STAGE[id][0], 0, Oaths.STAGE[id][1])
+			return Vector3(stage_(id)[0], 0, stage_(id)[1])
 	return Vector3(s.at[0], 0, s.at[1])
 func words(id: String) -> Array:
 	var s := step(id)

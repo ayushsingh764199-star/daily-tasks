@@ -13,10 +13,14 @@ func person(s: Array, f: int, kid := false):
 func go():
 	await process_frame; await process_frame
 	while current_scene == null or current_scene.state == "load": await process_frame
-	var g = current_scene; var s = g.FRESH.duplicate(true); s.armour = 1; g.testing = true; g.begin(s); Valley.open(); Caldera.open(); Underworld.open(); Desert.open(); Swamp.open(); Frost.open(); Waste.open(); Exile.open()
+	var g = current_scene; var s = g.FRESH.duplicate(true); s.armour = 1; g.testing = true; g.begin(s); Valley.open(); Caldera.open(); Underworld.open(); Desert.open(); Swamp.open(); Frost.open(); Waste.open(); Exile.open(); for b in Lands.EXTRA: Wildland.open(b.N); Wildland.at[b.N].back()
 	for k in Epilogue.all(): film(Epilogue.film(k))
 	film(Tale.opening()); film(Tale.dream()); film(Tale.grave())
 	film(Reel.arrive()); film(Reel.bride()); film(Cinder.arrive()); film(Cinder.keeper()); film(Loom.arrive()); film(Loom.guide()); film(Mirage.arrive()); film(Mirage.crown()); film(Masque.arrive()); film(Masque.house()); film(Hush.arrive()); film(Hush.maw()); film(Threshold.arrive()); film(Threshold.hollow()); film(Homeward.arrive()); film(Homeward.throne()); film(Homeward.chair())
+	for b in Lands.EXTRA:
+		film(Lands.reel(b.N).arrive())
+		for k in b.FILMS: film(Lands.reel(b.N).film(k))
+		pass
 	for k in Mini.WHO: film(Lands.meet(k, Vector3.ZERO, 0.)); for q in ["in", "half", "end"]: add(Mini.WHO[k].name, Tale.LINES[k][q], "", 0)
 	for k in Words.BARK: for w in Words.BARK[k]: for t in Words.BARK[k][w]: add(Words.full(k), t, "", 0)
 	for t in ["…I remember. Aurevon. He told me they would stay.", g.D.BOSS.line, "Stay. STAY. You will all stay with me."]: add("Morthael", t, "", 0)
@@ -64,7 +68,7 @@ func go():
 	for h in Side.HERMITS: person(h[5], 4)
 	var sex := {}; for f in folk: sex[f.soul[1]] = f.soul[0]
 	for h in Side.HERMITS: sex[h[5][1]] = h[5][0]
-	var kids := []; for k in Souls.KIDS + Vale.KIDS + Ember.KIDS + Deep.KIDS + Sand.KIDS + Marsh.KIDS + Winter.KIDS + Ash.KIDS: kids.append(k[1])
+	var kids := []; for k in Souls.KIDS + Vale.KIDS + Ember.KIDS + Deep.KIDS + Sand.KIDS + Marsh.KIDS + Winter.KIDS + Ash.KIDS + Lands.every("KIDS") + Lands.every("HOME"): kids.append(k[1])
 	for q in Side.GRASS + Side.WOOD + Vale.SIDE + Ember.SIDE + Deep.SIDE + Sand.SIDE + Marsh.SIDE + Winter.SIDE + Ash.SIDE:
 		for t in [q.ask, q.yes, q.thx]: add(q.by, t, sex.get(q.by, "m"), 4, "kid" if q.by in kids else "")
 		for st in q.steps:
@@ -72,6 +76,12 @@ func go():
 			for p in st.get("pick", []):
 				var w: String = "" ; for l in st.get("lines", []): if l[0] != "": w = l[0]
 				add(w, p[1], sex.get(w, "m"), 4)
+	for b in Lands.EXTRA:
+		for k in b.TALK: sex[b.TALK[k].name] = b.CFG.sex.get(k, "m")
+		for q in b.SIDE:
+			var lv := 1 if b.SIDE.find(q) < 5 else 4 # its own story is spoken, like the main one
+			for t in [q.ask, q.yes, q.thx]: add(q.by, t, sex.get(q.by, "m"), lv, "kid" if q.by in kids else "")
+			for st in q.steps: for l in st.get("lines", []): add("Kael" if l[0] == "" else l[0], l[1], sex.get(l[0], "m"), lv)
 	for q in Oaths.LIST:
 		film(Oaths.film(q.id)); add(Heroes.name_(q.hero), q.ask, "", 1); add(Heroes.name_(q.hero), q.thx, "", 1)
 		for st in q.steps:

@@ -208,7 +208,7 @@ static func roads():
 		G.prop(GATE.x + 2.6, GATE.z + 3., "Ride back to Hearthcross", func(_p): Valley.ride_back(), {"back8": 1, "mark": false})
 		G.prop(GATE.x - 2.6, GATE.z + 3., "Ride to the Sunscorched Desert", func(_p): Desert.ride_over(), {"back9": 1, "mark": false})
 static func first_stone() -> int:
-	return Game.data.shrines.size() - Last.SHRINES.size() - Ash.SHRINES.size() - Winter.SHRINES.size() - Marsh.SHRINES.size()
+	return Lands.stones() - Last.SHRINES.size() - Ash.SHRINES.size() - Winter.SHRINES.size() - Marsh.SHRINES.size()
 static func ride_over():
 	var G := Game.I
 	Game.fx.play("ui", 1.6)

@@ -1,6 +1,7 @@
 class_name Guide
 ## Everything that tells the player what to do: first-time hints, the guide page and the side quest page.
 const TIPS := {
+	"grove": ["Not everything that glows", "Look at the foot of a mushroom: a ring is good, a cup is bad. A ring on the ground means that a cap is about to burst. Blue clouds only hide things for a moment. Pink ones sting: walk out of the ring. This land is beside the story. Come back whenever you like.", "trail"],
 	"exile": ["The end of the road", "There is only cloud under the bridges. If you fall, the Echo puts you back on the road, and it hurts a little. All eight heroes go together now: you choose one, and the phone or your friends play the others.", "trail"],
 	"waste": ["The doors are not real", "Doors stand open here, with a lamp behind them. When one calls, the ground leans towards it. Walk away, roll, or hold on to a stone post. Pale rings and circles on the ground go off when they fill up. Stand where nothing glows.", "trail"],
 	"frost": ["He hunts by sound", "The people here whisper for a reason. Creep or walk slowly, and nothing hears you. Blue ice is glass-hard and safe to stand on. And if the snow above you starts to move, move faster.", "trail"],
@@ -40,6 +41,7 @@ const HOW := {
 	"race": "Touch the first ring to start, then run through every ring before time runs out.",
 	"turn": "Turn them until every one points along the line on the ground. Some turn another one with them.",
 	"sneak": "The bright fan is what a guard can see. Go behind them, or crouch: then they see half as far.",
+	"duel": "Somebody is waiting there, and it will be a real fight. Rest first, and take potions.",
 	"film": "Come closer, and remember.",
 	"order": "Touch the things in the right order. Read the quest words again if you’re stuck.",
 	"fish": "Tap Fish at the yellow mark. Tap again when the needle is in the bright part.",

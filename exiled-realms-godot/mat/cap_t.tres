@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://mat/mushroom.gdshader" id="1_40jmr"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_40jmr")
+shader_parameter/hue_a = Color(0.14117648, 0.6509804, 0.76862746, 1)
+shader_parameter/hue_b = null
+shader_parameter/gill = null
+shader_parameter/warm = 0.0
+shader_parameter/mixed = null
+shader_parameter/power = null

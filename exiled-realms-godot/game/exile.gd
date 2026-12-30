@@ -20,7 +20,7 @@ var good := Vector3.ZERO # the last safe place he stood on
 var good_t := 0.
 var fell := 0
 static func here(x: float) -> bool:
-	return x < -15000.
+	return x < -15000. and x > -17000.
 static func town(p: Vector3) -> bool:
 	return Vector2(p.x - X, p.z - 56.).length() < 36.
 static func open() -> Exile:
@@ -413,7 +413,7 @@ static func roads():
 		G.prop(GATE.x + 2.6, GATE.z + 3., "Go back to Hearthcross", func(_p): Valley.ride_back(), {"homeX": 1, "mark": false})
 		G.prop(GATE.x - 2.6, GATE.z + 3., "Go back to Lastlight", func(_p): Waste.ride_over(), {"homeY": 1, "mark": false})
 static func first_stone() -> int:
-	return Game.data.shrines.size() - Last.SHRINES.size()
+	return Lands.stones() - Last.SHRINES.size()
 static func ride_over():
 	var G := Game.I
 	Game.fx.play("ward", .6)

@@ -1,8 +1,8 @@
 extends Node3D
 ## Turns what tools/make/valley.py and blossom.py wrote into the files the game loads: world/valley/*. Run once: godot res://tools/build_valley.tscn
-var land: String = "exile" if "exile" in OS.get_cmdline_user_args() else "waste" if "waste" in OS.get_cmdline_user_args() else "frost" if "frost" in OS.get_cmdline_user_args() else "swamp" if "swamp" in OS.get_cmdline_user_args() else "desert" if "desert" in OS.get_cmdline_user_args() else "under" if "under" in OS.get_cmdline_user_args() else "caldera" if "caldera" in OS.get_cmdline_user_args() else "valley"
+var land: String = "grove" if "grove" in OS.get_cmdline_user_args() else "exile" if "exile" in OS.get_cmdline_user_args() else "waste" if "waste" in OS.get_cmdline_user_args() else "frost" if "frost" in OS.get_cmdline_user_args() else "swamp" if "swamp" in OS.get_cmdline_user_args() else "desert" if "desert" in OS.get_cmdline_user_args() else "under" if "under" in OS.get_cmdline_user_args() else "caldera" if "caldera" in OS.get_cmdline_user_args() else "valley"
 var lava: bool = land == "caldera"
-var V: String = {"valley": "/home/claude/vraw/", "caldera": "/home/claude/craw/", "under": "/home/claude/uraw/", "desert": "/home/claude/draw/", "swamp": "/home/claude/braw/", "frost": "/home/claude/fraw/", "waste": "/home/claude/araw/", "exile": "/home/claude/xraw/"}[land]
+var V: String = {"valley": "/home/claude/vraw/", "caldera": "/home/claude/craw/", "under": "/home/claude/uraw/", "desert": "/home/claude/draw/", "swamp": "/home/claude/braw/", "frost": "/home/claude/fraw/", "waste": "/home/claude/araw/", "exile": "/home/claude/xraw/", "grove": "/home/claude/graw/"}[land]
 var W: String = "res://world/%s/" % land
 var B: PackedByteArray
 func v3(a) -> PackedVector3Array:
@@ -38,6 +38,10 @@ func mat(k: String) -> Material:
 		var m := StandardMaterial3D.new(); m.albedo_color = Color("#ece6f0"); m.albedo_texture = load("res://tex/rock_ah.png"); m.normal_enabled = true; m.normal_texture = load("res://tex/rock_n.png"); m.emission_enabled = true; m.emission = Color("#8a86b0"); m.emission_texture = load("res://tex/rock_ah.png"); m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; m.emission_energy_multiplier = .36; m.roughness = .92; m.vertex_color_use_as_albedo = true; m.cull_mode = BaseMaterial3D.CULL_DISABLED; ResourceSaver.save(m, p); return load(p)
 	if k == "web":
 		var m := StandardMaterial3D.new(); m.albedo_color = Color("#c9c6d8"); m.emission_enabled = true; m.emission = Color("#5a5478"); m.emission_energy_multiplier = .5; m.roughness = .4; ResourceSaver.save(m, p); return load(p)
+	if k.begins_with("cap_"):
+		var m := ShaderMaterial.new(); m.shader = load("res://mat/mushroom.gdshader"); m.set_shader_parameter("hue_a", Color({"cap_v": "#7a44d8", "cap_t": "#24a6c4", "cap_r": "#c04a9a"}[k])); m.set_shader_parameter("warm", 1. if k == "cap_v" else 0.); ResourceSaver.save(m, p); return load(p)
+	if k == "stem": # pale flesh, a little light in it
+		var m := StandardMaterial3D.new(); m.albedo_color = Color("#c9bcd6"); m.albedo_texture = load("res://tex/rock_ah.png"); m.normal_enabled = true; m.normal_texture = load("res://tex/rock_n.png"); m.normal_scale = .35; m.emission_enabled = true; m.emission = Color("#2c2450"); m.emission_energy_multiplier = .55; m.roughness = .8; m.vertex_color_use_as_albedo = true; m.cull_mode = BaseMaterial3D.CULL_DISABLED; ResourceSaver.save(m, p); return load(p)
 	if k.begins_with("crys_"):
 		var m := ShaderMaterial.new(); m.shader = load("res://mat/crystal.gdshader"); m.set_shader_parameter("hue_a", Color({"crys_v": "#8a5cf0", "crys_c": "#58b4f0", "crys_r": "#e070b0"}[k])); ResourceSaver.save(m, p); return load(p)
 	if k == "magma":
@@ -60,12 +64,13 @@ func _ready():
 	for q in [["heights", 768, Image.FORMAT_RF], ["layers", 768, Image.FORMAT_RGBA8], ["tint", 768, Image.FORMAT_RGBA8], ["tops", 3072, Image.FORMAT_R8]]: ResourceSaver.save(Image.create_from_data(q[1], q[1], false, q[2], FileAccess.get_file_as_bytes(V + q[0] + ".bin")), W + q[0] + ".res", ResourceSaver.FLAG_COMPRESS)
 	var pl := FileAccess.get_file_as_bytes(V + "plants.bin"); var wd := 4096; pl.resize(ceili(pl.size() / float(wd)) * wd); ResourceSaver.save(Image.create_from_data(wd, pl.size() / wd, false, Image.FORMAT_R8, pl), W + "plants.res", ResourceSaver.FLAG_COMPRESS)
 	if land == "exile": get_tree().quit(); return # it borrows the trees of the wasteland
-	B = FileAccess.get_file_as_bytes(V + "trees.bin"); var lm: ShaderMaterial = load("res://mat/leaf.tres").duplicate(); var ln: String = {"valley": "blossom", "caldera": "cinder", "under": "crystal", "desert": "palm", "swamp": "cypress", "frost": "snowfir", "waste": "gnarl"}[land]
+	B = FileAccess.get_file_as_bytes(V + "trees.bin"); var lm: ShaderMaterial = load("res://mat/leaf.tres").duplicate(); var ln: String = {"valley": "blossom", "caldera": "cinder", "under": "crystal", "desert": "palm", "swamp": "cypress", "frost": "snowfir", "waste": "gnarl", "grove": "shroom"}[land]
 	if land == "under": lm = ShaderMaterial.new(); lm.shader = load("res://mat/crystal.gdshader"); lm.set_shader_parameter("mixed", 1.); lm.set_shader_parameter("hue_a", Color("#8a5cf0")); lm.set_shader_parameter("hue_b", Color("#58b4f0"))
+	elif land == "grove": lm = ShaderMaterial.new(); lm.shader = load("res://mat/mushroom.gdshader"); lm.set_shader_parameter("mixed", 1.); lm.set_shader_parameter("hue_a", Color("#7a44d8")); lm.set_shader_parameter("hue_b", Color("#24a6c4"))
 	else: lm.set_shader_parameter("tex", load("res://tex/%s.png" % ln))
-	ResourceSaver.save(lm, "res://mat/%s.tres" % ln); lm = load("res://mat/%s.tres" % ln); var tn: String = {"valley": "tree_b%d", "caldera": "tree_c%d", "under": "tree_u%d", "desert": "tree_s%d", "swamp": "tree_w%d", "frost": "tree_f%d", "waste": "tree_a%d"}[land]; var i := 0
+	ResourceSaver.save(lm, "res://mat/%s.tres" % ln); lm = load("res://mat/%s.tres" % ln); var tn: String = {"valley": "tree_b%d", "caldera": "tree_c%d", "under": "tree_u%d", "desert": "tree_s%d", "swamp": "tree_w%d", "frost": "tree_f%d", "waste": "tree_a%d", "grove": "tree_g%d"}[land]; var i := 0
 	for t in JSON.parse_string(FileAccess.get_file_as_string(V + "trees.json")):
-		var a: ArrayMesh = mesh(v3(t.P), v3(t.N), v2(t.U), grey(t.A), B.slice(t.I[0], t.I[0] + t.I[1] * 4).to_int32_array()); a.surface_set_material(0, load("res://mat/cave.tres" if land == "under" else "res://mat/treebark.tres")); ResourceSaver.save(a, W + tn % i + "_trunk.res", ResourceSaver.FLAG_COMPRESS)
+		var a: ArrayMesh = mesh(v3(t.P), v3(t.N), v2(t.U), grey(t.A), B.slice(t.I[0], t.I[0] + t.I[1] * 4).to_int32_array()); a.surface_set_material(0, mat("stem") if land == "grove" else load("res://mat/cave.tres" if land == "under" else "res://mat/treebark.tres")); ResourceSaver.save(a, W + tn % i + "_trunk.res", ResourceSaver.FLAG_COMPRESS)
 		var f := B.slice(t.LC[0], t.LC[0] + t.LC[1] * 4).to_float32_array(); var c := PackedColorArray(); for k in f.size() / 4: c.append(Color(f[k * 4], f[k * 4 + 1], f[k * 4 + 2], f[k * 4 + 3]))
 		a = mesh(v3(t.LP), v3(t.LN), v2(t.LU), c, B.slice(t.LI[0], t.LI[0] + t.LI[1] * 4).to_int32_array(), false); a.surface_set_material(0, lm); ResourceSaver.save(a, W + tn % i + "_leaves.res", ResourceSaver.FLAG_COMPRESS); i += 1
 	get_tree().quit()

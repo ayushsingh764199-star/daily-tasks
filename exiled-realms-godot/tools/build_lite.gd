@@ -1,13 +1,15 @@
 extends SceneTree
 ## Makes a lighter copy of every land's buildings for phones that need it: the simplest shape that is close to the full one: _lite within 17 cm, _tiny within 60 cm.
-## godot --headless --path . -s tools/build_lite.gd
+## godot --headless --path . -s tools/build_lite.gd [-- land]
 var NEAR := .17
 func _initialize():
 	for kind_ in [["_lite", .17], ["_tiny", .6]]:
 		NEAR = kind_[1]; make(kind_[0])
 	quit()
 func make(tail: String):
-	for p in ["res://world/world.scn", "res://world/valley/valley.scn", "res://world/caldera/caldera.scn", "res://world/under/under.scn", "res://world/desert/desert.scn", "res://world/swamp/swamp.scn", "res://world/frost/frost.scn", "res://world/waste/waste.scn", "res://world/exile/exile.scn"]:
+	var only := OS.get_cmdline_user_args() # -- grove: only that land
+	for p in ["res://world/world.scn", "res://world/valley/valley.scn", "res://world/caldera/caldera.scn", "res://world/under/under.scn", "res://world/desert/desert.scn", "res://world/swamp/swamp.scn", "res://world/frost/frost.scn", "res://world/waste/waste.scn", "res://world/exile/exile.scn", "res://world/grove/grove.scn"]:
+		if only.size() and not Array(only).any(func(o): return p.ends_with("/%s.scn" % o)): continue
 		var w: Node = load(p).instantiate(); var a := 0; var b := 0; var done := {}
 		for m in w.find_children("*", "GeometryInstance3D", true, false):
 			var me: Mesh = m.multimesh.mesh if m is MultiMeshInstance3D else m.mesh

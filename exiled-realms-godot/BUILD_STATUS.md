@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.23.0, 30 December 2026. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.24.0, 30 December 2026. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -9,12 +9,14 @@ Version 0.23.0, 30 December 2026. The order of work is in `PLAN.md`. Follows `07
 | 2 | Local Wi-Fi rooms: 2, then 4, then 8 players, AI fills empty places | One open world for up to 8 (0.15.0), with companions in the empty places. Tested with four copies on one computer. **Gate still open:** needs real phones |
 | 3 | All eight heroes with their own models, moves and weapons | Playable (0.11.0): seven new models, seven weapon families in six forms, 28 special attacks, voices. Personal quests: 0.23.0. Armour looks since 0.22.0. Old note: armour looks for the seven, skill trees |
 | 4 | Regions and guardians 1 to 5 | Guardians 1 to 8 are built, and Aurevon (phase 6). Cherry Blossom Valley with Vespera (0.12.0) and the Lava Caldera with the Bellkeeper (0.13.0) are built. The Crystal Underworld with Nyx came in 0.16.0, the Sunscorched Desert with the Forgotten King in 0.17.0, Blackwater Swamp with the Puppeteer in 0.18.0, Frost Peaks with Abaddon in 0.19.0, the Cursed Wasteland with the Unborn God in 0.20.0. Not built: the valley and caldera weapons and armour from the kit |
-| 5 | Other regions, all 46 NPCs, 48 weapons, 240 armour pieces, guardians 5 to 8 | Not started. Kael's 6 blades are in |
+| 5 | Other regions, all 46 NPCs, 48 weapons, 240 armour pieces, guardians 5 to 8 | 48 weapons and 240 pieces are in (0.22.0). Luminous Mushroom Grove (0.24.0); five regions are missing |
 | 6 | Sovereign's Exile, Aurevon, endings (plan for the last battle: `FINALE.md`), New Game+ | The Exile, Aurevon, the last battle and the end are built (0.21.0). New Game+ is only the simple "Walk the exile again"; more in part 10 |
 | 7 | Final art, sound, speed, store checks | Not started |
 
 ## Tested
 
+- 0.24.0: `tools/t_wild.gd` checks the Mushroom Grove and plays all 16 quests from the first step to the last by jumping from place to place, with the villain lost once and won once, the film, the children who come home, the inn, a night attack, the clouds, and that old saves keep their waystones. `tools/qtest.gd` played the same 16 through the buttons. `tools/duo_wild.gd`: a friend picks the mushrooms, meets Osmund, sees the film and is paid, 22 checks. Osmund at level 10 with the gear he asks for: the test script won 10 of 10 at strength 1.45, with 11 to 52% health left at the worst moment (1 of 10 at 1.65). `tools/budget.gd`: 5 places on four levels, all inside the limits. Pictures of the places, the people, all films and the map.
+- 0.24.0 not tested: walking through a quest in real time, a real phone, how the new voices and the music sound. A small script slept once in all ten inns.
 - 0.23.0: `tools/t_oaths.gd` plays all eight personal quests from the first step to the last, by jumping from place to place; both answers of the puzzles, being seen and not being seen, and that only the right hero can go on. Nobody has walked through one in real time. A small calculation shows that the guards can be passed without being seen (43 seconds crouching, 22 upright). `tools/duo_oaths.gd`: a friend turns the stones, sees the guards and the film, and is paid, 18 checks. Pictures of all eight films and most quest places.
 - 0.22.0: `tools/t_gear.gd`, part of the tests: every new power of all 48 blades that can be seen in a fight, all eight armour sets, the forge, the bag, old saves, the skill trees and two of the big skills. The other skills are only numbers in the same sum.
 - 0.22.0: all villains from Vespera on were measured again with the gear and skills of their level (`Gear.expect`), 5 or 6 fights each. After the last changes: the Bellkeeper 2 of 5, Nyx 2 of 5, the King 3 of 5, the Puppeteer 2 of 5, Abaddon 4 of 5, the Unborn God 4 of 5, Aurevon 2 of 2 in ten minutes with 0% and 13% health left at the worst moment. The small villains lie between 3 and 6 of 6. Few fights, so the numbers are rough. Only Kael was measured with the new gear.
@@ -73,7 +75,7 @@ Version 0.23.0, 30 December 2026. The order of work is in `PLAN.md`. Follows `07
 
 ## Known limits
 
-- 0.23.0, 0.22.0, 0.21.0, 0.20.0, 0.19.0, 0.18.0, 0.17.0, 0.16.1, 0.16.0, 0.15.0, 0.14.2, 0.14.1, 0.14.0, 0.13.0, 0.12.0, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
+- 0.24.0, 0.23.0, 0.22.0, 0.21.0, 0.20.0, 0.19.0, 0.18.0, 0.17.0, 0.16.1, 0.16.0, 0.15.0, 0.14.2, 0.14.1, 0.14.0, 0.13.0, 0.12.0, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
 - 0.5.0 has a new signing key, so 0.4 must be uninstalled first, which deletes its save. The key is now kept in the build cache. If GitHub clears that cache, this happens again.
 - **Length.** The goal for the finished game is 100 hours. This version has three guardians of nine and is much shorter. No real player has timed it.
 - The kit aims for 200 to 350 draw calls and 200,000 to 500,000 triangles. Very low and Low keep to that, but for some Low views with up to 450 draw calls. Auto may draw up to 600,000 triangles and 640 calls.

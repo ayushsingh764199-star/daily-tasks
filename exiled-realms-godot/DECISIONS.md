@@ -61,3 +61,7 @@
 - **Personal quests stand in lands that exist** (0.23.0). The kit puts Ragnar's in the Badlands, which are not built; it is in the mine of the Lava Caldera. Each opens at the level of its land: Kael 10, Draven 12, Ravenna 14, Lyra 18, Ragnar 25, Celestia 32, Azrael 38, Seraphina 48. The kit says level 10 and 250 gold for all; the first one has exactly that, and later ones pay more.
 - **Only that hero can go on with it.** If you change hero, the quest waits.
 - **The secrets of the ending stay secret:** Ragnar does not hear the end of the joke, and Ravenna does not say the name. Both happen only in the last film.
+- **The Long Nap** (0.24.0). The kit gives the grove no guardian, only side quests: three clean fungi, an antidote, the Glimmerfox and the corrupted insects. The builder joined them into one story: Osmund Thale, Myra's teacher, picked one wrong mushroom, and eleven children fell asleep for nine years. Osmund, the children and the townspeople are new and not in the kit. He is a small villain, not a guardian; the kit's "no main boss" stands.
+- **The grove is beside the story.** It can be visited from the beginning, nothing in the chapters needs it, and its end does not touch the end of the main story. The kit's road from the Haunted Forest is the way in.
+- **The twelfth bed** is a hook for the Emerald Jungle, where the kit wants a scout to be rescued.
+- **It is always dusk there**, so the lamps burn by day too.

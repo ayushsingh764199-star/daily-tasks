@@ -19,6 +19,16 @@ static var chests_: Array = CHESTS + Vale.CHESTS + Ember.CHESTS + Deep.CHESTS + 
 static var candles_: Array = CANDLES + Vale.CANDLES + Ember.CANDLES + Deep.CANDLES + Sand.CANDLES + Marsh.CANDLES + Winter.CANDLES + Ash.CANDLES + Last.CANDLES
 static var camps_: Array = CAMPS + Vale.CAMPS + Ember.CAMPS + Deep.CAMPS + Sand.CAMPS + Marsh.CAMPS + Winter.CAMPS + Ash.CAMPS + Last.CAMPS
 static var deer_: Array = DEER + Vale.DEER + Ember.DEER + Deep.DEER + Sand.DEER + Marsh.DEER + Winter.DEER + Ash.DEER + Last.DEER
+## The lands beside the story, once. Not in the lines above: when those run, their books may not be loaded yet.
+static var filled := false
+static func fill():
+	if filled:
+		return
+	filled = true
+	chests_ += Lands.every("CHESTS")
+	candles_ += Lands.every("CANDLES")
+	camps_ += Lands.every("CAMPS")
+	deer_ += Lands.every("DEER")
 ## Is this place in a land that is not open yet?
 static func shut(x: float) -> bool:
 	return not Lands.ready_(x)
@@ -358,7 +368,7 @@ func tick(dt: float):
 		elif d < 74 and d > 30:
 			deer[i] = []
 			for q in c[2]:
-				var f := G.spawn("scav" if c[0] < -13000. else "ibex" if c[0] < -11000. else "deer", c[0] + sin(q * 2.4) * 5., c[1] + cos(q * 2.4) * 5., clampi(int(Game.S.level), 1, 12))
+				var f := G.spawn("scav" if Lands.of(c[0]) in [7, 8] else "ibex" if Lands.of(c[0]) == 6 else "deer", c[0] + sin(q * 2.4) * 5., c[1] + cos(q * 2.4) * 5., clampi(int(Game.S.level), 1, 12))
 				G.push_out(f, .6)
 				f.home = f.position
 				deer[i].append(f)

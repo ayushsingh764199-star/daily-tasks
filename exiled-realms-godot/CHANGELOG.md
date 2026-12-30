@@ -1,5 +1,16 @@
 # Changes
 
+## 0.24.0 (part 9c: the Luminous Mushroom Grove)
+- **A new land beside the story, for level 8 and up.** Mushrooms as high as houses, small streams, a pool that shines, and a sky that is always five minutes before bed. In the Haunted Forest, east of Lantern Hollow, follow the small lights on the ground. 15 places to find, 8 waystones, 14 chests.
+- **Glowfen**: 24 round houses under mushroom roofs, all open, more than 50 people with their own lives, an inn, a herb lab, a lantern shop, and night attacks. Myra, Pell and Neve come from the design kit.
+- **16 side quests.** The first five tell one story, The Long Nap: nine years ago eleven children ate the wrong soup. The three from the kit are in it: Poisonous Lookalike, Spore Lanterns, Glimmerfox's Refuge.
+- **Osmund Thale**, a small villain with his own film, sad story, voice and five attacks. At the end the grove bows, somebody comes home, and something is left open.
+- New creatures: spore husks, glow beetles, and the Glimmerfox with her cubs, who harms nobody.
+- Mushroom caps burst when you walk past: blue clouds only hide things, pink ones sting. You see the ring first.
+- One new piece of music, three films and 84 new spoken lines. Friends can play all of it with you.
+- **Fixed:** you can now sleep, take work and challenge villains in the inns of Emberforge, Prismhold, Saffron Court, Reedhaven, Snowwatch and Lastlight. Until now they were only houses.
+- **Fixed:** beating a small villain outside the story can no longer push the story forward by mistake.
+
 ## 0.23.0 (part 9b: the eight heroes' own stories)
 - **A personal quest for each of the eight heroes**, from the design kit. They begin on the Hero page, from level 10 on, when you play as that hero. Kael goes back to the keep where he was given an order. Draven looks for the villages that were rubbed off the map. Ravenna reads out lost names. Lyra follows eleven tracks. Ragnar holds up another mine. Celestia sits up with people who cannot sleep. Azrael finds a door that he knows. Seraphina goes to the lake.
 - **New things to do in them:** sneak past guards (you see on the ground what they can see; crouch and they see half as far), and turn stones, mirrors and stars that move each other.

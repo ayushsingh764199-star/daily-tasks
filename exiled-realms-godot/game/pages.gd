@@ -106,7 +106,7 @@ static func sheet(u: Ui) -> Texture2D:
 	if i == 0:
 		return u.land_tex
 	if not sheets.has(i):
-		sheets[i] = load("res://ui/land_%s.png" % ["", "v", "c", "u", "s", "w", "f", "a", "x"][i])
+		sheets[i] = load("res://ui/land_%s.png" % ["", "v", "c", "u", "s", "w", "f", "a", "x", "g"][i])
 	return sheets[i]
 static func whole(size: Vector2):
 	fit_ = size.y / (H - 14.) if size.x < 10 else minf(size.x / W, size.y / (H - 14.))
@@ -159,6 +159,10 @@ static func paint(u: Ui, m: Control, mark := Vector2.INF):
 	word.call("Frost Peaks", at.call(Frost.X, -432), 30, Color(.86, .94, 1., .9))
 	for q in [["The Last Sanctuary", Exile.X, 108], ["The Shattered Gate", Exile.X, -262], ["Lastlight", Waste.X, 92], ["The Hollow Sky Terrace", Waste.X, -338], ["Snowwatch", Frost.X, 92], ["The Silent Maw", Frost.X, -338], ["Reedhaven", Swamp.X, 92], ["The Drowned Theatre", Swamp.X, -338], ["Saffron Court", Desert.X, 92], ["The Throne Without a Name", Desert.X, -338], ["Prismhold", Underworld.X, 92], ["The Hanging Labyrinth", Underworld.X, -338], ["Moonpetal", Valley.X, 92], ["Moonveil Cathedral", Valley.X, -338], ["Emberforge", Caldera.X, 92], ["Basalt Citadel", Caldera.X, -338], ["Hearthcross", 0, -14], ["Lantern Hollow", 0, -122], ["The Ossuary", 0, -228]]:
 		word.call(q[0], at.call(q[1], q[2]), 25, Ui.INK)
+	for b in Lands.EXTRA:
+		word.call(b.CFG.word[0], at.call(Lands.X[b.N], -432), 30, Color(Color(b.CFG.word[1]), .9))
+		for q in b.CFG.marks:
+			word.call(q[0], at.call(Lands.X[b.N], q[1]), 25, Ui.INK)
 	for s in Game.I.wilds.sites:
 		var p: Vector2 = at.call(s.p.x, s.p.z)
 		if s.id in S.found and zoom > 1.4:
@@ -189,11 +193,16 @@ static func paint(u: Ui, m: Control, mark := Vector2.INF):
 			ico.call("stone", at.call(a[0], a[1]), 30.)
 	var Q := Game.I.quests
 	var home := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	home.resize(Lands.N + 1)
+	for i in range(10, Lands.N + 1):
+		home[i] = 0
 	for n in Q.givers:
 		var a := Q.about(n)
 		if a.size() and a[0] == "new":
 			var p := Q.spot(n)
-			if zoom < 3.4 and Exile.town(p):
+			if zoom < 3.4 and Wildland.town(p):
+				home[Lands.of(p.x) + 1] += 1
+			elif zoom < 3.4 and Exile.town(p):
 				home[9] += 1
 			elif zoom < 3.4 and Waste.town(p):
 				home[8] += 1
@@ -215,9 +224,9 @@ static func paint(u: Ui, m: Control, mark := Vector2.INF):
 				home[1] += 1
 			else:
 				ico.call("ask", at.call(p.x, p.z), 30., Color("#ffd27a"))
-	for i in 10: # from far away, one sign for the whole village
+	for i in Lands.N + 1: # from far away, one sign for the whole village
 		if home[i]:
-			var p: Vector2 = at.call([16, 13, Valley.X + 24, Caldera.X + 24, Underworld.X + 24, Desert.X + 24, Swamp.X + 24, Frost.X + 24, Waste.X + 24, Exile.X + 24][i], [-16, -110, 30, 30, 30, 30, 30, 30, 30, 30][i])
+			var p: Vector2 = at.call([16, 13, Valley.X + 24, Caldera.X + 24, Underworld.X + 24, Desert.X + 24, Swamp.X + 24, Frost.X + 24, Waste.X + 24, Exile.X + 24][i] if i < 10 else Lands.X[i - 1] + 24, [-16, -110][i] if i < 2 else 30)
 			ico.call("ask", p, 30., Color("#ffd27a"))
 			word.call(str(home[i]), p + Vector2(30, 8), 24, Color("#ffd27a"))
 	for p in Game.I.props:
@@ -310,6 +319,8 @@ static func journal(u: Ui, v: VBoxContainer):
 	r.add_child(u.card("Cursed Wasteland: %d of %d" % [Ash.SIDE.filter(func(x): return x.id in S.sqd).size(), Ash.SIDE.size()], "What is left of everybody else’s home.", null))
 	r.add_child(u.card("Frost Peaks: %d of %d" % [Winter.SIDE.filter(func(x): return x.id in S.sqd).size(), Winter.SIDE.size()], "The mountain that listens.", null))
 	r.add_child(u.card("Sunscorched Desert: %d of %d" % [Sand.SIDE.filter(func(x): return x.id in S.sqd).size(), Sand.SIDE.size()], "Blackwater Swamp: %d of %d" % [Marsh.SIDE.filter(func(x): return x.id in S.sqd).size(), Marsh.SIDE.size()], null))
+	for b in Lands.EXTRA:
+		r.add_child(u.card("%s: %d of %d" % [Lands.NAME[b.N], b.SIDE.filter(func(x): return x.id in S.sqd).size(), b.SIDE.size()], "Beside the story. Level %d and up." % Lands.LEVEL[b.N], null))
 	if S.count.get("bounty", 0) or S.veil:
 		r.add_child(u.card("Bounties: %d" % int(S.count.get("bounty", 0)), "The Veil: floor %d of 100" % int(S.veil), null))
 	r.add_child(u.card("The eight heroes’ own stories: %d of 8" % Oaths.LIST.filter(func(x): return x.id in S.sqd).size(), "Each hero has one. It begins on the Hero page.", null, Ui.GOLD, "quest"))
@@ -410,6 +421,12 @@ static func seen() -> Array:
 	for q in [["film:valley", "ch02_1", "Cherry Blossom Valley", func(): return Reel.arrive()], ["film:caldera", "ch03_1", "The Lava Caldera", func(): return Cinder.arrive()], ["film:under", "ch04_1", "The Crystal Underworld", func(): return Loom.arrive()], ["film:desert", "ch05_1", "The Sunscorched Desert", func(): return Mirage.arrive()], ["film:swamp", "ch06_1", "Blackwater Swamp", func(): return Masque.arrive()], ["film:frost", "ch07_1", "Frost Peaks", func(): return Hush.arrive()], ["film:waste", "ch08_1", "The Cursed Wasteland", func(): return Threshold.arrive()], ["film:exile", "ch09_1", "Sovereign’s Exile", func(): return Homeward.arrive()]]:
 		if q[0] in S.met or past.call(q[1]):
 			l.append([q[2], "The first day there", q[3], ""])
+	for b in Lands.EXTRA:
+		if b.CFG.film in S.met:
+			l.append([Lands.NAME[b.N], "The first day there", func(): Wildland.open(b.N); return Lands.reel(b.N).arrive(), ""])
+		if b.after():
+			for k in b.FILMS:
+				l.append([b.FILMS[k][0], b.FILMS[k][1], func(): Wildland.open(b.N); return Lands.reel(b.N).film(k), ""])
 	const NAME := {"garrick": ["What the girls heard", "After Garrick"], "orsa": ["The bell that rang alone", "After Orsa"], "aldric": ["The empty armour", "After Aldric"], "grass": ["Hearthcross bows", "The end of the grassland"], "forest": ["The forest bows", "The end of Chapter 1"],
 		"tobin": ["The empty chair", "After Tobin"], "vow": ["The vow stone", "Chapter 2"], "lucan": ["The groom", "After Lucan"], "valley": ["The valley bows", "The end of Chapter 2"], "hask": ["Forty-one", "After Hask"], "bells": ["Three bells", "Chapter 3"], "dorn": ["The open gate", "After Dorn"], "caldera": ["The caldera bows", "The end of Chapter 3"], "quill": ["Four thousand maps", "After Quill"], "web": ["The dark thread", "Chapter 4"], "isolde": ["A good one", "After Isolde"], "under": ["Prismhold bows", "The end of Chapter 4"], "kasim": ["Biscuit", "After Kasim"], "door": ["The shadow at noon", "Chapter 5"], "samira": ["Five letters", "After Samira"], "court": ["The memories come home", "The end of Chapter 5"], "pike": ["The next line", "After Pike"], "delphine": ["One pair of hands", "After Delphine"], "stage": ["The stage door", "Chapter 6"], "hobb": ["The last biscuit", "After Hobb"], "bow": ["Everybody goes home", "The end of Chapter 6"], "torvald": ["One short", "After Torvald"], "sunniva": ["You can shout now", "After Sunniva"], "pass": ["The Silent Pass", "Chapter 7"], "halvard": ["The other end", "After Halvard"], "loud": ["The loudest morning", "The end of Chapter 7"], "corvin": ["Three, two, one", "After Corvin"], "isaura": ["The door in the field", "After Isaura"], "seals8": ["Under the table", "The seven seals"], "wray": ["The last bed on the left", "After Ser Caldor"], "gate8": ["The gate of eight stones", "Chapter 8"], "named": ["Ann", "The end of Chapter 8"], "gather": ["The eight", "Chapter 9"], "home9": ["Eight ways home", "The end"]}
 	for id in Epilogue.HAS:

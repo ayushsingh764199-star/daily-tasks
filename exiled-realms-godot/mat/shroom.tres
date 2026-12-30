@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://mat/mushroom.gdshader" id="1_bgifr"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_bgifr")
+shader_parameter/hue_a = Color(0.47843137, 0.26666668, 0.84705883, 1)
+shader_parameter/hue_b = Color(0.14117648, 0.6509804, 0.76862746, 1)
+shader_parameter/gill = null
+shader_parameter/warm = null
+shader_parameter/mixed = 1.0
+shader_parameter/power = null

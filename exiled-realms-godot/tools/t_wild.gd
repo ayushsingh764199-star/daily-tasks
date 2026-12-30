@@ -1,0 +1,87 @@
+extends RefCounted
+## Tests for the lands beside the story: the land, its people, its quests from first to last, the villain, the children who come home, and old saves. tests.gd calls run().
+var T; var g
+func ok(b: bool, s: String): T.ok(b, s)
+func wait(n: int): for i in n: g.P.inv = 9.; g.P.hp = g.stat().hp; await T.physics_frame
+func free_(x: float, z: float, r := .3) -> bool: var v := Vector3(x, 0, z); return Walls.push(v, r).distance_to(v) < .4
+func run(t):
+	T = t; g = t.current_scene
+	for b in Lands.EXTRA: await land(b)
+func land(b):
+	var i: int = b.N; var X: float = Lands.X[i]; var Q = g.quests; var nm: String = Lands.NAME[i]; var s = g.FRESH.duplicate(true); s.step = g.at("ch01_1"); s.level = Lands.LEVEL[i]; s.weapon = 0; s.armour = 1; s.temper = 4; s.pos = [b.CFG.door[0][1], b.CFG.door[0][2] + 3.]; s.time = 12.; g.begin(s); await wait(20)
+	# the way in, and old saves
+	var from: int = Lands.of(b.CFG.door[0][1]); var d: Array = g.props.filter(func(p): return p.o.has("wild%d" % i)); ok(d.size() == 1 and free_(b.CFG.door[0][1], b.CFG.door[0][2] + 1.5) and g.wet(b.CFG.door[0][1], b.CFG.door[0][2]) < .1, nm + ": there is one way in")
+	ok(Lands.stones() + Lands.every("SHRINES").size() == g.data.shrines.size() and Exile.first_stone() + Last.SHRINES.size() == Lands.stones() and Lands.of(g.data.shrines[Lands.first(i)][0]) == i, nm + ": the waystones of old saves keep their numbers"); ok(Wilds.chests_.slice(0, Wilds.CHESTS.size()) == Wilds.CHESTS and Lands.of(Wilds.chests_[-1][0]) >= Lands.STORY, "and the chests too")
+	d[0].use.call(d[0]); await wait(30); ok(Lands.now() == i and Lands.realm(i).visible and not g.land.visible and Lands.first(i) in g.S.lit, nm + ": you arrive, and the first waystone is awake"); var W = Lands.realm(i)
+	ok(Lands.way(i, from) != Vector3.INF and Lands.of(Lands.way(from, i).x) == from and Lands.of(Lands.way(7, i).x) == 7, nm + ": the yellow mark knows the way there and back"); ok(g.fx.song == b.CFG.file or g.fx.song == "fight", nm + ": it has its own music (%s)" % g.fx.song)
+	# the village
+	ok(g.life.homes.size() - W.first_ >= 20, "%s: %d houses to enter" % [Lands.TOWN[i], g.life.homes.size() - W.first_]); ok(g.doors_.list.size() == g.life.homes.size(), "every house has a door"); var fk: Array = g.life.folk.filter(func(f): return Lands.of(f.home.x) == i); ok(fk.size() + b.CFG.story.size() >= 50, "%s: %d people" % [Lands.TOWN[i], fk.size() + b.CFG.story.size()])
+	var names := {}; for f in fk: names[f.soul[1]] = 1; ok(f.soul.size() == 11 and Lands.of(f.door.x) == i, "%s has a life and a door" % f.soul[1])
+	ok(names.size() == fk.size(), "nobody has the name of somebody else")
+	for h in g.life.homes.slice(W.first_): var q := Vector3(h[0].x + sin(h[1]) * .8, 0, h[0].z + cos(h[1]) * .8); ok(free_(q.x, q.z, .28) and g.wet(q.x, q.z) < .01, "nothing stands before door %.0f %.0f" % [q.x, q.z])
+	for q in b.CFG.story: ok(free_(X + q[1], q[2]) and g.folk.has(q[0]), q[0] + " is there and stands free")
+	for h in b.SHRINES: ok(g.wet(h[0], h[1]) < .01 and free_(h[0] + sin(h[2]) * 2.2, h[1] + cos(h[2]) * 2.2), "waystone %.0f %.0f is on dry, free ground" % [h[0], h[1]])
+	for h in b.CHESTS + b.CANDLES + b.CAMPS: ok(g.wet(h[0], h[1]) < .3 and Walls.push(Vector3(h[0], 0, h[1]), .2).distance_to(Vector3(h[0], 0, h[1])) < 1.6 and g.H(h[0], h[1]) < 30., "%.0f %.0f can be reached" % [h[0], h[1]])
+	for h in b.SITES: ok(Lands.of(h[2]) == i, h[1] + " lies in the land")
+	var inn: Array = g.life.inns[b.CFG.inn]; var k_ := range(g.life.homes.size()).filter(func(n): return g.life.homes[n][0] == inn[0]); ok(k_.size() == 1 and Doors.title(k_[0]) == Doors.INNS[b.CFG.inn], "it has an inn: " + Doors.title(k_[0])); g.go_in(k_[0]); await wait(20)
+	ok(g.home != null and g.props.any(func(p): return p.label is String and p.label.begins_with("Beds")), "and you can sleep there"); g.ui.inn = b.CFG.inn; g.ui.screen("inn"); await wait(2); g.ui.shut(); g.leave_home(); g.state = "play"; await wait(3)
+	if b.CFG.has("spores"):
+		g.go_to(Vector3(X, 0, 150.)); await wait(3); g.P.inv = 0.; W.puff(g.P.position, true); for k in 130: await T.physics_frame
+		ok(W.haze > .3 and g.P.hp < g.stat().hp, "a pink cloud hides everything and stings (%.2f, %.2f)" % [W.haze, g.P.hp / g.stat().hp]); W.haze = 0.; g.P.hp = g.stat().hp; W.puff(g.P.position + Vector3(9, 0, 0), true); for k in 130: await T.physics_frame
+		ok(W.haze == 0. and g.P.hp >= g.stat().hp * .99, "whoever walks away is not touched")
+	# a night attack
+	g.go_to(Vector3(X, 0, 30.)); g.start_raid(); await wait(5); ok(g.fight.size() and int(g.fight.land) == i and g.foes().filter(func(f): return f.hp > 0).size() >= 3, "%s can be attacked at night" % Lands.TOWN[i]); for k in 60 * 40:
+		await wait(1); if g.fight.is_empty(): break
+		if k % 20 == 0: for f in g.foes(): if f.hp > 0: f.hp = 0.; f.die()
+	ok(g.fight.is_empty(), "and saved")
+	# the quests, one after another
+	var step0: int = g.S.step
+	for q in b.SIDE:
+		g.state = "play"; g.ui.close_all(); g.state = "play"; g.S.level = maxi(g.S.level, q.lv); ok(Q.can(q.id), "%s: “%s” can begin" % [q.id, q.t]); ok(Q.person(q.by) != null, q.by + " asks for it"); if q.has("item"): ok({"c": Side.CHARMS, "h": Side.COATS, "t": Side.TRAILS, "p": {}, "o": {}}[q.item[0]].has(q.item.substr(2)) or q.item[0] in ["p", "o"], q.id + " has a reward")
+		Q.take(q.id); await wait(2)
+		for n in q.steps.size():
+			var st: Dictionary = q.steps[n]; if not Quests.on(q.id) or Q.at(q.id) != n: ok(false, "%s stands at step %s, not %d" % [q.id, Q.at(q.id) if Quests.on(q.id) else "-", n]); break
+			ok(Guide.HOW.has(st.k), st.k + " has instructions"); var to: Vector3 = Q.target(q.id); ok(Lands.of(to.x) == i and g.wet(to.x, to.z) < (3. if st.k == "fish" else .5), "%s %d is on dry ground in its land" % [q.id, n]); if st.k != "duel": g.go_to(Vector3(to.x + 1., 0, to.z + 1.)) # there he is already
+			await wait(3); g.S.level = 60
+			match st.k:
+				"find":
+					if st.has("good"):
+						ok(st.good.size() < st.at.size() and st.good.all(func(x): return st.looks[x] == st.looks[st.good[0]]) and range(st.at.size()).all(func(x): return x in st.good or st.looks[x] != st.looks[st.good[0]]), q.id + ": the right ones look different from the wrong ones"); var w: int = range(st.at.size()).filter(func(x): return not x in st.good)[0]; Q.found(q.id, w); await wait(1); ok(Q.at(q.id) == n, "a wrong one does not count"); for x in st.good: Q.found(q.id, x); await wait(1)
+					else: for x in st.at.size(): var ps: Array = Q.live[q.id].props.filter(func(p): return p.label != null); ps[0].use.call(ps[0]); await wait(2)
+				"use": Q.live[q.id].props[0].use.call(Q.live[q.id].props[0])
+				"order": for x in st.right: Q.tune(q.id, x); await wait(2)
+				"talk": ok(Q.person(st.npc) != null, st.npc + " can be asked"); Q.next(q.id)
+				"fish": for x in st.n: Q.fished(q.id); await wait(1)
+				"kill", "hold":
+					for k in 60 * 40:
+						await wait(1); if not Quests.on(q.id) or Q.at(q.id) != n: break
+						for f in Q.live[q.id].foes: if is_instance_valid(f) and f.hp > 0 and k % 20 == 0: f.hp = 0.; f.die()
+				"lead":
+					var p = Q.live[q.id].props[0]; p.use.call(p); await wait(5); var L = Q.live[q.id]; g.go_to(Vector3(st.to[0], 0, st.to[1]))
+					for k in 60 * 30:
+						await wait(1); if Q.at(q.id) != n: break
+						for f in L.foes: if is_instance_valid(f) and f.hp > 0: f.hp = 0.; f.die()
+				"race":
+					var p = Q.live[q.id].props[0]; p.use.call(p); await wait(1); for r in st.pts: g.P.position = Vector3(r[0], g.H(r[0], r[1]), r[1]); await wait(3)
+				"chase": for p in st.pts: for k in 60 * 12: g.P.position = Vector3(Q.live[q.id].o.position.x, g.P.position.y, Q.live[q.id].o.position.z) if Q.live.has(q.id) and Q.live[q.id].has("o") else g.P.position; await wait(1); if Q.at(q.id) != n: break
+				"duel":
+					for k in 90: await wait(1); if g.mini: break
+					ok(g.mini != null and g.mini.type == st.who, "%s: %s is waiting" % [q.id, st.who]); if g.film: g.film.skip(); await wait(5)
+					g.respawn(); await wait(10); ok(Q.at(q.id) == n and g.mini == null, "whoever loses can come back"); g.ui.shut(); g.ui.close_all(); g.state = "play"; g.go_to(Vector3(to.x, 0, to.z + 40.)); await wait(5); g.go_to(Vector3(to.x, 0, to.z + 8.)); for k in 60: await wait(1); if g.mini: break
+					ok(g.mini != null, "and he is there again"); if g.film: g.film.skip(); await wait(5)
+					if g.mini: g.mini.cool = 0.; g.mini.hp = 0.; g.mini.die()
+					for k in 60 * 10: await wait(1); if Q.at(q.id) != n: break
+				"go": g.go_to(Vector3(st.at[0], 0, st.at[1])); await wait(3)
+				"film":
+					for k in 200: await wait(1); if g.film: break
+					ok(g.film != null and g.film.shots.size() >= 3, "%s: the film “%s” plays" % [q.id, st.film]); if g.film: for x in g.film.shots.size(): await wait(3); if g.film: g.film.next()
+			await wait(4); ok(not Quests.on(q.id) or Q.at(q.id) == n + 1, "%s step %d (%s) can be done" % [q.id, n, st.k])
+		Q.finish(q.id); await wait(4); ok(Quests.fin(q.id), q.id + " is finished")
+	ok(g.S.step == step0, "the story itself has not moved"); ok(b.after() and b.stage() == 2, nm + ": it is over"); ok(b.HOME.all(func(x): return Q.person(x[1]) != null), "whoever was away has come home"); ok(b.WHO.keys().all(func(x): return Trials.beaten(x) and x in Trials.open_()), "the villain can be challenged again")
+	for f in fk: ok(Lands.book(i).AFTER.size() == 8 and Lands.book(i).TOPIC[1].size() == 6, "people talk about it afterwards"); break
+	var L: Array = Pages.seen(); for k in b.FILMS: ok(L.any(func(x): return x[0] == b.FILMS[k][0]), "“%s” can be watched again" % b.FILMS[k][0])
+	for sh in Lands.reel(i).arrive() + b.FILMS.keys().reduce(func(a, k): return a + Lands.reel(i).film(k), []) + b.WHO.keys().reduce(func(a, k): return a + Lands.reel(i).meet(k, Vector3(X, 0, 0), 0.), []): if sh.text != "": ok(Voice.has(Voice.key(sh.get("by", "Story"), sh.text)), "spoken: " + sh.text)
+	for q in b.SIDE.slice(0, 5): for x in [q.ask, q.yes, q.thx]: ok(Voice.has(Voice.key(q.by, Voice.clean(x))), "spoken: " + x)
+	# the save
+	g.save(); var o: Dictionary = g.load_save(); ok(o.sqd.has(b.SIDE[0].id) and Lands.of(float(o.pos[0])) == i, "the save knows all of it"); g.begin(o); await wait(20); ok(Lands.now() == i and b.HOME.all(func(x): return Q.person(x[1]) != null or g.quests.person(x[1]) != null), "and it opens in the same place, with everybody at home")
+	if FileAccess.file_exists("user://save.json"): DirAccess.remove_absolute("user://save.json")
