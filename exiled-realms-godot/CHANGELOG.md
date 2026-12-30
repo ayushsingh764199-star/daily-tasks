@@ -1,5 +1,13 @@
 # Changes
 
+## 0.22.0 (part 9, first half: gear and skills)
+- **All 48 blades.** Six for each hero: Common, Rare, Epic, Legendary, Mythic, God. Every better blade adds something new it can do, and keeps what the old one could. Kael has three new greatblades. Bram forges them: he needs your level, gold, ore, and marks or relics from villains. Epic, Legendary and Mythic can also be had for blue diamonds you earned. God blades only for a God seal from Aurevon.
+- **All 240 pieces of armour.** Helm, chest, gloves, legs and boots, in six tiers and eight sets. They fall from enemies, more often from strong ones, always from villains. Each piece has a small gift, such as more health or quicker special attacks. Two, four and five pieces give more. You can see the tier on the hero's body. Armour takes the shape of whoever wears it, so nothing is lost when you change hero.
+- **A real bag:** 60 places and a stash, compare, wear the best, sell what is weaker.
+- **Skill trees:** 15 skills and 42 points for each of the eight heroes. Your old skill points are kept, for every hero. You can start over for gold.
+- Old saves: you get a relic for every guardian and a mark for every small villain you have already beaten.
+- From about level 20 on, villains are stronger, to match the new gear. The page before a fight shows the armour it asks for.
+
 ## 0.21.0
 - **Sovereign's Exile, the ninth and last land.** Broken streets, windows and bridges that float over a sea of cloud, a black sun over it all, great rays that swim through the air, a table with nine chairs. 7 places to find. No village: nobody is allowed to live there. If you fall, the Echo catches you, and it costs you health.
 - **Chapter 9, The Way Home**, in 6 steps: the Echo, the call of the eight, eight platforms with one memory for each hero, the Shattered Gate, and goodbye.

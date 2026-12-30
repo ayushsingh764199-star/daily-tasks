@@ -33,6 +33,9 @@ static func give(what: String) -> String:
 			if not v in S.coats:
 				S.coats.append(v)
 			return "%s (coat for Bramble)" % Side.COATS[v][0]
+		"a":
+			Gear.add(what)
+			return Gear.title(what)
 		"r":
 			if not v in S.relics:
 				S.relics.append(v)
@@ -76,6 +79,7 @@ static func sum(key: String) -> float:
 	for k in CRAFT:
 		if CRAFT[k][3] == key:
 			t += CRAFT[k][4] * int(Game.S.get("craft", {}).get(k, 0))
+	t += Gear.sum(key) + Tree_.sum(key)
 	if Game.I and Game.I.deep:
 		t += Game.I.deep.power.get(key, 0)
 	if key in ["gold", "xp"]:

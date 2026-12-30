@@ -26,9 +26,12 @@ static func power(l: int, w: int, t: int, a: int) -> float:
 static func mine() -> float:
 	var s := Game.stat()
 	return s.atk * s.hp * (100. + Game.GUARD * s.def) / 100.
+## The blade a villain asks for: the tier of that level, from the fourth realm on.
+static func blade(k: String, up := 0) -> int:
+	return maxi(int(READY[k].weapon), Gear.want(READY[k].level + up)) if READY[k].level + up >= 32 else int(READY[k].weapon)
 static func odds(k: String, lv := 0) -> float:
 	var r: Dictionary = READY[k]
-	var need := power(r.level, r.weapon, r.temper, r.armour)
+	var need := power(r.level, r.weapon, r.temper, r.armour) * Gear.raw_hp(r.level) * Gear.raw_hit(r.level)
 	if lv > r.lv:
 		need *= pow(1.105, lv - r.lv)
 	return sqrt(mine() / need) # 1 = a fair fight
@@ -136,6 +139,11 @@ static func won():
 	Game.I.go_to(again.from) # back to the inn
 	S.gold += p.gold
 	S.ore += p.ore
+	if again.k in Lands.BOSS:
+		S.guards += 1
+	else:
+		S.marks += 1
+	Gear.add(Gear.make(mini(again.lv, S.level), true))
 	S.dia += p.diamonds
 	Game.I.add_xp(p.xp)
 	S.count["re_" + k] = int(S.count.get("re_" + k, 0)) + 1
@@ -160,10 +168,11 @@ static func table(u: Ui, k: String, lv: int) -> PanelContainer:
 	var up := maxi(0, lv - int(r.lv))
 	var want_t: int = r.temper + up
 	var tt := int(S.temper)
-	var better: bool = int(S.weapon) > r.weapon
+	var bl := blade(k, up)
+	var better: bool = int(S.weapon) > bl
 	for q in [["Level", "%d" % S.level, "%d" % (r.level + up), S.level >= r.level + up],
-		["Blade", "Not mended" if S.weapon < 0 else Heroes.blade(int(S.weapon)) + (" +%d" % tt if tt else ""), Heroes.blade(int(r.weapon)) + (" +%d" % want_t if want_t else ""), S.weapon >= 0 and (better or tt >= want_t)],
-		["Armour", Tale.ARMOUR[S.armour][0], Tale.ARMOUR[r.armour][0], int(S.armour) >= r.armour]]:
+		["Blade", "Not mended" if S.weapon < 0 else Heroes.blade(int(S.weapon)) + (" +%d" % tt if tt else ""), Heroes.blade(bl) + (" +%d" % want_t if want_t else ""), S.weapon >= 0 and (better or int(S.weapon) == bl and tt >= want_t)],
+		["Suit", Tale.ARMOUR[S.armour][0], Tale.ARMOUR[r.armour][0], int(S.armour) >= r.armour]] + ([["Armour", "%d of 5 pieces, defence %d" % [Gear.count(), Gear.worn()], "defence %d" % Gear.asks(r.level + up), Gear.worn() >= Gear.asks(r.level + up)]] if r.level + up >= 16 else []):
 		v.add_child(Chapters.line(u, "tick" if q[3] else "todo", "%s: %s" % [q[0], q[1]], Ui.INK if q[3] else Ui.GOLD, "ready" if q[3] else "best with " + q[2], 28))
 	return p
 static func lead(p: Vector3, t: String):
@@ -201,8 +210,8 @@ static func fallen(u: Ui, v: VBoxContainer):
 	var stay := func(f: Callable) -> Callable: return func(): Game.S.hold = not beaten(k); again = {}; f.call()
 	b.add_child(u.card("Horde hunt", "Three waves of the dead. The quickest experience.", u.button("Go", stay.call(start_hunt), true), Ui.GOLD, "skull"))
 	b.add_child(u.card("Bram’s forge", next_up(), u.button("Go", stay.call(lead.bind(Game.I.folk.bram.position, "Bram’s forge"))), Ui.INK, "forge"))
-	if S.sp > 0:
-		b.add_child(u.card("%d skill point%s to spend" % [S.sp, "" if S.sp == 1 else "s"], "Attack, health or role.", u.button("Open", stay.call(func(): Game.I.setup(); u.screen("menu"))), Ui.GOLD, "hero"))
+	if Tree_.left() > 0:
+		b.add_child(u.card("%d skill point%s to spend" % [Tree_.left(), "" if Tree_.left() == 1 else "s"], "Every hero has a skill tree.", u.button("Open", stay.call(func(): Game.I.setup(); u.screen("menu"))), Ui.GOLD, "hero"))
 	b.add_child(u.card("Side quests", "Gold, experience and charms.", u.button("Open", stay.call(func(): Game.I.setup(); Guide.tab = 1; Guide.sel = ""; u.screen("side"))), Ui.INK, "ask"))
 ## The next thing the smith could do for him, in a few words.
 static func next_up() -> String:

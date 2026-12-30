@@ -92,7 +92,7 @@ var mini: Control
 var fps_l: Label
 var calm := 1.
 const TABS := [["menu", "Hero", "hero"], ["bag", "Bag", "bag"], ["map", "Map", "map"], ["journal", "Quests", "ask"], ["more", "More", "settings"]]
-const UNDER := {"side": "journal", "guide": "more", "tales": "more", "films": "more", "settings": "more"} # pages that live inside another one
+const UNDER := {"tree": "menu", "side": "journal", "guide": "more", "tales": "more", "films": "more", "settings": "more"} # pages that live inside another one
 static var kit := {}
 static func tx(n: String) -> Texture2D:
 	if not kit.has(n): # kept, or a picture used only while drawing would vanish again
@@ -1077,7 +1077,7 @@ func hints(P: Player, hot: bool, big_: bool):
 		tip("villain")
 	if P.hp < Game.stat().hp * .4 and S.pots.health_small > 0:
 		tip("hurt")
-	if S.sp > 0:
+	if Tree_.left() > 0:
 		tip("points")
 	if Game.life.n > .6 and S.step >= Game.I.at("prologue_5"):
 		tip("night")
@@ -1288,7 +1288,7 @@ func back():
 		talk_done()
 	elif Game.I.state == "film":
 		Game.I.film.skip()
-	elif open in ["menu", "map", "settings", "journal", "shop", "forge", "credits", "inn", "tales", "bag", "stone", "veil", "side", "guide", "more"]:
+	elif open in ["menu", "map", "settings", "journal", "shop", "forge", "credits", "inn", "tales", "bag", "tree", "stone", "veil", "side", "guide", "more"]:
 		close()
 	elif Game.I.state == "title":
 		Game.I.get_tree().quit()
@@ -1420,6 +1420,9 @@ func screen(n: String):
 		"guide":
 			head.call("Guide")
 			Guide.page(self, v)
+		"tree":
+			head.call("Skill tree")
+			Wardrobe.tree(self, v)
 		"bag":
 			head.call("Bag")
 			Pages.bag(self, v)
@@ -1448,14 +1451,7 @@ func screen(n: String):
 				b.disabled = S.gold < Tale.MEND or S.step < Game.I.at("prologue_3b")
 				row.call(Heroes.blade(0), "Your broken weapon, made whole. Base attack %d, and special attacks open at levels 4, 6, 9 and 12.%s" % [int(D.WEAPONS[0][4]), "" if S.step >= Game.I.at("prologue_3b") else " Bram wants to see you defend the cart first."], b, Color(D.WEAPONS[0][2]), "blade")
 			else:
-				var w: Array = D.WEAPONS[S.weapon]
-				row.call(w[0], "%s. Base attack %d." % [w[1], int(w[4])], null, Color(w[2]), "blade")
-				if S.weapon < 5:
-					var x: Array = D.WEAPONS[S.weapon + 1]
-					var c: Array = [[350, 3], [900, 6], [1800, 8], [3600, 12], [6000, 10]][S.weapon]
-					var b := button("Forge", func(): S.gold -= c[0]; S.ore -= c[1]; S.weapon += 1; Game.I.gear(); screen("forge"), true)
-					b.disabled = S.weapon > 0 or S.level < x[3] or S.gold < c[0] or S.ore < c[1]
-					row.call(x[0], "%s. Base attack %d. %s.\nNeeds level %d, %d gold and %d forge ore.%s" % [x[1], int(x[4]), x[6], int(x[3]), c[0], c[1], " This tier comes with a later chapter." if S.weapon else ""], b, Color(x[2]), "forge")
+				Wardrobe.forge(self, v)
 			if S.weapon >= 0:
 				var tl := int(S.temper)
 				var tg: int = Game.temper_cost()[0]
@@ -1463,7 +1459,7 @@ func screen(n: String):
 				var tb := button("Temper", func(): S.gold -= tg; S.ore -= to; S.temper = tl + 1; Game.I.gear(); screen("forge"), true)
 				tb.disabled = tl >= 50 or S.gold < tg or S.ore < to
 				row.call("Temper your blade: %d of 50" % tl, "Each of the first ten adds 4%% attack, later ones 1%%, to any blade you carry.%s" % ("" if tl >= 50 else "\nNeeds %d gold and %d forge ore." % [tg, to]), tb, INK, "forge")
-			title.call("Armour", "armour")
+			title.call("Suit", "armour")
 			var ar: Array = Tale.ARMOUR[S.armour]
 			row.call(ar[0], "You’re wearing this. Defence %d stops %d%% of a blow." % [int(ar[2]), int(100 - 10000 / (100 + Game.GUARD * Game.stat().def))], null, Color(ar[3]), "armour")
 			if S.armour < 2:
@@ -1472,6 +1468,7 @@ func screen(n: String):
 				var ab := button("Buy", func(): S.gold -= ac[0]; S.ore -= ac[1]; S.dia -= ac[2]; S.armour += 1; Game.I.gear(); screen("forge"), true)
 				ab.disabled = S.gold < ac[0] or S.ore < ac[1] or S.dia < ac[2] or S.level < ac[3]
 				row.call(ax[0], "%s. Defence %d, about 15%% less damage.\nNeeds %s%d gold%s and %d blue diamond%s." % [ax[1], int(ax[2]), "level %d, " % ac[3] if ac[3] > 1 else "", ac[0], ", %d forge ore" % ac[1] if ac[1] else "", ac[2], "s" if ac[2] > 1 else ""], ab, Color(ax[3]), "armour")
+			Wardrobe.pieces(self, v)
 			title.call("Leather work", "hide")
 			text.call("%d wolf pelts, %d boar hides, %d deer hides, %d cold bones and %d moonsteel." % [S.hides.wolf, S.hides.boar, S.hides.deer, S.hides.bone, S.hides.moon], 27, DIM)
 			for k in S.trophies:
@@ -1857,9 +1854,10 @@ func hero_page(v: VBoxContainer):
 		mid_.add_child(card(Tale.HANDS[int(S.weapon)][0], "Bram can mend your broken blade", null, INK, "blade"))
 	else:
 		var w: Array = D.WEAPONS[S.weapon]
-		mid_.add_child(card(Heroes.blade(int(S.weapon)), "%s %s. %s" % [w[1], Heroes.ALL[Heroes.mine()].kind, w[6] if Heroes.mine() == "kael" else "%s: %s" % Heroes.ALL[Heroes.mine()].pass], null, Color(w[2]), "blade"))
+		mid_.add_child(card(Heroes.blade(int(S.weapon)), "%s %s. %s" % [w[1], Heroes.ALL[Heroes.mine()].kind, Gear.PASS[Heroes.mine()][int(S.weapon)]], null, Color(w[2]), "blade"))
 	var ar: Array = Tale.ARMOUR[S.armour]
-	mid_.add_child(card(ar[0], ar[1], null, Color(ar[3]), "armour"))
+	var gb := button("Change", func(): Pages.filter = 6; screen("bag"))
+	mid_.add_child(card(ar[0], "%d of 5 pieces of %s armour over it" % [Gear.count(), Gear.SETS[Heroes.mine()][0]], gb, Color(ar[3]), "armour"))
 	if S.horse:
 		mid_.add_child(card("Bramble", "Tap the horse button to call him, and again to get off", null, INK, "horse"))
 	var cb := button("Change", func(): Pages.filter = 0; screen("bag"))
@@ -1872,11 +1870,10 @@ func hero_page(v: VBoxContainer):
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 10)
 	h.add_child(right)
-	right.add_child(heading("Skill points: %d" % S.sp, "quest"))
-	for p in [["off", "Edge", "Attack up 3%", "blade"], ["role", "Oath", "Stamina returns faster, skills ready sooner", "armour"], ["sur", "Iron", "Health up 3%", "heart"]]:
-		var ab := button("Add", func(): S[p[0]] += 1; S.sp -= 1; screen("menu"), S.sp > 0)
-		ab.disabled = S.sp < 1 or S[p[0]] >= 5
-		right.add_child(card("%s  %s" % [p[1], "◆".repeat(S[p[0]]) + "◇".repeat(5 - S[p[0]])], p[2], ab, INK, p[3]))
+	var np := Tree_.left()
+	var tb := button("Open", screen.bind("tree"), np > 0)
+	tb.name = "SkillTree"
+	right.add_child(card("Skill tree: %d point%s to spend" % [np, "" if np == 1 else "s"], "%d of 42 learned by %s" % [Tree_.used(), Heroes.name_()], tb, GOLD if np else INK, "quest"))
 	if S.weapon >= 0:
 		right.add_child(heading("Skills", "blade"))
 		for s in Heroes.skills():
@@ -1924,6 +1921,7 @@ func hero_view() -> Control:
 	hero_a.rotation.y = hero_yaw
 	hero_a.play("w_stand", 0)
 	Heroes.arm(hero_a, Heroes.mine(), int(Game.S.weapon))
+	Gear.paint(hero_a, Gear.pack())
 	c.gui_input.connect(func(e): if e is InputEventMouseMotion and e.button_mask and hero_a: hero_yaw += e.relative.x * .01; hero_a.rotation.y = hero_yaw)
 	c.add_to_group("own_drag")
 	return c

@@ -171,7 +171,7 @@ static func anim(id: String, n: String) -> String:
 static func arm(a: Actor, id: String, w: int):
 	a.gear = []
 	if id == "kael":
-		a.arm("" if w == -2 else "stick" if w == -1 else ["w0", "w1", "w2"][clampi(w, 0, 2)])
+		a.arm("" if w == -2 else "stick" if w == -1 else "w%d" % clampi(w, 0, 5))
 		return
 	var t := clampi(w, 0, 5)
 	match id:
@@ -210,6 +210,7 @@ class Float extends Node3D:
 		m.rotation += spin * dt * (1. + 14. * kick)
 # --- things in the air and on the ground ---
 static var now := 0.
+static var src := "" # which move the blow that lands now came from, when it is not the one of this moment
 static var bolts := []
 static var zones := []
 static var later := []
@@ -317,7 +318,9 @@ static func tick(dt: float):
 			var d := Geometry2D.get_closest_point_to_segment(Vector2(f.global_position.x, f.global_position.z), Vector2(o.x, o.z), Vector2(p.x, p.z)).distance_to(Vector2(f.global_position.x, f.global_position.z))
 			if d < f.r + b.r:
 				b.hit.append(f)
+				src = b.o.get("n", "")
 				hit(b.w, f, b.co, b.st)
+				src = ""
 				if b.o.has("on"):
 					b.o.on.call(f)
 				if not b.o.get("through") and not b.o.get("back"):
@@ -371,13 +374,16 @@ static func ail(w, f, kind: String, sec: float):
 		return
 	if Game.I.party.guest() and f is Foe:
 		Game.I.party.ail_.rpc_id(1, f.nid, kind, sec)
+	if w is Player:
+		if kind == "mark" and w.hero == "lyra":
+			sec += 1. + (4. if Tree_.r("k2") else 0.)
 	f.set_meta(kind, now + sec)
 	Game.ui.num(f.global_position + Vector3.UP * minf(f.h, 3.) * 1.1, {"slow": "Slowed", "hold": "Held", "mark": "Marked"}[kind], "#cfe4ff")
 static func chill(w, f): # quietly: every hit does it
 	if small(f) and real(w):
 		if Game.I.party.guest():
 			Game.I.party.ail_.rpc_id(1, f.nid, "slow", .8)
-		f.set_meta("slow", maxf(float(f.get_meta("slow", 0.)), now + .8))
+		f.set_meta("slow", maxf(float(f.get_meta("slow", 0.)), now + (1.3 if w is Player and Gear.w(1) else .8)))
 static func has(f, kind: String) -> bool:
 	return is_instance_valid(f) and float(f.get_meta(kind, 0.)) > now
 ## How fast an enemy's time runs.
@@ -400,6 +406,12 @@ static func most(h) -> float:
 static func aid(w, h, heal: float, shield: float, sec := 6.):
 	if not real(w):
 		return
+	if w is Player:
+		var g_ := Gear.aid(w)
+		heal *= g_
+		shield *= g_
+		if heal > 0. or shield > 0.:
+			Tree_.helped = now
 	if h is Player:
 		take(heal, shield, sec)
 	elif h is Mate:
@@ -414,6 +426,8 @@ static func aid(w, h, heal: float, shield: float, sec := 6.):
 		Game.ui.num(h.position + Vector3.UP * 2.2, "+%d" % roundi(most(h) * heal), "#9fe08a")
 	if shield > 0:
 		Game.fx.burst(h.position + Vector3.UP, 14, "#ffd67a", 1.8, .6, .08, .6, 0)
+	if w is Player:
+		Gear.helped(w, h, heal)
 static func take(heal: float, shield: float, sec: float):
 	var P := Game.P
 	if P.dead > 0:
@@ -421,7 +435,7 @@ static func take(heal: float, shield: float, sec: float):
 	var top := float(Game.stat().hp)
 	P.hp = minf(top, P.hp + top * heal)
 	if shield > 0:
-		P.absorb = maxf(P.absorb, top * shield)
+		P.absorb = maxf(P.absorb, top * shield * (1. + .10 * Tree_.r("wall")))
 		P.absorb_t = sec
 static func goal(w, far: float): # whom the caster means
 	if w is Player:
@@ -460,22 +474,29 @@ static func beat(w, id: String, n: String):
 	var co: float = m.get("co", 0.)
 	var st: int = m.get("st", 0)
 	var up := p + Vector3.UP * (float(w.jy) + 1.2)
+	var tk := Tree_.part(w, n)
+	var gw: int = int(Game.S.weapon) if w is Player else -1
 	if m.has("shot"):
-		var o := {"col": c, "thin": id == "lyra", "size": 1.35 if n in ["heavy", "bind", "bindlight"] else 1., "through": m.get("through", false), "back": m.get("back", false), "relic": id == "ravenna" and n == "a1"}
+		var o := {"col": c, "thin": id == "lyra", "size": 1.35 if n in ["heavy", "bind", "bindlight"] else 1., "through": m.get("through", false), "back": m.get("back", false), "relic": id == "ravenna" and n == "a1", "n": n}
 		if n == "bind":
 			o.on = func(f): ail(w, f, "slow", 5.); ail(w, f, "mark", 6.)
 		elif n == "bindlight":
-			o.on = func(f): ail(w, f, "hold", 2.6)
+			o.on = func(f): ail(w, f, "hold", 2.6); if gw >= 3: ail(w, f, "mark", 3.)
 			st = 2
 		elif n == "mark":
 			o.on = func(f): ail(w, f, "mark", 8.)
-		var k: int = m.get("n", 1)
+		var k: int = m.get("n", 1) + (1 if id == "lyra" and n == "a3" and gw >= 4 else 0)
 		var y: float = w.yaw
 		var g = goal(w, m.shot[0] + 2.)
+		if id == "lyra" and n == "heavy" and gw >= 1: # the arrow knows whom she marked
+			for f in near(p, m.shot[0]):
+				if has(f, "mark"):
+					g = f
+					break
 		if g:
 			y = atan2(g.global_position.x - p.x, g.global_position.z - p.z)
 		for i in k:
-			shoot(w, y + (i - (k - 1) / 2.) * .13, m.shot[0], m.shot[1], co, st, o)
+			shoot(w, y + (i - (k - 1) / 2.) * .13, m.shot[0], m.shot[1], co * tk, st, o)
 		Game.fx.play("ember" if id in ["azrael", "celestia"] else "swing", 1.5 if id == "lyra" else 1.1)
 		return
 	match n:
@@ -499,10 +520,10 @@ static func beat(w, id: String, n: String):
 			Game.fx.burst(up, 12, c, 1.5, .5, .14, .6, 0)
 		"hunt":
 			for i in 4:
-				after(.22 * i, w, hunt.bind(w, c, co))
+				after(.22 * i, w, hunt.bind(w, c, tk))
 		"well":
 			var q := spot(w, 11., 4.5)
-			zone(w, q, 3.2, 3., .1, c, func(z): pull(z.p, 6.5); for f in near(z.p, 3.2): if not has(f, "slow"): ail(w, f, "slow", 1.2))
+			zone(w, q, 3.7 if gw >= 2 else 3.2, 3., .1, c, func(z): pull(z.p, 7. if gw >= 2 else 6.5); for f in near(z.p, 3.2): if not has(f, "slow"): ail(w, f, "slow", 1.2))
 			after(.2, w, func(): for f in near(q, 6.5): hit(w, f, .5, 1))
 			Game.fx.play("slam")
 		"ring":
@@ -513,16 +534,22 @@ static func beat(w, id: String, n: String):
 		"stone":
 			if real(w):
 				w.buff = 3.
+			if w is Player and Tree_.r("k2"):
+				for h in friends(w):
+					if h != w:
+						aid(w, h, 0., .08, 4.)
 			Game.fx.play("block")
 			Game.fx.burst(up, 24, "#b08a5a", 2.2, .4, .14, .8, 3)
 		"worldbreak":
 			for i in 3:
-				after(.42 * i, w, func(): shock(w, w.position, 3.6 + 2. * i, .95, 5, c))
+				after(.42 * i, w, func(): shock(w, w.position, 3.6 + 2. * i, .95 * tk, 5, c))
 		"seal":
 			var q := spot(w, 13., 5.)
 			zone(w, q, 3.4, 4., .5, c, func(z): for f in near(z.p, 3.4): hit(w, f, .28, 0); if not has(f, "slow"): ail(w, f, "slow", 1.))
 			Game.fx.play("ward")
 		"arc":
+			if gw >= 2:
+				aid(w, w, 0., .05, 5.)
 			beam(up, fw, 15., c, .18)
 			Game.fx.play("ember")
 			Game.fx.play("slam")
@@ -530,7 +557,7 @@ static func beat(w, id: String, n: String):
 				Game.I.shake(.35)
 		"prism", "gild":
 			for h in friends(w):
-				aid(w, h, 0., .20 if n == "prism" else .18)
+				aid(w, h, 0., .20 if n == "prism" else .18, 6. + (2. if n == "prism" and gw >= 3 else .5 if n == "gild" and gw >= 2 else 0.))
 			grace(w, id)
 			Game.fx.play("ward")
 		"collapse":
@@ -539,11 +566,11 @@ static func beat(w, id: String, n: String):
 			for i in 6:
 				var a := i / 6. * TAU
 				var r := q + (Vector3(sin(a), 0, cos(a)) * 2.4 if i < 5 else Vector3.ZERO)
-				after(.25 * i, w, func(): shock(w, r, 2.6, .62, 2, c); column(r, c))
+				after(.25 * i, w, func(): shock(w, r, 2.6, .62 * tk, 2, c); column(r, c))
 		"lattice":
 			var q := spot(w, 9., 3.)
 			zone(w, q, 5., 4., .6, c, func(z): for f in near(z.p, 5.): if not has(f, "slow"): ail(w, f, "slow", 1.4))
-			after(.05, w, func(): for f in near(q, 5.): hit(w, f, .6, 1))
+			after(.05, w, func(): for f in near(q, 5.): hit(w, f, .6 * tk, 1))
 			Game.fx.play("ward")
 		"icestep":
 			zone(w, p, 2.2, 3., .4, c, func(z): for f in near(z.p, 2.2): if not has(f, "slow"): ail(w, f, "slow", 1.2))
@@ -556,7 +583,7 @@ static func beat(w, id: String, n: String):
 		"verdict":
 			for i in 3:
 				after(.42 * i, w, func():
-					shock(w, w.position + Vector3(sin(w.yaw), 0, cos(w.yaw)) * 1.5, 4.2, .95, 4 if i == 2 else 1, c)
+					shock(w, w.position + Vector3(sin(w.yaw), 0, cos(w.yaw)) * 1.5, 4.2, .95 * tk, 4 if i == 2 else 1, c)
 					for f in near(w.position, 6.):
 						ail(w, f, "hold", 1.6))
 		"snare":
@@ -564,15 +591,17 @@ static func beat(w, id: String, n: String):
 			shock(w, q, 3., .4, 1, c)
 			for f in near(q, 3.):
 				ail(w, f, "hold", 3.)
+				if gw >= 2:
+					ail(w, f, "mark", 2.)
 				Game.fx.erupt(f.global_position.x, f.global_position.z, .5)
 		"wildstep":
 			for i in 3:
-				shoot(w, w.yaw + (i - 1) * .16, 16., 32., .5, 0, {"col": c, "thin": true})
+				shoot(w, w.yaw + (i - 1) * .16, 16., 32., .5 * tk, 0, {"col": c, "thin": true, "n": n})
 		"storm":
 			var q := spot(w, 18., 7.)
 			zone(w, q, 4.4, 4., .4, c, func(z):
 				for f in near(z.p, 4.4):
-					hit(w, f, .30, 0)
+					hit(w, f, .30 * tk, 0)
 				for i in 3:
 					var a := randf() * TAU
 					var d := sqrt(randf()) * 4.
@@ -585,7 +614,7 @@ static func beat(w, id: String, n: String):
 					after(.5 * i, w, func():
 						if is_instance_valid(f) and f.hp > 0 and is_instance_valid(w) and w.dead <= 0 and f.global_position.distance_to(w.position) < 16.:
 							hit(w, f, .30, 0)
-							aid(w, w, .018, 0.)
+							aid(w, w, .022 if gw >= 1 else .018, 0.)
 							thread(w.position + Vector3.UP * 1.3, f.global_position + Vector3.UP * minf(f.h * .6, 2.), c), f)
 			Game.fx.play("whisper")
 		"crescent":
@@ -593,13 +622,15 @@ static func beat(w, id: String, n: String):
 				after(.5 * i, w, func():
 					if is_instance_valid(w) and w.dead <= 0:
 						for f in near(w.position, 3.2):
-							hit(w, f, .42, 0)
+							hit(w, f, .42 * tk, 0)
 						for g in w.a.gear:
 							if g is Float:
 								g.kick = 1.
 						Game.fx.warn(0, w.position.x, w.position.z, 3.2, 0, .01, 1, Callable(), c))
 		"bloodless":
 			var e: int = w.veil if w is Player else 5
+			if gw >= 4 and e > 0:
+				after(.15, w, func(): Gear.burst(w, w.position, 4., .09 * e, 1))
 			aid(w, w, 0., .12 + .02 * e)
 			if w is Player:
 				w.veil = 0
@@ -634,6 +665,8 @@ static func grace(w, id: String):
 static func raise(w, h):
 	if not real(w):
 		return
+	if w is Player:
+		Gear.raised(w)
 	if h is Player:
 		Game.I.party.stand(.45)
 	elif h is Mate:
@@ -651,7 +684,7 @@ static func shock(w, p: Vector3, r: float, co: float, st: int, c: String):
 	if w is Player:
 		Game.I.shake(.3)
 ## Draven steps from one enemy to the next.
-static func hunt(w, c: String, _co: float):
+static func hunt(w, c: String, tk: float):
 	if not is_instance_valid(w) or w.dead > 0:
 		return
 	var l := near(w.position, 12.)
@@ -667,7 +700,9 @@ static func hunt(w, c: String, _co: float):
 		w.yaw = atan2(f.global_position.x - w.position.x, f.global_position.z - w.position.z)
 		w.reset_physics_interpolation()
 		w.inv = maxf(w.inv, .4)
-	hit(w, f, .75, 1)
+	src = "hunt"
+	hit(w, f, .75 * tk, 1)
+	src = ""
 	Game.fx.burst(f.global_position + Vector3.UP * 1.2, 16, c, 4., .6, .12, .5, 0)
 	Game.fx.play("swing", 1.3)
 ## A shadow of the hero that stays behind for a moment. Enemies look at it first.
@@ -680,14 +715,14 @@ static func ghost(w, id: String):
 	g.outline("#9a5aff:1.0")
 	g.play("p_guard", 0)
 	var tw := g.create_tween()
-	tw.tween_interval(1.5)
+	tw.tween_interval(2.5 if w is Player and Gear.w(3) else 1.5)
 	tw.tween_property(g, "scale", Vector3(.9, .02, .9), .35)
 	tw.tween_callback(g.queue_free)
 	if w is Player:
 		w.veil = 3
 	for f in near(w.position, 14.):
 		if small(f) and real(w):
-			f.set_meta("slow", now + 1.4)
+			f.set_meta("slow", now + (2.4 if w is Player and Gear.w(3) else 1.4))
 # light only
 static func rod(a: Vector3, b: Vector3, r: float, c: String, sec: float):
 	var m := MeshInstance3D.new()

@@ -224,8 +224,8 @@ static func next() -> Array:
 	var g := G.story_goals()
 	var lv := int(q.get("level", 1))
 	a.append(["quest", q.text, "The story. %s" % ("Recommended level %d, and you are %d. A few side quests first will help." % [lv, S.level] if S.level < lv else "You are strong enough for this."), "Lead me there" if g.size() else "", func(): S.track = "main"; G.pin = {}; G.way_t = 16.; u.close()])
-	if S.sp > 0:
-		a.append(["deed", "Spend %d skill point%s" % [S.sp, "" if S.sp == 1 else "s"], "On the Hero page: attack, health or your role.", "Open Hero", func(): u.screen("menu")])
+	if Tree_.left() > 0:
+		a.append(["deed", "Spend %d skill point%s" % [Tree_.left(), "" if Tree_.left() == 1 else "s"], "On the Hero page: every hero has a skill tree.", "Open Hero", func(): u.screen("tree")])
 	if S.pots.health_small < 2:
 		a.append(["health_small", "Get more health potions", "You have %d. Rowan and Mara sell them, and villains drop them." % S.pots.health_small, "", Callable()])
 	if S.worn.size() < mini(Loot.slots(), S.charms.size()):
@@ -252,7 +252,7 @@ const BOOK := [
 	["journal", "Side quests", ["A gold “!” means somebody needs help.", "The Side quests page shows every step, what to do and what you get.", "“Lead me there” draws a line of sparks to the right place.", "Blue panel on your screen: the side quest. Gold panel: the story."]],
 	["map", "The map", ["Tap the small map to open the big one. Drag to move, and use Closer and Further.", "Tap anywhere on the big map to put your own mark there. Then press “Go there”.", "Yellow mark: where you’re going. Flame: a waystone you can travel to.", "Red skull: a villain with loot. Paw: a legendary animal. “?”: a place you haven’t found."]],
 	["stone", "Getting around", ["Keep running for a moment and you go faster.", "Touch waystones to wake them, then travel between them.", "Rest at a waystone or inn to choose day or night."]],
-	["deed", "Getting stronger", ["Side quests, bounties and new places give experience.", "Every second level gives a skill point.", "Bram forges and tempers your blade, and sells armour.", "Villains hit much harder at high levels. Come prepared."]]]
+	["deed", "Getting stronger", ["Side quests, bounties and new places give experience.", "Every second level gives a skill point. Each hero has a skill tree of their own.", "Enemies drop pieces of armour. Strong ones and villains drop better ones. Look in your bag.", "Bram forges better blades and improves armour. He needs gold, ore, and marks or relics from villains.", "Villains hit much harder at high levels. Come prepared."]]]
 static func page(u: Ui, v: VBoxContainer):
 	v.add_child(u.heading("What to do now", "guide"))
 	for a in next():

@@ -6,7 +6,7 @@ const W := 690.
 const H := 696.
 static var zoom := 1.9
 static var pan := Vector2.ZERO
-static var filter := 0
+static var filter := 6
 static var focus := Vector2.INF # a place somebody asked to see
 # --- map ---
 static func map(u: Ui, v: VBoxContainer):
@@ -327,11 +327,15 @@ static func bag(u: Ui, v: VBoxContainer):
 	pick.add_theme_constant_override("separation", 10)
 	v.add_child(pick)
 	var tabs := [["Charms", "charm"], ["Blade trails", "trail"], ["Coats", "horse"], ["Deeds", "deed"], ["Fish and keepsakes", "fish"], ["Hides", "hide"]]
-	for i in tabs.size():
+	tabs.append(["Armour", "armour"])
+	for i in [6, 0, 1, 2, 3, 4, 5]:
 		var b := u.button(tabs[i][0], func(): filter = i; u.screen("bag"), filter == i)
 		b.icon = Ui.tx(tabs[i][1])
 		b.add_theme_constant_override("icon_max_width", 30)
 		pick.add_child(b)
+	if filter == 6:
+		Wardrobe.bag(u, v)
+		return
 	var g := GridContainer.new()
 	g.columns = 2
 	g.add_theme_constant_override("h_separation", 14)

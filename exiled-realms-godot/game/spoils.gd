@@ -8,7 +8,7 @@ var pile_t := 0.
 func _ready():
 	name = "Spoils"
 static func rare(w: String) -> bool:
-	return w[0] in ["c", "t", "h", "l"] or w.begins_with("f:moon")
+	return w[0] in ["c", "t", "h", "l"] or w.begins_with("f:moon") or w[0] == "a" and Gear.tier(w) >= 3
 static func title(w: String) -> String:
 	var k := w.get_slice(":", 0)
 	var v := w.get_slice(":", 1)
@@ -20,12 +20,13 @@ static func title(w: String) -> String:
 		"l": return Hunts.LIST[v].hide
 		"c": return Side.CHARMS[v][0]
 		"p": return "Health potion" + (" ×" + v if int(v) > 1 else "")
+		"a": return Gear.title(w)
 		"o": return "Forge ore" + (" ×" + v if int(v) > 1 else "")
 		"t": return Side.TRAILS[v][0] + " blade trail"
 		"h": return Side.COATS[v][0] + " coat for Bramble"
 	return Side.RELICS[v][0] if k == "r" else ""
 static func icon(w: String) -> String:
-	return {"g": "coin", "f": "hide", "l": "paw", "c": "charm", "p": "health_small", "o": "ore", "t": "trail", "h": "horse"}.get(w[0], "bag")
+	return {"g": "coin", "f": "hide", "l": "paw", "c": "charm", "p": "health_small", "o": "ore", "t": "trail", "h": "horse", "a": "armour"}.get(w[0], "bag")
 func put(w: String, p: Vector3):
 	if w == "":
 		return
@@ -61,6 +62,11 @@ func look(w: String, n: Node3D):
 			n.add_child(G.shape(Quests.ball(.13), Boss.glow("#e0382c", 1.1), Vector3.ZERO))
 			n.add_child(G.shape(Quests.cyl(.035, .045, .14, 8), Quests.flat("#d8c49a"), Vector3(0, .17, 0)))
 			c = Color("#ff7a6a")
+		"a": # a bundle with a plate on it, in the colour of its tier
+			var ac: String = Gear.COL[Gear.tier(w)]
+			n.add_child(G.shape(Quests.bx(.30, .10, .24), Quests.flat("#4a3524"), Vector3(0, -.04, 0)))
+			n.add_child(G.shape(Quests.bx(.20, .07, .16), Boss.glow(ac, .8), Vector3(0, .05, 0)))
+			c = Color(ac)
 		"o":
 			n.add_child(G.shape(Quests.bx(.24, .18, .2), load("res://mat/dstone.tres"), Vector3.ZERO))
 			n.add_child(G.shape(Quests.bx(.10, .10, .10), Boss.glow("#ff8a3a", 2), Vector3(.05, .08, .04)))
@@ -162,7 +168,7 @@ func give(w: String):
 	Loot.give(w)
 	Game.ui.got("60 gold" if had else title(w), icon(w), rare(w))
 	if rare(w):
-		Game.ui.toast(title(w), Side.CHARMS[v][1] + " " + Loot.says(v) + "." if w[0] == "c" else "Find it in your bag.", 5)
+		Game.ui.toast(title(w), Side.CHARMS[v][1] + " " + Loot.says(v) + "." if w[0] == "c" else Gear.says(w) + "." if w[0] == "a" else "Find it in your bag.", 5)
 		Game.fx.play("gem")
 		Game.I.save()
 ## A fight won together: everybody gets a part as big as the damage they did. Small helpers (under 3 in 100) still get one thing.
@@ -274,6 +280,8 @@ static func roll(f: Foe) -> Array:
 			l.append("p:1")
 		if randf() < (.7 if big else .05) and S.ore < 99:
 			l.append("o:1")
+		if randf() < (.40 if big else .035):
+			l.append(Gear.make(mini(f.level, S.level + 1)))
 	return l
 func from(f: Foe):
 	var S := Game.S

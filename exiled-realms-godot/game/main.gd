@@ -22,7 +22,7 @@ static func in_town(p: Vector3) -> bool:
 	return absf(p.x) < 52 and p.z > -39 and p.z < 47 or Lands.town(p)
 const FRESH := {"v": 4, "level": 1, "xp": 0, "gold": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "weapon": -2, "armour": 0, "horse": false, "time": 6.5, "job": null, "jobs": [], "known": {}, "picks": {}, "hold": false, "hero": "kael", "seen": {}, "ore": 0, "pots": {"health_small": 2, "mana_small": 0}, "stock": {"health_small": 12, "mana_small": 10, "rare_ore": 4}, "step": 0, "prog": [], "side": {}, "met": [], "ledger": [], "gems": [], "pos": [0, 15], "diff": "Normal",
 	"sq": {}, "sqd": [], "track": "main", "charms": [], "worn": [], "trails": ["ember"], "trail": "ember", "coats": ["bay"], "coat": "bay", "relics": [], "found": [], "lit": [], "chests": [], "candles": [], "deeds": [], "fish": {}, "count": {}, "day": 1, "bdone": [], "veil": 0, "temper": 0, "exile": 0,
-	"realm": 1, "guests": {}, "altar": -1, "chest_day": {}, "stock_day": 1, "hides": {"wolf": 0, "boar": 0, "deer": 0, "bone": 0, "moon": 0}, "craft": {}, "trophies": [], "legend": {}, "spoil": [], "ground": [], "tips": [], "mates": 0, "seals": 0}
+	"realm": 1, "guests": {}, "altar": -1, "chest_day": {}, "stock_day": 1, "hides": {"wolf": 0, "boar": 0, "deer": 0, "bone": 0, "moon": 0}, "craft": {}, "trophies": [], "legend": {}, "spoil": [], "ground": [], "tips": [], "mates": 0, "seals": 0, "wear": ["", "", "", "", ""], "bag": [], "stash": [], "marks": 0, "guards": 0, "tree": {}}
 var cfg := {"gfx": "Auto", "sens": 1., "shake": true, "sfx": .9, "mus": .8, "voc": 1., "left": false, "fp": false, "fps": 60, "cool": false, "open": false, "uid": "", "buzz": true, "calm": false, "big": false, "blood": true, "lay": {}}
 var state := "load"
 var power: Power
@@ -102,14 +102,14 @@ static func temper_cost() -> Array: # gold, ore
 	var t := int(S.temper)
 	return [110 + 55 * t, 1 + t / 4]
 static func attack(l: int, w: int, t: int) -> float:
-	return (roundf(27 * (1 + .045 * (l - 1))) + (D.WEAPONS[w][4] if w >= 0 else Tale.HANDS[w][1])) * tempered(t)
+	return (roundf(27 * (1 + .045 * (l - 1))) + (roundf(D.WEAPONS[w][4] * (D.WEAPONS[w][5] / 1.2 if w >= 2 else 1.)) if w >= 0 else Tale.HANDS[w][1])) * tempered(t)
 static func stat() -> Dictionary:
 	var l: int = S.level
-	var atk: float = attack(l, int(S.weapon), int(S.get("temper", 0))) * (1 + .03 * S.off) * boon("atk")
+	var atk: float = attack(l, int(S.weapon), int(S.get("temper", 0))) * (1 + .03 * Tree_.r("off")) * boon("atk")
 	if Loot.sum("night") and life and life.n > .5:
 		atk *= boon("night")
 	var H: Dictionary = Heroes.ALL[Heroes.mine()]
-	return {"hp": roundi(health(l) * (1 + .03 * S.sur) * boon("hp") * H.hp), "mana": 80. + 2 * (l - 1) + Loot.sum("mana") + H.mana, "atk": atk * H.atk, "def": roundf((Tale.ARMOUR[S.armour][2] + l * .6) * H.def) + Loot.sum("def")}
+	return {"hp": roundi(health(l) * (1 + .03 * Tree_.r("sur")) * boon("hp") * H.hp), "mana": 80. + 2 * (l - 1) + Loot.sum("mana") + H.mana, "atk": atk * H.atk, "def": roundf((Tale.ARMOUR[S.armour][2] + l * .6) * H.def) + Loot.sum("def")}
 ## How much harder a villain fights: 0 at level 4, 1 from level 20 on. More health, bigger hits, shorter warnings, less rest between blows.
 static func grit(lv: int) -> float:
 	return clampf((lv - 4) / 16., 0., 1.)
@@ -165,8 +165,8 @@ static func read_save(p: String) -> Dictionary:
 			return {}
 		o = j.data
 	return o if o.get("v") in [2., 3., 4.] else {}
-func load_save() -> Dictionary:
-	for p in ["user://save.json", "user://save-backup.json"]:
+func load_save(dir := "user://") -> Dictionary:
+	for p in [dir + "save.json", dir + "save-backup.json"]:
 		var s := read_save(p)
 		if not s.is_empty() and s.get("step", 99) < D.QUEST.size():
 			var o := FRESH.duplicate(true)
@@ -179,7 +179,21 @@ func load_save() -> Dictionary:
 			if s.v <= 3: # saves from before 0.7: three new parts were added to the story
 				o.v = 4
 				o.step = [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 19][clampi(int(o.step), 0, 16)]
-			for k in ["level", "xp", "gold", "dia", "sp", "off", "role", "sur", "weapon", "armour", "ore", "step"]:
+			if not s.has("tree"): # saves from before 0.22: a skill tree for each hero, and what the villains he has beaten would have left him
+				Tree_.move_in(o)
+				o.guards = o.gems.size()
+				o.marks = o.ledger.filter(func(x): return str(x).begins_with("mini:")).size()
+			for h in o.tree:
+				for k in o.tree[h]:
+					o.tree[h][k] = int(o.tree[h][k])
+			for k in ["bag", "stash"]:
+				o[k] = o[k].filter(func(x): return Gear.good(x))
+			if o.wear.size() != 5:
+				o.wear = ["", "", "", "", ""]
+			for i in 5:
+				if not Gear.good(o.wear[i]) or Gear.slot(o.wear[i]) != i:
+					o.wear[i] = ""
+			for k in ["level", "xp", "gold", "dia", "sp", "off", "role", "sur", "weapon", "armour", "ore", "step", "marks", "guards", "seals"]:
 				o[k] = int(o[k])
 			for k in o.pots:
 				o.pots[k] = int(o.pots[k])
@@ -228,7 +242,7 @@ func add_xp(n: int):
 	if up:
 		P.hp = stat().hp
 		P.mana = stat().mana
-		ui.toast("Level %d" % S.level, "You have %d skill points to spend in the menu" % S.sp if S.sp > 1 else "You have a skill point to spend in the menu" if S.sp else "Health and mana restored")
+		ui.toast("Level %d" % S.level, "You have %d skill points to spend on the Hero page" % Tree_.left() if Tree_.left() > 1 else "You have a skill point to spend on the Hero page" if Tree_.left() else "Health and mana restored")
 		for i in 4:
 			if S.weapon >= 0 and S.level >= OPENS[i] and S.level - up < OPENS[i]:
 				ui.unlocked(i)
@@ -1505,6 +1519,8 @@ func mini_down(m: Mini):
 	fx.sing("")
 	voice(m, m.c.name, Tale.LINES[k].end, false)
 	grant("mini:" + k, {"gold": m.c.gold, "diamonds": 1, "xp": m.c.xp})
+	S.marks += 1
+	spoils.put(Gear.make(Trials.READY[k].lv, true), m.position)
 	var gift: String = Vale.GIFT[k]
 	if not gift.get_slice(":", 1) in S.charms:
 		spoils.put(gift, m.position)
@@ -1531,6 +1547,8 @@ func mini_won(k: String, at_: Vector3):
 	fx.sing("")
 	voice(null, c.name, Tale.LINES[k].end, false)
 	grant("mini:" + k, {"gold": c.gold, "diamonds": 1, "xp": c.xp})
+	S.marks += 1
+	spoils.put(Gear.make(Trials.READY[k].lv, true), at_)
 	var gift: String = Vale.GIFT[k]
 	if not gift.get_slice(":", 1) in S.charms:
 		spoils.put(gift, at_)
@@ -1798,7 +1816,7 @@ func way(dt: float):
 		fx.burst(Vector3(x, H(x, z) + .25, z), 2, "#ffc45a", .25, .5, .11, 1.3, -.4)
 func again():
 	var s := FRESH.duplicate(true)
-	for k in ["level", "xp", "gold", "dia", "sp", "off", "role", "sur", "ore", "pots", "weapon", "armour", "charms", "worn", "trails", "trail", "coats", "coat", "relics", "found", "lit", "deeds", "fish", "count", "known", "day", "veil", "temper", "exile", "diff", "hides", "craft", "trophies", "legend", "spoil", "ground", "tips", "altar"]:
+	for k in ["level", "xp", "gold", "dia", "sp", "tree", "wear", "bag", "stash", "marks", "guards", "seals", "off", "role", "sur", "ore", "pots", "weapon", "armour", "charms", "worn", "trails", "trail", "coats", "coat", "relics", "found", "lit", "deeds", "fish", "count", "known", "day", "veil", "temper", "exile", "diff", "hides", "craft", "trophies", "legend", "spoil", "ground", "tips", "altar"]:
 		s[k] = S[k]
 	s.exile = int(S.exile) + 1
 	s.seeded = true
@@ -2157,6 +2175,9 @@ func finish_boss():
 	if gem != "" and not gem in S.gems:
 		S.gems.append(gem)
 	grant("boss:" + god, r)
+	S.guards += 1
+	for i in 2:
+		spoils.put(Gear.make(Trials.READY[god].lv, true), Vector3(AR.x, 0, AR.y))
 	var was := at(Lands.STEP[Lands.who(god)])
 	S.step = was + 1
 	S.prog = []

@@ -11,6 +11,10 @@ uniform float flash = 0.0;
 uniform float glow = 3.0;
 global uniform float fill;
 uniform vec4 talk = vec4(0.0, -1.0, 0.0, 0.0); // the Grave God's jaw: down, and how far
+uniform float suited = 0.0; // pieces of armour: the tier of helm, chest, gloves, legs and boots, as a colour and a number
+uniform vec4 suit[5];
+uniform vec4 cut = vec4(1.4, .95, .33, 0.0); // neck, hips, top of the boots
+uniform vec3 arm0 = vec3(.3, 1.1, 0.0); uniform vec3 arm1 = vec3(.4, .8, .1); // elbow, finger tips
 uniform vec4 lips = vec4(0.0); // height, depth, height of the chin, half width
 varying vec4 pr; varying vec3 bp; varying vec3 bn; varying flat float layer;
 const float SIZE[8] = {3.6, 3.0, 2.2, 1.6, 5.5, 2.6, 1.5, 1.2};
@@ -28,9 +32,18 @@ void fragment() {
 	// dirt creeps up from the ground
 	c = mix(c, c * .45 + vec3(.012, .009, .006), smoothstep(.55, .0, bp.y) * .55 * hard * smoothstep(.3, .75, 1.0 - e.b + .2));
 	NORMAL = bump(normalize(NORMAL), VERTEX, uv, (d.rg * 2.0 - 1.0) * (.35 + DEEP[L] * .6) * hard * (1.0 - far));
+	vec3 rune = vec3(0.0);
+	if (suited > .5) {
+		vec3 q = vec3(abs(bp.x), bp.yz); vec3 u = arm1 - arm0; float k = clamp(dot(q - arm0, u) / dot(u, u), 0.0, 1.0); int s = bp.y > cut.x ? 0 : k > .18 && length(q - arm0 - u * k) < .095 ? 2 : bp.y < cut.z ? 4 : bp.y < cut.y ? 3 : 1;
+		vec4 t = suit[s];
+		if (t.w > .5) { float m = clamp(pr.y * 1.4, 0.0, 1.0) * hard; float l = dot(c, vec3(.3, .59, .11)); float w = (t.w - 1.0) / 5.0;
+			c = mix(c, t.rgb * (l * 1.6 + .02), m * (.12 + .30 * w)); c = mix(c, c * (t.rgb * 1.0 + .12), (1.0 - m) * hard * (.04 + .16 * w));
+			float a_ = atan(bp.x, bp.z); float g = abs(fract(bp.y * 9.0 + .22 * sin(a_ * 5.0)) - .5) * 2.0; float h = abs(fract(bp.y * 9.0 + .22 * sin(a_ * 5.0 + 2.1)) - .5) * 2.0;
+			rune = t.rgb * (1.0 - smoothstep(.0, .055, min(g, h))) * m * max(0.0, w - .35) * 1.5 * (1.0 - far); }
+	}
 	ALBEDO = c; AO = COLOR.a; AO_LIGHT_AFFECT = .55;
 	ROUGHNESS = mix(clamp(pr.x * (.55 + d.a * .6), .3, 1.0), mix(.62, .34, worn), pr.y * hard); METALLIC = pr.y * .85; SPECULAR = .3;
-	EMISSION = c * pr.z * pr.z * glow + vec3(1.0, .55, .3) * flash;
+	EMISSION = rune + c * pr.z * pr.z * glow + vec3(1.0, .55, .3) * flash;
 	float fr = clamp(dot(NORMAL, normalize(VIEW)), 0.0, 1.0); EMISSION += (c + .004) * fill * COLOR.a * (.35 + .65 * fr); float f = pow(1.0 - fr, 3.0);
 	vec3 up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	EMISSION += rim_color * f * rim_power * COLOR.a * clamp(up.y * .5 + .55, 0.0, 1.0) * mix(.05, .10, pr.y);

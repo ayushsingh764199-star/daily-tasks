@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.21.0, 30 December 2026. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.22.0, 30 December 2026. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -15,6 +15,10 @@ Version 0.21.0, 30 December 2026. The order of work is in `PLAN.md`. Follows `07
 
 ## Tested
 
+- 0.22.0: `tools/t_gear.gd`, part of the tests: every new power of all 48 blades that can be seen in a fight, all eight armour sets, the forge, the bag, old saves, the skill trees and two of the big skills. The other skills are only numbers in the same sum.
+- 0.22.0: all villains from Vespera on were measured again with the gear and skills of their level (`Gear.expect`), 5 or 6 fights each. After the last changes: the Bellkeeper 2 of 5, Nyx 2 of 5, the King 3 of 5, the Puppeteer 2 of 5, Abaddon 4 of 5, the Unborn God 4 of 5, Aurevon 2 of 2 in ten minutes with 0% and 13% health left at the worst moment. The small villains lie between 3 and 6 of 6. Few fights, so the numbers are rough. Only Kael was measured with the new gear.
+- 0.22.0: `tools/duo_exile.gd`: friends see each other's armour and blade, 29 checks. Pictures of the bag, forge, hero and skill pages, and of the best armour on all heroes.
+- 0.22.0 not measured: how fast gear, marks and ore come in a real game, and whether the forge prices feel right.
 - 0.21.0: `tools/bot.gd` walked Chapter 9 from Elara to the way home at level 66 with a good blade (temper 29), in one piece, without script errors. It fell once, in Aurevon's last part, came back from the first waystone and went on at the safe point.
 - 0.21.0 duels at level 66 with temper 29: Aurevon 4 of 4, about eight minutes each: twice with a script that answers three of four warnings, twice with one that answers two of five and was down to 15% health. Only a few fights at this strength were measured. The companions do about 60% of the damage.
 - 0.21.0: `tools/duo_exile.gd`: two copies fight through all four parts with six companions, and end it together, 27 checks. `tools/budget.gd`: 4 places on Very low and Low, 1 on Medium, all inside the limits. The arena with all eight heroes in it was not measured.
@@ -68,7 +72,7 @@ Version 0.21.0, 30 December 2026. The order of work is in `PLAN.md`. Follows `07
 
 ## Known limits
 
-- 0.21.0, 0.20.0, 0.19.0, 0.18.0, 0.17.0, 0.16.1, 0.16.0, 0.15.0, 0.14.2, 0.14.1, 0.14.0, 0.13.0, 0.12.0, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
+- 0.22.0, 0.21.0, 0.20.0, 0.19.0, 0.18.0, 0.17.0, 0.16.1, 0.16.0, 0.15.0, 0.14.2, 0.14.1, 0.14.0, 0.13.0, 0.12.0, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
 - 0.5.0 has a new signing key, so 0.4 must be uninstalled first, which deletes its save. The key is now kept in the build cache. If GitHub clears that cache, this happens again.
 - **Length.** The goal for the finished game is 100 hours. This version has three guardians of nine and is much shorter. No real player has timed it.
 - The kit aims for 200 to 350 draw calls and 200,000 to 500,000 triangles. Very low and Low keep to that, but for some Low views with up to 450 draw calls. Auto may draw up to 600,000 triangles and 640 calls.

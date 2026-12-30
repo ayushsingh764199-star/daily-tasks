@@ -52,3 +52,9 @@
 - **No village, side quests or small villains in the Exile.** Nobody lives there, and the order of work asks for none.
 - **The final blow waits for the player.** The seven stand in their light and wait as long as it takes, up to 90 seconds.
 - **Eight God seals** are given now and will be used when the God level gear is built (part 9).
+- **Six tiers as in the kit** (0.22.0): Common, Rare, Epic, Legendary, Mythic, God. The owner's first list had Prestige and no Rare; he was asked and sent "next", which stood for the kit's list.
+- **Armour fits all eight heroes.** The kit has a set for each hero. Because heroes share everything here, a piece takes the shape and the name of the set of whoever wears it. That is how five places, six tiers and eight sets make 240.
+- **A piece shows its tier** as colour, metal and fine lines on that part of the body. The approved outfits keep their shape; Kael's helm stays closed.
+- **The suits** (Watch mail, Oathplate) stay under the pieces.
+- **Every hero has all skill points.** Changing hero never costs progress.
+- **Mythic asks for guardian relics and level 65**, so it comes at the end of the story. God asks for level 80: rematches and New Game+.

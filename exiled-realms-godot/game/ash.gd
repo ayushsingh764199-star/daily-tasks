@@ -192,7 +192,7 @@ static func join():
 	Foe.KIND.scav.name = "Ash Scavenger"
 	Trials.READY.merge(READY)
 	Trials.LIST.append_array(["corvin", "isaura", "wray", "unborn"])
-	Trials.HARD.merge({"corvin": .43, "isaura": .36, "wray": .41, "unborn": .5})
+	Trials.HARD.merge({"corvin": .40, "isaura": .36, "wray": .46, "unborn": .74})
 	Side.CHARMS.merge(CHARMS)
 	Side.COATS.merge(COATS)
 	Chapters.SAY.merge(SAY)

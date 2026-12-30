@@ -43,9 +43,9 @@ func fit():
 	var H: Dictionary = Heroes.ALL[hero]
 	top = roundf(Game.health(level) * H.hp)
 	hp = top * part if hp > 0 else 0.
-	atk = Game.attack(level, int(Game.S.weapon), int(Game.S.get("temper", 0))) * PUNCH * H.atk
-	def = roundf((Tale.ARMOUR[Game.S.armour][2] + level * .6) * H.def)
-	dress(int(Game.S.armour), int(Game.S.weapon))
+	atk = Game.attack(level, int(Game.S.weapon), int(Game.S.get("temper", 0))) * PUNCH * H.atk * (1. + .04 * Tree_.r("lead"))
+	def = roundf((Tale.ARMOUR[Game.S.armour][2] + level * .6) * H.def) + Gear.sum("def")
+	dress(int(Game.S.armour) + 10 * Gear.pack(), int(Game.S.weapon))
 ## Its place in the group: at the player's sides, never straight behind, where the camera is.
 func slot() -> float:
 	return Game.P.yaw + (1.7 + .3 * ((num - 1) / 2)) * (1. if num % 2 else -1.)

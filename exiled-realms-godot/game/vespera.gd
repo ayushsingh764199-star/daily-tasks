@@ -96,8 +96,8 @@ func _ready():
 	r = .9
 	def = 50.
 	lv = int(Trials.again.get("lv", 23))
-	hard = (1. + .03 * (lv - 23)) * Trials.HARD.vespera
-	top = float(2500 + 230 * lv) * 1.30 * Trials.HARD.vespera * Trials.learned() * (1. + .35 * int(Game.S.get("exile", 0))) * Game.I.party.tough()
+	hard = (1. + .03 * (lv - 23)) * Trials.HARD.vespera * Gear.par_hit(lv)
+	top = float(2500 + 230 * lv) * 1.30 * Trials.HARD.vespera * Trials.learned() * Gear.par_hp(lv) * (1. + .35 * int(Game.S.get("exile", 0))) * Game.I.party.tough()
 	hp = top
 	core = MeshInstance3D.new()
 	var sm := SphereMesh.new()

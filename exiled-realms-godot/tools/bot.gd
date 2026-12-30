@@ -44,6 +44,7 @@ func run():
 	for x in a: if x.begins_with("x="): for z in Trials.HARD: Trials.HARD[z] = float(x.substr(2))
 	for x in a: if x.begins_with("hero="): s.hero = x.substr(5); want = s.hero
 	for x in a: if x.begins_with("temper="): s.temper = int(x.substr(7))
+	if int(s.level) >= 20 and not a.has("plain"): Gear.expect(s) # the gear and the skills that a hero of this level is expected to have
 	s.pots.health_small = maxi(s.pots.health_small, 3)
 	for x in a: if x.begins_with("skill="): skill = float(x.substr(6))
 	for x in a: if x.begins_with("mates="): s.mates = int(x.substr(6))
@@ -59,7 +60,7 @@ func run():
 			else: g.meet_mini(duel, Vector2(Trials.READY[duel].at[0], Trials.READY[duel].at[1]), 0., Trials.READY[duel].lv)
 			var t1 := 0.; var left := 1.
 			while t1 < (900 if duel == "aurevon" else 400) and g.heroes().any(func(h): return h.dead <= 0) and (g.mini or g.boss): # a fallen hero can be helped up
-				await physics_frame; t1 += 1 / 60.; t += 1 / 60.; think(); var v = g.mini if g.mini else g.boss
+				await physics_frame; t1 += 1 / 60.; t += 1 / 60.; think(); var v = g.mini if g.mini else g.boss; low = minf(low, g.P.hp / g.stat().hp)
 				if v and is_instance_valid(v) and g.P.dead <= 0: left = v.hp / v.top
 				if v is Aurevon and int(t1 * 60) % 1800 == 0: print("  .%d part %d %s hp %.3f last %s %.1f out %s fract %.1f pair %d seals %d me %d%% dead %.1f down %d" % [t1, v.phase, v.s, v.hp / v.top, v.last_, v.last_t, v.sent, v.fract, v.pair, v.seals.size(), 100 * g.P.hp / g.stat().hp, g.P.dead, g.party.mates().filter(func(p): return p.dead > 0).size()])
 				if v is Aurevon and g.P.hp < hp_ - 1.: hits_.append("%s:%d" % [v.last, 100 * (hp_ - g.P.hp) / g.stat().hp])
@@ -67,7 +68,7 @@ func run():
 				if v is Aurevon: last_au = [v.log_.duplicate(), int(100 * v.dealt.get("kael", 0) / v.top), int(100 * v.by_them / v.top)]
 			var w: bool = g.mini == null and g.boss == null; won += 1 if w else 0
 			if last_au: print("  hits ", hits_); print("  parts ", last_au[0], " by the player ", last_au[1], "% by the others ", last_au[2], "%")
-			print("DUEL %s level %d: %s after %ds, he has %d%%, hero %d%%" % [duel, g.S.level, "won" if w else "lost", t1, 100 * left if not w else 0, 100 * g.P.hp / g.stat().hp])
+			print("DUEL %s level %d: %s after %ds, he has %d%%, hero %d%%" % [duel, g.S.level, "won" if w else "lost", t1, 100 * left if not w else 0, 100 * low]); low = 1.
 			g.state = "play"; g.ui.close_all()
 			for z in 30: await physics_frame
 			if g.mini or g.boss: g.respawn()
@@ -103,6 +104,7 @@ func run():
 	print("END t=%d step=%d level=%d deaths=%d state=%s" % [t, g.S.step, g.S.level, deaths, g.state])
 	quit()
 var last_au = null
+var low := 1. # the least health he had in this fight
 var hits_ := []
 var hp_ := 0.
 var skill := .75 # how many warnings it answers in time: skill=.4 plays like somebody who is new

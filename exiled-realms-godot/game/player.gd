@@ -149,7 +149,7 @@ func outfit():
 	var w: int = Game.S.weapon
 	hero = Heroes.mine()
 	size_ = Heroes.size(hero)
-	var k := "%s/%d/%d" % [hero, Game.S.armour if hero == "kael" else 0, w]
+	var k := "%s/%d/%d/%d" % [hero, Game.S.armour if hero == "kael" else 0, w, Gear.pack()]
 	if k == wearing:
 		return
 	wearing = k
@@ -166,6 +166,7 @@ func outfit():
 	a.hold("haR", grip)
 	streak.origin_node = grip
 	Heroes.arm(a, hero, w)
+	Gear.paint(a, Gear.pack())
 	back_ = null
 	veil = 0
 	absorb = 0.
@@ -302,9 +303,9 @@ func roll():
 	if not move.is_empty() and move.t < moves(move.n).hit[1] and move.n != "ward":
 		buf = {"n": "roll", "t": .3}
 		return
-	if stam < 22:
+	if stam < Tree_.dodge(self):
 		return
-	stam -= 22
+	stam -= Tree_.dodge(self)
 	quiet = 1.2
 	move = {}
 	crouch = false
@@ -392,19 +393,20 @@ func skill(i: int):
 		return
 	if cd[i] > 0:
 		return
-	var cost: float = s.mana * (.75 if hero == "azrael" and last_skill not in ["", s.id] else 1.)
+	var cost: float = Gear.cost(self, s) * (.75 if hero == "azrael" and last_skill not in ["", s.id] else 1.)
 	if mana < cost:
 		Game.ui.say("Not enough mana.", 1.5)
 		return
 	mana -= cost
 	last_skill = s.id
-	cd[i] = s.cd * (1 - .03 * mini(5, Game.S.role)) / Game.boon("cool")
+	cd[i] = s.cd * Tree_.cool(self, s.id) / Game.boon("cool")
 	go(s.id)
+	Gear.cast(self, s, cost)
 	if i == 3 and hero != "kael":
 		Game.I.voice(null, Heroes.name_(), Heroes.ALL[hero].line, false)
 	match s.id:
 		"ward":
-			ward_t = 4.
+			ward_t = 4.5
 			Game.fx.play("ward")
 		"step":
 			inv = .3
@@ -458,6 +460,11 @@ func strike(f, co: float, st: int):
 		mul *= edge(f, co, crit)
 	if Heroes.has(f, "mark"):
 		mul *= 1.25
+	if hero == "ragnar" and move.get("n") == "a3" and Gear.w(0):
+		st += 1
+	var n_: String = Heroes.src if Heroes.src != "" else str(move.get("n", ""))
+	if not Gear.busy:
+		mul *= Gear.blow(self, f, n_, co, crit)
 	if res > 0 and co >= 1.3:
 		mul *= 1 + .2 * res
 		res = 0
@@ -498,9 +505,19 @@ func strike(f, co: float, st: int):
 		if chain == 25:
 			Deeds.check()
 	chain_t = 5.
+	if hero == "lyra" or Heroes.has(f, "mark"):
+		if Heroes.has(f, "mark") and hero == "lyra" and Gear.w(3):
+			st += 1
 	f.on_hit(st)
 	if f.hp <= 0 and not far_:
+		Gear.slain(self, f)
 		f.die()
+	else:
+		Gear.struck(self, f, n_, co, crit)
+func essence() -> int: # Ravenna holds one more with her own blade
+	return 11 if Gear.w(0) else 10
+func moves_(n: String) -> Dictionary:
+	return (MOVES if hero == "kael" else Heroes.MOVES[hero]).get(n, {})
 ## What the other seven bring to a blow.
 func edge(f, co: float, crit: bool) -> float:
 	var k := 1.
@@ -517,12 +534,13 @@ func edge(f, co: float, crit: bool) -> float:
 			if move.get("n") in ["heavy", "ring"] and veil >= 3:
 				k = 1.3
 				veil = 0
+				Gear.spent(self, true)
 			elif co > .1:
 				veil = mini(3, veil + 1)
 		"seraphina":
 			Heroes.chill(self, f)
 		"ravenna":
-			veil = mini(10, veil + 1)
+			veil = mini(essence(), veil + 1)
 	return k
 func hurt(n: float, from, big := false) -> bool:
 	if dead > 0 or inv > 0 or Game.I.state != "play":
@@ -531,6 +549,7 @@ func hurt(n: float, from, big := false) -> bool:
 	if ward_t > 0 and from != null and absf(angle_difference(yaw, atan2(from.x - position.x, from.z - position.z))) < 1.35:
 		res = mini(3, res + 1)
 		empower = true
+		Gear.blocked(self, from)
 		Game.fx.play("block")
 		Game.fx.burst(position + Vector3.UP * 1.2, 18, "#ffb05a", 4, .8, .09)
 		Game.ui.num(position + Vector3.UP * 2.2, "Blocked", "#ffc47a")
@@ -546,6 +565,8 @@ func hurt(n: float, from, big := false) -> bool:
 		m *= .5
 	if guard > 0:
 		m *= .5
+	if hero == "kael" and Gear.set4():
+		m *= .92
 	var d := maxi(1, roundi(n * 100 / (100 + Game.GUARD * Game.stat().def) * m))
 	if absorb > 0:
 		var s := minf(absorb, d)
@@ -556,6 +577,8 @@ func hurt(n: float, from, big := false) -> bool:
 			Game.fx.play("block")
 			Game.ui.num(position + Vector3.UP * 2.2, "Shield", "#ffe6a0")
 			return true
+	if d >= hp and Tree_.stand(self):
+		return true
 	hp -= d
 	chain = 0
 	inv = .45
@@ -603,8 +626,8 @@ func tick(dt: float):
 		if still > 1.2:
 			Game.I.way_t = maxf(Game.I.way_t, 1.)
 	if quiet <= 0:
-		stam = minf(100, stam + 20 * dt * (1 + .03 * Game.S.role) * Game.boon("stam"))
-	mana = minf(st.mana, mana + 2.4 * dt)
+		stam = minf(100, stam + 20 * dt * (1 + .03 * Tree_.r("role")) * Game.boon("stam"))
+	mana = minf(st.mana, mana + 2.4 * dt * (1. + Gear.sum("flow") / 100.))
 	for g in regen.duplicate():
 		g.t -= dt
 		hp = minf(st.hp, hp + g.get("hp", 0.) * dt)
@@ -710,7 +733,7 @@ func tick(dt: float):
 			combo_t = .6
 			streak.emitting = false
 	else:
-		var run: float = (11.5 if mounted else 2.2 if crouch else 3.2 if ward_t > 0 else 5.6) * (Game.boon("ride") if mounted else Game.boon("run") * Heroes.ALL[hero].run) * (1. - .55 * clampf(Game.wet(position.x, position.z) / .7, 0, 1))
+		var run: float = (11.5 if mounted else 2.2 if crouch else 3.2 if ward_t > 0 else 5.6) * (Game.boon("ride") if mounted else Game.boon("run") * Heroes.ALL[hero].run * (1.03 if hero == "draven" and Gear.w(0) else 1.)) * (1. - .55 * clampf(Game.wet(position.x, position.z) / .7, 0, 1))
 		var w := wish()
 		sprint = clampf(sprint + dt * (.9 if mag > .85 and not lock and not mounted and not crouch and ward_t <= 0 and Game.ui.calm < .9 else -3.), 0., 1.8)
 		run *= 1. + .32 * clampf(sprint - .8, 0., 1.) # a long run gets faster

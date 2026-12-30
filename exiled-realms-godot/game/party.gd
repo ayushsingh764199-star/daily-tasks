@@ -136,6 +136,11 @@ func gift(g: int, dia: int, xp: int, at := Vector3.INF, r := 120.):
 	if guest() and Trials.READY.has(k):
 		var p := Trials.prize(k, clampi(lv, 1, 120))
 		Game.S.ore += p.ore
+		if k in Lands.BOSS:
+			Game.S.guards += 1
+		else:
+			Game.S.marks += 1
+		Gear.add(Gear.make(mini(int(Game.S.level), clampi(lv, 1, 120)), true))
 		gift_(p.gold, p.diamonds, p.xp)
 		Game.ui.toast(Trials.full(k) + " rests again", "%d gold, %d ore and %d experience" % [p.gold, p.ore, p.xp], 5)
 ## A few words over the hero's head.
@@ -863,7 +868,7 @@ var marks := {}
 func pose() -> Array:
 	var P := Game.P
 	var f := P.a.flow
-	return [P.position.x, P.position.y, P.position.z, P.yaw, P.a.real, P.a.ap.speed_scale, P.a.count, P.jy, f.pitch if f else 0., f.twist if f else 0., P.hp, float(Game.stat().hp), P.dead, P.dodge, P.pot, P.crouch, int(Game.S.armour), int(Game.S.weapon), int(Game.S.level), Heroes.mine()]
+	return [P.position.x, P.position.y, P.position.z, P.yaw, P.a.real, P.a.ap.speed_scale, P.a.count, P.jy, f.pitch if f else 0., f.twist if f else 0., P.hp, float(Game.stat().hp), P.dead, P.dodge, P.pot, P.crouch, int(Game.S.armour) + 10 * Gear.pack(), int(Game.S.weapon), int(Game.S.level), Heroes.mine()]
 @rpc("any_peer", "unreliable") func pose_(d: Array):
 	var id := multiplayer.get_remote_sender_id()
 	if d.size() == 20 and allies.has(id) and d[4] is String and d[19] is String:

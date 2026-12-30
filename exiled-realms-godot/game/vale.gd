@@ -203,7 +203,7 @@ static func join():
 	Foe.KIND.merge(FOES)
 	Trials.READY.merge(READY)
 	Trials.LIST.append_array(["tobin", "odile", "lucan", "vespera"])
-	Trials.HARD.merge({"tobin": .89, "odile": .85, "lucan": .857, "vespera": 1.})
+	Trials.HARD.merge({"tobin": .89, "odile": .85, "lucan": .857, "vespera": 1.06})
 	Side.CHARMS.merge(CHARMS)
 	Side.COATS.merge(COATS)
 	Chapters.SAY.merge(SAY)

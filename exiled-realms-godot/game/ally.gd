@@ -40,7 +40,9 @@ func _ready():
 	add_child(tag)
 	dress(0, -2)
 func dress(ar: int, w: int):
-	var k := "%s/%d/%d" % [hero, ar if hero == "kael" else 0, w]
+	var suit := ar / 10
+	ar = ar % 10
+	var k := "%s/%d/%d/%d" % [hero, ar if hero == "kael" else 0, w, suit]
 	if k == gear:
 		return
 	gear = k
@@ -50,6 +52,7 @@ func dress(ar: int, w: int):
 	add_child(a)
 	a.scale = Vector3.ONE * Heroes.size(hero)
 	Heroes.arm(a, hero, w)
+	Gear.paint(a, suit)
 	a.play("w_stand", 0)
 	n = -1
 ## [x, y, z, yaw, motion, speed, count, height above ground, lean, waist, hp, top, dead, dodge, pot, crouch, armour, weapon, level]

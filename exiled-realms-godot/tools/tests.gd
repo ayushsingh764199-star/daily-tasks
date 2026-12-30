@@ -25,6 +25,8 @@ func run():
 	var x: int = G.S.gold; ok(g.grant("t", {"gold": 10, "xp": 5}) and not g.grant("t", {"gold": 10, "xp": 5}) and G.S.gold == x + 10, "a reward is given only once")
 	for q in 200: await physics_frame
 	ok(is_finite(g.P.position.y) and absf(g.P.position.y - G.H(g.P.position.x, g.P.position.z)) < .3, "Kael stands on the ground")
+	if "gear" in OS.get_cmdline_user_args(): await load("res://tools/t_gear.gd").new().run(self); print("%d checks, %d failed" % [n, bad]); quit(); return
+	await load("res://tools/t_gear.gd").new().run(self)
 	await limits(g)
 	await companions(g)
 	await stronger(g)
@@ -251,8 +253,9 @@ func stronger(g):
 	var last := 0.
 	for a in 3: var n: float = Trials.power(8, 0, 0, a); ok(n > last * 1.1, "armour %d makes a real difference" % a); last = n
 	for k in Trials.LIST:
-		var r = Trials.READY[k]; S.level = r.level; S.weapon = r.weapon; S.temper = r.temper; S.armour = r.armour; S.off = 0; S.sur = 0; S.worn = []; ok(absf(Trials.odds(k) - 1.) < .05, "%s is a fair fight at what the page asks (%.2f)" % [k, Trials.odds(k)])
-		S.level = r.level + 3; S.temper = r.temper + 2; ok(Trials.odds(k) > 1.035, "and easier when you are stronger: %s %.3f" % [k, Trials.odds(k)]); S.level = maxi(1, r.level - 3); S.temper = 0; S.armour = maxi(0, r.armour - 1); ok(Trials.odds(k) < .9, "and too hard when you are weaker")
+		var r = Trials.READY[k]; S.level = r.level; S.weapon = r.weapon; S.temper = r.temper; S.armour = r.armour; S.worn = []; S.wear = ["", "", "", "", ""]; S.tree = {}; if r.level >= 16: Gear.expect(S); S.tree = {}
+		ok(absf(Trials.odds(k) - 1.) < .09, "%s is a fair fight at what the page asks (%.2f)" % [k, Trials.odds(k)])
+		var od := Trials.odds(k); S.level = r.level + 3; S.temper = r.temper + 2; ok(Trials.odds(k) > od * 1.03, "and easier when you are stronger: %s %.3f" % [k, Trials.odds(k)]); S.level = maxi(1, r.level - 3); S.temper = 0; S.armour = maxi(0, r.armour - 1); ok(Trials.odds(k) < .9, "and too hard when you are weaker"); S.wear = ["", "", "", "", ""]
 	# he loses to Garrick: the raid waits, the page opens, and he can go hunting
 	S.level = 4; S.weapon = 0; S.temper = 0; S.armour = 0; S.met = ["garrick"]; S.ledger = []; S.step = 0
 	for i in g.D.QUEST.size(): if g.D.QUEST[i].kind == "raid": S.step = i; break

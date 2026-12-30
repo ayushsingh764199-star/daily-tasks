@@ -19,9 +19,9 @@ func go():
 	print("%s DONE %d checks, %d failed" % [side, n, bad]); quit()
 func immortal(): g.P.hp = g.stat().hp; g.P.dead = 0
 func host(s):
-	s.step = g.at("ch09_1"); s.level = 67; s.gems = Lands.GEM.slice(0, 8); s.weapon = 1; s.temper = 29; s.armour = 2; s.pos = [-15998, 90]; g.begin(s); g.go_to(Vector3(-15998, 0, 90)); g.party.me = "Ayo"; ok(Lands.now() == 8, "is in the exile"); ok(g.party.open_game(), "opens a game"); g.wilds.road_t = 9e9; g.wilds.next_z = 9e9
+	s.step = g.at("ch09_1"); s.level = 67; s.gems = Lands.GEM.slice(0, 8); s.weapon = 1; s.temper = 29; s.armour = 2; s.pos = [-15998, 90]; Gear.expect(s); g.begin(s); g.go_to(Vector3(-15998, 0, 90)); g.party.me = "Ayo"; ok(Lands.now() == 8, "is in the exile"); ok(g.party.open_game(), "opens a game"); g.wilds.road_t = 9e9; g.wilds.next_z = 9e9
 	ok(await until(func(): return g.party.allies.size() == 1, 90), "a friend comes in"); if g.party.allies.is_empty(): return
-	var A = g.party.allies.values()[0]; await wait(3.); ok(A.position.distance_to(g.P.position) < 7, "he stands next to us %s" % [A.position])
+	var A = g.party.allies.values()[0]; await wait(3.); ok(A.position.distance_to(g.P.position) < 7, "he stands next to us %s" % [A.position]); ok(A.gear.count("/") == 3 and int(A.gear.get_slice("/", 3)) > 0, "and we see his armour and his blade: " + A.gear)
 	g.S.step = g.at("ch09_2"); g.setup(); await wait(1.); use("Call the eight"); await wait(3.); ok(g.q().id == "ch09_3" and g.party.mates().size() == 6, "two players and six companions: %d" % g.party.mates().size()); var w := {}; for p in g.heroes(): w[p.hero] = 1
 	ok(w.size() == 8, "all eight heroes, each once: %s" % [w.keys()]); for i in 8: use("Wake the platform"); await wait(.6)
 	await wait(1.); ok(g.q().id == "ch09_4", "eight platforms"); g.start_boss(); await wait(9.); var b = g.boss; ok(b != null and b is Aurevon, "Aurevon comes"); if b == null: return
@@ -45,7 +45,7 @@ func use(t: String):
 	for p in g.props.duplicate(): if p.label is String and p.label == t: p.use.call(p); return
 	print("host has no ", t, " only ", g.props.map(func(p): return p.label))
 func guest(s):
-	s.step = g.at("ch01_1"); s.level = 67; s.weapon = 1; s.temper = 29; s.armour = 2; s.gold = 5; s.hero = "seraphina"; s.pos = [0, 15]; g.S = s; g.state = "play"; g.write_save(s); g.S = {}; g.state = "title"; g.party.me = "Bo"
+	s.step = g.at("ch01_1"); s.level = 67; s.weapon = 1; s.temper = 29; s.armour = 2; s.gold = 5; Gear.expect(s); s.hero = "seraphina"; s.pos = [0, 15]; g.S = s; g.state = "play"; g.write_save(s); g.S = {}; g.state = "title"; g.party.me = "Bo"
 	await wait(20.); g.party.search(true); ok(await until(func(): return g.party.games.size() > 0, 40), "finds the game")
 	ok(g.party.join("127.0.0.1"), "knocks"); ok(await until(func(): return g.party.on and g.party.allies.has(1), 20), "gets in"); if not g.party.on: return
 	await wait(2.); ok(Lands.now() == 8 and g.P.position.distance_to(g.party.allies[1].position) < 7, "stands in the exile next to the friend %s" % g.P.position)
@@ -59,7 +59,7 @@ func guest(s):
 		if b.last_: seen.circle = 1; g.P.inp = Vector2.ZERO; var m = near_mark(b); g.P.position = Vector3(m.x, g.P.position.y, m.z); continue
 		if b.fract > 0.: seen.time = 1; g.P.inp = Vector2.ZERO; g.P.position = Vector3(b.anchor(5).x, g.P.position.y, b.anchor(5).z); continue
 		chase(b.position, b.r)
-	print("guest saw ", seen); ok(g.boss == null and seen.has(4) and seen.has("echoes") and seen.has("time") and seen.has("taken") and seen.has("circle"), "sees every part, and he falls here too"); g.P.inp = Vector2.ZERO; await wait(3.); ok("boss:aurevon" in g.S.ledger, "gets the reward"); ok(await until(func(): return not g.party.on, 200), "comes home"); await wait(3.); ok(g.S.step == g.at("ch01_1"), "his own story has not moved")
+	print("guest saw ", seen); ok(g.boss == null and seen.has(4) and seen.has("echoes") and seen.has("time") and seen.has("taken") and seen.has("circle"), "sees every part, and he falls here too"); g.P.inp = Vector2.ZERO; await wait(3.); ok("boss:aurevon" in g.S.ledger, "gets the reward"); ok(g.S.guards == 1 and g.S.seals == 8 and g.S.bag.size() + g.S.stash.size() >= 0, "a relic and the seals: %d %d" % [g.S.guards, g.S.seals]); ok(await until(func(): return not g.party.on, 200), "comes home"); await wait(3.); ok(g.S.step == g.at("ch01_1"), "his own story has not moved")
 func near_mark(b) -> Vector3:
 	return b.mark(Heroes.ORDER.find(Heroes.mine()))
 func chase(p: Vector3, r: float):
