@@ -64,7 +64,7 @@ func _ready():
 	h = 3.
 	r = 1.7
 	def = 64.
-	lv = int(Trials.again.get("lv", 37))
+	lv = int(Trials.again.get("lv", Game.risen(37)))
 	hard = (1. + .03 * (lv - 37)) * Trials.HARD.nyx * Gear.par_hit(lv)
 	top = float(2500 + 230 * lv) * 1.46 * Trials.HARD.nyx * Trials.learned() * Gear.par_hp(lv) * (1. + .35 * int(Game.S.get("exile", 0))) * Game.I.party.tough()
 	hp = top

@@ -36,6 +36,7 @@ var doer: Node3D # the friend whose wish is being carried out right now
 var uid := "" # tells this phone from others, so that a friend finds his place again
 var ids := {} # peer -> uid
 var host_lv := 1 # the level of the one whose world it is
+var host_ex := 0 # and how often he has walked the exile
 var last_quests := ""
 var back := {} # the world this phone fell out of: {"ip", "t", "n"}
 var kind_end := false # the host closed on purpose
@@ -217,6 +218,7 @@ func follow(w: Ally):
 	S.bdone = d.bdone
 	S.hold = d.hold
 	host_lv = int(d.lv)
+	host_ex = int(d.get("ex", 0))
 	if S.track != "main" and not S.sq.has(S.track):
 		S.track = "main"
 	Game.I.quests.all_start()
@@ -528,7 +530,7 @@ func own() -> Dictionary:
 	var old = Game.S.guests.get(u) if u != "" else null
 	if old is Dictionary and Game.I.boss == null and Lands.ready_(old.p[0]): # where he left this world the last time
 		at = [old.p[0], old.p[1]]
-	welcome.rpc_id(id, {"w": world_(), "l": list, "p": at, "lv": int(Game.S.level), "old": old is Dictionary, "boss": Game.I.boss != null or Game.I.mini != null})
+	welcome.rpc_id(id, {"w": world_(), "l": list, "p": at, "lv": int(Game.S.level), "ex": int(Game.S.get("exile", 0)), "old": old is Dictionary, "boss": Game.I.boss != null or Game.I.mini != null})
 	newcomer.rpc(id, n)
 	add(id, n)
 	allies[id].out = Vector3(at[0], 0, at[1])
@@ -574,6 +576,7 @@ func add(id: int, n: String):
 	s.track = "main"
 	s.pos = [d.p[0], d.p[1]]
 	host_lv = int(d.lv)
+	host_ex = int(d.get("ex", 0))
 	back = {}
 	Trials.again = {}
 	on = true
@@ -600,7 +603,7 @@ func share_world():
 		last_world = t
 		world.rpc(w)
 	clock.rpc(Game.S.time, int(Game.S.day))
-	var d := {"sq": Game.S.sq, "sqd": Game.S.sqd, "bdone": Game.S.bdone, "hold": Game.S.hold, "lv": int(Game.S.level)}
+	var d := {"sq": Game.S.sq, "sqd": Game.S.sqd, "bdone": Game.S.bdone, "hold": Game.S.hold, "lv": int(Game.S.level), "ex": int(Game.S.get("exile", 0))}
 	t = JSON.stringify(d)
 	if t != last_quests:
 		last_quests = t

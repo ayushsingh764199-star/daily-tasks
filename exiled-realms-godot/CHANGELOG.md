@@ -1,5 +1,15 @@
 # Changes
 
+## 0.30.0 (part 10: 300 challenge levels, and New Game+)
+- **The Stair: 300 steps.** In every inn there is now a door in the cellar. Behind it a stair goes down, with a number on each step. Each step asks for more than the one before, from level 3 to level 100. You can also go down through the clear ice of the Frozen Sea, when Eira is quiet.
+- **15 floors that remember the 15 lands**, with their light, their trees and their enemies.
+- **8 kinds of steps**: a few, many, waves, large ones, twins, archers, a wall of them, and on every tenth step one of the 30 small villains.
+- **9 rules** that change a step: falling stones, darkness, no potions, a clock, fast enemies, glass, a floor that shrinks, no special attacks, and enemies who grow angry when a friend falls.
+- The page tells you for which level, blade and armour a step is made, what it pays, and your best time. If you fall, you lose nothing. Prizes: gold, experience, ore, diamonds, armour, and a gift on steps 50, 100, 150, 200, 250 and 300.
+- **New Game+** ("Walk the exile again", on the hero page after the first guardian): everybody grows with you now. Before, the first enemies stayed weak. Rewards grow too. You keep your level, things and your step on the Stair.
+- **33 more people**, 14 in Moonpetal and 19 in Emberforge, each with their own troubles. Now every village has more than 50.
+- The Stair is for one player. Friends can not come with you there.
+
 ## 0.29.0 (part 9h: the Frozen Sea)
 - **The last region of the map, for level 45 and up.** Pack ice, a rocky shore, northern lights, old masts, icebergs, a crack of black water, and the Frozen Wreck. In the Frost Peaks, follow the frozen words. When the Golden Savanna is saved, there is a second way, with the storks. 15 places to find, 8 waystones, 14 chests.
 - **Words freeze here.** They hang in the air along the roads. Walk up to one, and it says what it had to say.

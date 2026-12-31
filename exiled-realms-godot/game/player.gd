@@ -381,6 +381,9 @@ func skill(i: int):
 	if mounted:
 		unride()
 		return
+	if Game.I.deep is Stair and not Game.I.deep.allows("skill"):
+		Game.ui.say("No special attacks on this step.", 2.2)
+		return
 	if dead > 0 or Game.I.state != "play" or air or swim or climb.size():
 		return
 	var s: Dictionary = Heroes.skills()[i]
@@ -419,6 +422,9 @@ func skill(i: int):
 			Game.fx.play("ward")
 func potion():
 	if dead > 0 or Game.I.state != "play" or pot > 0:
+		return
+	if Game.I.deep is Stair and not Game.I.deep.allows("potion"):
+		Game.ui.say("The flask is empty on this step.", 2.2)
 		return
 	if Game.S.pots.health_small < 1:
 		Game.ui.say("No health potions left. Rowan and Mara sell them.", 2.2)

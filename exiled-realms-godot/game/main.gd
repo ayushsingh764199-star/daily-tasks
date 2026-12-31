@@ -128,16 +128,28 @@ func at(id: String) -> int:
 			idx[D.QUEST[i].id] = i
 	return idx[id]
 ## A named villain grows with you, but not as fast: levels you earn always help.
-static func rival(lv: int) -> int:
+## In a second exile nobody is far below the hero any more: whoever is met first is eight levels under him, and the last ones stand level with him.
+static func risen(lv: int) -> int:
+	var N := I.party if I else null
+	var e: int = int(N.host_ex) if N and N.guest() else int(S.get("exile", 0))
+	if e < 1:
+		return lv
+	var mine: int = int(N.host_lv) if N and N.guest() else int(S.level)
+	return clampi(maxi(lv, mine - 8 + int(lv * .13)), 1, 104 + 2 * e)
+## What a victory is worth there: never less than a fair part of the next level.
+static func pay(xp: int, part: float) -> int:
+	return xp if int(S.get("exile", 0)) < 1 or xp <= 0 else maxi(xp, int(xp_next(S.level) * part))
+static func rival(lv_: int) -> int:
+	var lv := risen(lv_)
 	return lv + maxi(0, int(ceilf((S.level - lv) * .35)))
 func foe_level(b: int) -> int:
-	return maxi(1, mini(b, S.level + 1))
+	return maxi(1, mini(risen(b), S.level + 1))
 # --- saving ---
 func save():
 	if P == null or state in ["load", "title"]:
 		return
 	if boss == null and P.hp > 0:
-		var here: Vector3 = home.door if home else P.position
+		var here: Vector3 = deep.from if deep is Stair else home.door if home else P.position
 		S.pos = [snappedf(here.x, .1), snappedf(here.z, .1)]
 	write_save(party.own() if party.guest() else S)
 # Written to a new file first, then swapped in, so a flat battery can never leave half a save.
@@ -225,10 +237,10 @@ func grant(id: String, r: Dictionary) -> bool:
 	if id in S.ledger:
 		return false
 	S.ledger.append(id)
-	S.gold += int(r.get("gold", 0))
+	S.gold += int(r.get("gold", 0) * (1. + .5 * int(S.get("exile", 0))))
 	S.dia += int(r.get("diamonds", 0))
 	S.ore += int(r.get("ore", 0))
-	add_xp(int(r.get("xp", 0)))
+	add_xp(pay(int(r.get("xp", 0)), .10 if id.begins_with("step:") else .30))
 	return true
 func add_xp(n: int):
 	S.xp += roundi(n * boon("xp"))
@@ -301,6 +313,7 @@ func _ready():
 	data.shrines.append_array(Last.SHRINES)
 	data.sites.append_array(Last.SITES)
 	Wildland.join()
+	Stair.join()
 	if FileAccess.file_exists("user://settings.json"):
 		var c = JSON.parse_string(FileAccess.get_file_as_string("user://settings.json"))
 		if c is Dictionary:
@@ -751,8 +764,8 @@ func grounds(p: Vector3, all := false):
 		Lands.wake(realm)
 	if film == null and state != "title" and boss == null and realm == Lands.of(here().x):
 		Lands.others(realm)
-	land.visible = not west
-	world.visible = not west
+	land.visible = not west and not deep is Stair
+	world.visible = land.visible
 	if west:
 		Lands.open(p.x).show_(true)
 		Lands.realm(realm).follow(p, all)
@@ -870,6 +883,9 @@ func can_go(o: Vector3, x: float, z: float) -> bool:
 		return false
 	return l < .0001 or ((h - h0) / l < 1.15 or h < .8) and (h > -1.65 or h >= h0)
 func bound(b: Node3D):
+	if deep is Stair:
+		deep.bound(b)
+		return
 	if home:
 		home.bound(b)
 		b.set_meta("ok", b.position)
@@ -927,6 +943,9 @@ static func altar() -> int:
 		i = int(S.lit[-1])
 	return i if i >= 0 and i < data.shrines.size() else -1
 func respawn():
+	if deep is Stair:
+		deep.fell()
+		return
 	leave_home()
 	var by: String = god if boss else mini.type if mini else ""
 	if mini or boss:
@@ -1035,7 +1054,7 @@ func _physics_process(dt: float):
 		boss.tick(dt)
 	if state == "talk" and mate:
 		talk_step(dt)
-	if state != "menu":
+	if state != "menu" and not deep is Stair: # nobody from up there can be seen from down here
 		for f in folk.values() + crowd:
 			if Lands.of(f.position.x) == realm or f.follow:
 				f.tick(dt)
@@ -1079,6 +1098,8 @@ func _physics_process(dt: float):
 		look(forest(P.position.z), 1. - smoothstep(24., 46., Vector2(P.position.x, P.position.z).distance_to(AR)), .25 if deep else dark, life.n)
 	if film == null and home == null:
 		drown(dt)
+		if deep is Stair:
+			deep.mood()
 		if realm == 4 and is_instance_valid(Desert.I):
 			Desert.I.veil(self)
 		if realm >= Lands.STORY and Lands.realm(realm):
@@ -1473,6 +1494,8 @@ func meet_mini(k: String, p: Vector2, yw: float, lv: int):
 		f.gone()
 	Foe.tokens = 0
 	Lands.open(p.x)
+	if Trials.again.is_empty():
+		lv = risen(lv)
 	mini = Mini.new().born(k, p.x, p.y, lv, yw) # his strength is his own: every upgrade you earn counts
 	add_child(mini)
 	mini.reset_physics_interpolation()
@@ -1516,7 +1539,7 @@ func meet_mini(k: String, p: Vector2, yw: float, lv: int):
 		S.met.append(k)
 		Film.run(Lands.meet(k, Vector3(p.x, 0, p.y), yw), party.gather.bind(go), mini.a)
 func helpers(k: String):
-	if party.guest():
+	if party.guest() or deep:
 		return
 	if k == "garrick":
 		for i in 2:
@@ -1537,6 +1560,10 @@ func mini_down(m: Mini):
 	for f in foes():
 		f.die()
 	var k := m.type
+	if deep is Stair:
+		voice(m, m.c.name, Tale.LINES[k].end, false)
+		deep.mini_out(m)
+		return
 	if Trials.again.get("k") == k:
 		fx.sing("")
 		voice(m, m.c.name, Tale.LINES[k].end, false)
@@ -1553,7 +1580,7 @@ func mini_down(m: Mini):
 	voice(m, m.c.name, Tale.LINES[k].end, false)
 	grant("mini:" + k, {"gold": m.c.gold, "diamonds": 1, "xp": m.c.xp})
 	S.marks += 1
-	spoils.put(Gear.make(Trials.READY[k].lv, true), m.position)
+	spoils.put(Gear.make(mini(risen(Trials.READY[k].lv), 100), true), m.position)
 	var gift: String = Vale.GIFT[k]
 	if not gift.get_slice(":", 1) in S.charms:
 		spoils.put(gift, m.position)
@@ -1581,7 +1608,7 @@ func mini_won(k: String, at_: Vector3):
 	voice(null, c.name, Tale.LINES[k].end, false)
 	grant("mini:" + k, {"gold": c.gold, "diamonds": 1, "xp": c.xp})
 	S.marks += 1
-	spoils.put(Gear.make(Trials.READY[k].lv, true), at_)
+	spoils.put(Gear.make(mini(risen(Trials.READY[k].lv), 100), true), at_)
 	var gift: String = Vale.GIFT[k]
 	if not gift.get_slice(":", 1) in S.charms:
 		spoils.put(gift, at_)
@@ -1851,6 +1878,9 @@ func again():
 	var s := FRESH.duplicate(true)
 	for k in ["level", "xp", "gold", "dia", "sp", "tree", "wear", "bag", "stash", "marks", "guards", "seals", "off", "role", "sur", "ore", "pots", "weapon", "armour", "charms", "worn", "trails", "trail", "coats", "coat", "relics", "found", "lit", "deeds", "fish", "count", "known", "day", "veil", "temper", "exile", "diff", "hides", "craft", "trophies", "legend", "spoil", "ground", "tips", "altar"]:
 		s[k] = S[k]
+	for k in ["stair", "stair_t"]:
+		if S.has(k):
+			s[k] = S[k]
 	s.exile = int(S.exile) + 1
 	s.seeded = true
 	s.worn = s.worn.slice(0, 2)
@@ -2210,7 +2240,7 @@ func finish_boss():
 	grant("boss:" + god, r)
 	S.guards += 1
 	for i in 2:
-		spoils.put(Gear.make(Trials.READY[god].lv, true), Vector3(AR.x, 0, AR.y))
+		spoils.put(Gear.make(mini(risen(Trials.READY[god].lv), 100), true), Vector3(AR.x, 0, AR.y))
 	var was := at(Lands.STEP[Lands.who(god)])
 	S.step = was + 1
 	S.prog = []

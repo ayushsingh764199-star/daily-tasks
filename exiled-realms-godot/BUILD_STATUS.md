@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.29.0, 1 January 2027. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.30.0, 1 January 2027. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -15,6 +15,11 @@ Version 0.29.0, 1 January 2027. The order of work is in `PLAN.md`. Follows `07_T
 
 ## Tested
 
+- 0.30.0: `tools/tests.gd`: 13,225 checks, 0 failed (with `tools/t_stair.gd`: the page, one step from the door to the prize, a villain, a fall, every rule, all 15 floors, the way back, the save, New Game+).
+- 0.30.0: **all 300 steps can be done.** `tools/stair_bot.gd` went down each of them with exactly the gear that the page names and three potions, and won every one at least once (three tries each; four steps needed a correction or more tries). It misses one warning in four.
+- 0.30.0: "harder than the last": a test checks that what a step asks for (attack and health) grows on all 300. What it cost the test player grows as well, from about half of his health on the first fifty steps to about four fifths on the last fifty, but not on every single step: enemies are not alike, and neither is luck.
+- 0.30.0: the Stair needs at most 141 draws on "Very low" and 199 on "High", far inside the limits.
+- 0.30.0 not tested: a whole New Game+ from beginning to end, the Stair with heroes other than Kael, a real phone.
 - 0.29.0: `tools/tests.gd`: 13,126 checks, 0 failed; after that only Eira’s strength and one film figure changed, and `t_wild.gd` ran again (2,598 checks, 0 failed).
 - 0.29.0: `tools/t_wild.gd` for the Frozen Sea: the houses, people, inn, a night attack, all 16 quests from the first step to the last by jumping from place to place, Eira lost once and won once, the frozen words, thin ice (in the ring and out of it), the storm (in the open and by a lamp, and that it does not kill), what is gone afterwards, both ways in, and old saves. `tools/qtest.gd` played the same 16 through the buttons. `tools/duo_wild.gd -- --test host 14`: two players, 24 checks.
 - 0.29.0: Eira at level 45 with the gear she asks for (blade +20): the test script won 15 of 16 at strength 0.61, and 4 of 16 at 0.613, so small upgrades decide it. `tools/budget.gd`: 5 places on all four settings, all inside the limits.

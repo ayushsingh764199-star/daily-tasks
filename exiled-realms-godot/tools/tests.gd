@@ -26,12 +26,14 @@ func run():
 	for q in 200: await physics_frame
 	ok(is_finite(g.P.position.y) and absf(g.P.position.y - G.H(g.P.position.x, g.P.position.z)) < .3, "Kael stands on the ground")
 	if "gear" in OS.get_cmdline_user_args(): await load("res://tools/t_gear.gd").new().run(self); print("%d checks, %d failed" % [n, bad]); quit(); return
+	if "stair" in OS.get_cmdline_user_args(): await load("res://tools/t_stair.gd").new().run(self); print("%d checks, %d failed" % [n, bad]); quit(); return
 	if "wild" in OS.get_cmdline_user_args(): await load("res://tools/t_wild.gd").new().run(self); print("%d checks, %d failed" % [n, bad]); quit(); return
 	if "oaths" in OS.get_cmdline_user_args(): await load("res://tools/t_oaths.gd").new().run(self); print("%d checks, %d failed" % [n, bad]); quit(); return
 	await load("res://tools/t_gear.gd").new().run(self)
 	await limits(g)
 	await load("res://tools/t_oaths.gd").new().run(self)
 	await load("res://tools/t_wild.gd").new().run(self)
+	await load("res://tools/t_stair.gd").new().run(self)
 	await companions(g)
 	await stronger(g)
 	if "comfort" in OS.get_cmdline_user_args(): await comfort(g); print("%d checks, %d failed" % [n, bad]); quit(); return

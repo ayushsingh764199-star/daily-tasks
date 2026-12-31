@@ -1098,6 +1098,8 @@ func veil(G: Game):
 		G.env.fog_light_color = G.env.fog_light_color.lerp(Color("#c4d2de").lerp(Color("#2c3a50"), clampf(Game.life.n, 0., 1.)), storm * .85)
 func setup(_a: Dictionary):
 	roads()
+	if B.CFG.has("ice") and B.after() and not Game.I.props.any(func(p): return p.o.has("stair")):
+		Game.I.prop(B.STAIR[0], B.STAIR[1], "Go down the stair", func(_p): Stair.pick = 0; Game.ui.screen("stair"), {"stair": 1, "mark": false})
 	if B.after() and not home_:
 		back()
 # --- the people ---

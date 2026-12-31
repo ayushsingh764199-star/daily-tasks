@@ -113,7 +113,7 @@ func _ready():
 	h = 6.
 	r = 5.2
 	def = 96.
-	lv = int(Trials.again.get("lv", 70))
+	lv = int(Trials.again.get("lv", Game.risen(70)))
 	hard = (1. + .03 * (lv - 70)) * Trials.HARD.aurevon * Gear.par_hit(lv)
 	var n: int = Game.I.party.friends().size()
 	top = float(2500 + 230 * lv) * 13.5 * Trials.HARD.aurevon * Trials.learned() * Gear.par_hp(lv) * (1. + .35 * int(Game.S.get("exile", 0))) * (1. + .7 * n)

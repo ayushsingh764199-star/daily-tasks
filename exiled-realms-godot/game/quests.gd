@@ -174,7 +174,7 @@ func finish(id: String):
 	S.dia += 1 if q.wood or q.lv > 3 else 0
 	if q.has("hero"):
 		S.sp += 1
-	var line := "%d gold, %d experience" % [roundi(q.gold * Game.boon("gold")), q.xp]
+	var line := "%d gold, %d experience" % [roundi(q.gold * Game.boon("gold")), Game.pay(q.xp, .12)]
 	if q.wood or q.lv > 3:
 		line += ", a blue diamond"
 	if q.has("hero"):
@@ -195,7 +195,7 @@ func finish(id: String):
 		S.craft.barding = 1
 		Game.I.horse.dress()
 		it += "Pip has made Bramble a coat of quilted armour. "
-	Game.I.add_xp(q.xp)
+	Game.I.add_xp(Game.pay(q.xp, .12))
 	if q.has("hero") and Heroes.mine() == q.hero:
 		Oaths.words(q.thx)
 	Game.ui.toast(q.t, "Finished. " + line + "." + ("\n" + it if it else ""), 5.5)
@@ -216,7 +216,7 @@ func earn(id: String):
 	var own: Dictionary = Game.I.party.mine
 	var done_: bool = id in own.get("sqd", [])
 	S.gold += roundi(q.gold * Game.boon("gold"))
-	var line := "%d gold, %d experience" % [roundi(q.gold * Game.boon("gold")), q.xp]
+	var line := "%d gold, %d experience" % [roundi(q.gold * Game.boon("gold")), Game.pay(q.xp, .12)]
 	if q.get("bounty"):
 		Deeds.add("bounty")
 	elif not done_:
@@ -238,7 +238,7 @@ func earn(id: String):
 	if id == "v06" and not int(S.craft.get("barding", 0)):
 		S.craft.barding = 1
 		Game.I.horse.dress()
-	Game.I.add_xp(q.xp)
+	Game.I.add_xp(Game.pay(q.xp, .12))
 	Game.ui.toast(q.t, "Finished together. " + line + ".", 5.5)
 	Game.fx.play("level")
 	homecoming(q)

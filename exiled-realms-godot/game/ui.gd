@@ -1022,8 +1022,10 @@ func tick(dt: float):
 		return "%d m away" % int(l[0].distance_to(P.position if Game.I.home and l[0].x > 900 else Game.here())) if l.size() else ""
 	if Game.I.deep:
 		goal_c.visible = false
-		goal_l.text = "The Veil, floor %d" % Game.I.deep.floor_
+		goal_l.text = ("The Stair, step %d" if Game.I.deep is Stair else "The Veil, floor %d") % Game.I.deep.floor_
 		c = "%d left" % Game.I.deep.foes.filter(func(f): return is_instance_valid(f) and f.hp > 0).size()
+		if Game.I.deep is Stair and Game.I.deep.left_ > 0.:
+			c += ", %d seconds" % ceili(Game.I.deep.left_)
 	else:
 		if q.kind == "talk":
 			c = "%d of %d" % [Game.S.prog.size(), q.who.size()]
@@ -1426,6 +1428,12 @@ func screen(n: String):
 		"bag":
 			head.call("Bag")
 			Pages.bag(self, v)
+		"stair":
+			head.call("The Stair")
+			Stair.page(self, v)
+		"stair_end":
+			head.call("Step %d is behind you" % Game.I.deep.floor_ if Game.I.deep.won_ else "Step %d" % Game.I.deep.floor_, false)
+			Stair.end_page(self, v)
 		"veil":
 			head.call("The Veil", false)
 			Pages.veil(self, v)
@@ -1705,7 +1713,7 @@ func screen(n: String):
 			text.call("%d experience, %d gold, 2 blue diamonds and 3 forge ore." % [int(D.BOSS.reward.xp), int(D.BOSS.reward.gold)], 30, GOLD)
 			text.call("One objective is left in Chapter 1: go home and tell Rowan.")
 			v.add_child(button("Keep playing", func(): close(); Game.I.setup(); Game.I.roam(), true))
-			text.call("The hero page now has one more button: Walk the exile again. You keep your level, blade, armour and charms. The story starts over, and everything hits harder and pays better.", 28, DIM)
+			text.call("The hero page now has one more button: Walk the exile again. You keep your level, blade, armour and charms. The story starts over. Everybody has grown with you: the first raider is nearly as strong as you are, they all have more health, and everything pays better. Your step on the Stair stays.", 28, DIM)
 func tale(v: VBoxContainer, a: String, b: String, t: String, pic_: String):
 	var pn := PanelContainer.new()
 	pn.add_theme_stylebox_override("panel", frame("card", 26, 26, 20))

@@ -30,6 +30,8 @@ static func mine() -> float:
 static func blade(k: String, up := 0) -> int:
 	return maxi(int(READY[k].weapon), Gear.want(READY[k].level + up)) if READY[k].level + up >= 32 else int(READY[k].weapon)
 static func odds(k: String, lv := 0) -> float:
+	if lv == 0:
+		lv = Game.risen(READY[k].lv)
 	var r: Dictionary = READY[k]
 	var need := power(r.level, r.weapon, r.temper, r.armour) * Gear.raw_hp(r.level) * Gear.raw_hit(r.level)
 	if lv > r.lv:
@@ -187,7 +189,7 @@ static func lead(p: Vector3, t: String):
 static func fallen(u: Ui, v: VBoxContainer):
 	var k := last
 	var S := Game.S
-	var lv: int = again.get("lv", READY[k].lv)
+	var lv: int = again.get("lv", Game.risen(READY[k].lv))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 22)
 	v.add_child(h)
@@ -231,6 +233,9 @@ static func inn(u: Ui, v: VBoxContainer):
 	var hb := u.button("Start the hunt", start_hunt, true)
 	hb.disabled = Game.S.weapon == -2 and Game.S.step < Game.I.at("prologue_3") or Game.I.party.guest()
 	v.add_child(u.card("Horde hunt", "Three waves of the dead, close by. Experience, gold and forge ore, as often as you like.", hb, Ui.GOLD, "skull"))
+	var sb := u.button("Look", func(): Stair.pick = 0; u.screen("stair"), true)
+	sb.name = "stair_open"
+	v.add_child(u.card("The Stair: 300 steps", "A door in the cellar that was not there yesterday. Three hundred challenges, each a little harder than the one before. You are at step %d." % Stair.best(), sb, Ui.GOLD, "stone"))
 	var l := open_()
 	v.add_child(u.heading("Challenge a villain", "blade"))
 	if l.is_empty():

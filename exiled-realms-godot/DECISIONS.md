@@ -83,3 +83,6 @@
 - **The people of Iceharbor look like those of Snowwatch.** It is the same coast, and eight more sculpts would have made a very large app larger. Sigrid, Tor, Lumi, Eira and the creatures are new.
 - **Tore, not Tor.** A boy in Snowwatch had the name of the kit's ice guide. The kit wins.
 - **Cold does not kill.** A storm stops hurting at a third of the health bar.
+- **The Stair** (0.30.0) is not in the kit. The owner asked for 300 levels, each harder than the last. They are one place with 300 steps, so that nobody has to look for them. The Veil with its hundred floors and its powers stays as it was.
+- **Harder** means: more attack and health needed. Every step asks for more than the one before; a test checks all 300. How it feels depends on the hero and on the player.
+- **Everybody grows in New Game+.** The first ones you meet are eight levels under you, the last ones stand level with you.

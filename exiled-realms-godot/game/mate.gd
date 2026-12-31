@@ -193,9 +193,9 @@ func tick(dt: float):
 	tag.text = who + ("  (down)" if dead > 0 else "")
 	tag.modulate = Color("#ff9a8a") if dead > 0 else Color("#b9c6d6")
 	var lens := G.cam.global_position.distance_to(position + Vector3.UP * 1.5) if G.cam else 9.
-	visible = G.home == null and G.state != "film" and (lens > 2.7 or G.state != "play") # nobody stands in front of the camera
+	visible = G.home == null and not G.deep is Stair and G.state != "film" and (lens > 2.7 or G.state != "play") # nobody stands in front of the camera
 	tag.visible = lens > 4.5
-	if G.home or G.state in ["film", "cine"]:
+	if G.home or G.deep is Stair or G.state in ["film", "cine"]:
 		vel = Vector3.ZERO
 		return
 	if dead > 0:

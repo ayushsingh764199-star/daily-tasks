@@ -8,6 +8,8 @@ var t := 1.4
 var power := {}
 var offer := []
 var gold := 0
+func mood(): # what the place does to the light
+	pass
 static func open_at() -> Array:
 	var b := int(Game.S.veil)
 	return [1] if b < 10 else [1, b / 10 * 10 + 1]
