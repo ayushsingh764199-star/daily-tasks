@@ -71,6 +71,9 @@ func _ready():
 	if B.CFG.has("herd"):
 		loop_(["breeze", "hooves"])
 		herd()
+	if B.CFG.has("ice"):
+		loop_(["icewind", "note"])
+		ice()
 	show_(false)
 	people()
 	if Game.I.state != "load":
@@ -115,6 +118,8 @@ func _physics_process(dt: float):
 		surf(dt)
 	if B.CFG.has("herd"):
 		graze(dt)
+	if B.CFG.has("ice"):
+		frost(dt)
 ## A cap that has been waiting for somebody to walk past. You see where it will go off. The blue ones only cloud the air; the pink ones sting as well.
 func spores(dt: float):
 	var G := Game.I
@@ -760,6 +765,293 @@ static func prints_(d: Array) -> Node3D:
 	l.distance_fade_begin = 60.
 	n.add_child(l)
 	return n
+# --- the frozen sea: one note, and a great many words ---
+var crack_t := 20.
+var storm := 0. # 0: clear. 1: he can see as far as his hand
+var storm_t := 80.
+var storm_left := 0.
+var cold_t := 0.
+var drift: CPUParticles3D
+var sky_: MeshInstance3D # the northern lights
+var said := [] # [node, line, seconds until it is there again]
+var note_ := true
+var hole: Node3D
+func ice():
+	var n := 60 if Game.I.cfg.gfx == "Very low" else 120 if Game.I.cfg.gfx == "Low" else 220
+	drift = Caldera.puff(n, Vector3(13, 4, 13), .10, Color(1.05, 1.1, 1.2, .9), 1.3)
+	drift.direction = Vector3(1, -.12, .35)
+	drift.spread = 6.
+	drift.initial_velocity_min = 12.
+	drift.initial_velocity_max = 17.
+	drift.gravity = Vector3.ZERO
+	drift.emitting = false
+	add_child(drift)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 3: # three curtains, one behind the other
+		for i in 48:
+			for q in [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]:
+				var u: float = (i + q[0]) / 48.
+				st.set_uv(Vector2(u, q[1]))
+				st.set_color(Color(k / 3., 1, 1))
+				st.add_vertex(Vector3((u - .5) * 620., 62. + 16. * k + 58. * q[1], -170. - 50. * k + 26. * sin(u * 9. + k * 2.) + 12. * sin(u * 23. + k)))
+	sky_ = MeshInstance3D.new()
+	sky_.mesh = st.commit()
+	var m := ShaderMaterial.new()
+	m.shader = load("res://mat/aurora.gdshader")
+	sky_.material_override = m
+	sky_.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sky_)
+	for w in B.WORDS:
+		var o := Node3D.new()
+		o.position = Vector3(w[0], Game.H(w[0], w[1]) + w[2], w[1])
+		o.add_child(lump_(.55 + .25 * fmod(absf(w[0] * .37), 1.), int(w[1])))
+		add_child(o)
+		said.append([o, w[3], 0.])
+	hold_(not B.after())
+## A word, the way it looks when it has got stuck.
+static func lump_(s: float, sd: int) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var R := RandomNumberGenerator.new()
+	R.seed = sd
+	for k in 9: # splinters that all grow out of one place
+		var d := Vector3(R.randfn(), R.randfn() * .7, R.randfn()).normalized()
+		var a := d.cross(Vector3(.3, 1., .2)).normalized()
+		var b := d.cross(a)
+		var l := R.randf_range(.45, 1.) * s
+		var r := l * R.randf_range(.16, .26)
+		for i in 5:
+			var p0 := (a * cos(i * TAU / 5) + b * sin(i * TAU / 5)) * r + d * l * .25
+			var p1 := (a * cos((i + 1) * TAU / 5) + b * sin((i + 1) * TAU / 5)) * r + d * l * .25
+			for q in [[p0, p1, d * l], [p1, p0, -d * l * .1]]:
+				for z in q:
+					st.set_color(Color.WHITE)
+					st.set_uv(Vector2(z.x + z.z, z.y))
+					st.add_vertex(z)
+	st.generate_normals()
+	st.generate_tangents()
+	var n := MeshInstance3D.new()
+	n.mesh = st.commit()
+	n.material_override = load("res://mat/held.tres")
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.visibility_range_end = 90.
+	return n
+## The rings that hang round the rock, and the words along the roads: as long as she sings.
+func hold_(on: bool):
+	note_ = on
+	var t := get_node_or_null("Built")
+	if t:
+		for m in t.get_children():
+			if m is MeshInstance3D and m.material_override == load("res://mat/held.tres"):
+				m.visible = on
+	for w in said:
+		w[0].visible = on
+		w[2] = 0.
+	if sky_:
+		sky_.material_override.set_shader_parameter("alive", 0. if on else 1.)
+	if not on and get_node_or_null("Stair") == null:
+		add_child(stair_())
+	if get_node_or_null("Stair"):
+		get_node("Stair").visible = not on
+## Under the clearest ice of all: steps that go round and down, smaller and smaller, and a light where they end.
+func stair_() -> Node3D:
+	var n := Node3D.new()
+	n.name = "Stair"
+	var c: Array = B.STAIR
+	n.position = Vector3(c[0], Game.H(c[0], c[1]) + .03, c[1])
+	var disc := func(r: float, y: float, m: Material):
+		var d := MeshInstance3D.new()
+		var q := CylinderMesh.new()
+		q.top_radius = r
+		q.bottom_radius = r
+		q.height = .02
+		q.radial_segments = 28
+		d.mesh = q
+		d.material_override = m
+		d.position.y = y
+		n.add_child(d)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color("#0a2a40")
+	dark.roughness = .05
+	dark.metallic_specular = .8
+	disc.call(3.3, 0., dark)
+	for k in 46:
+		var f := k / 46.
+		var r := 2.9 * pow(1. - f, 1.35) + .22
+		var b := MeshInstance3D.new()
+		var q := BoxMesh.new()
+		q.size = Vector3(1.0 * (r / 3.) + .05, .012, .42 * (r / 3.) + .02)
+		b.mesh = q
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color("#9cc4d8").lerp(Color("#ffe8b8"), f * f).darkened(.10 + .35 * sin(f * PI))
+		b.material_override = m
+		b.position = Vector3(r * .82 * sin(k * .42), .018 + .0004 * k, r * .82 * cos(k * .42))
+		b.rotation.y = k * .42
+		n.add_child(b)
+	disc.call(.20, .05, Boss.glow("#ffe8b0", 2.4))
+	var l := OmniLight3D.new()
+	l.light_color = Color("#ffe0a8")
+	l.light_energy = 1.6
+	l.omni_range = 7.
+	l.position.y = 1.
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 50.
+	n.add_child(l)
+	return n
+func safe_(p: Vector3) -> bool: # where a storm cannot get at him: by a lamp, in the lee of a house, by a fire
+	return town(p) or data_[id].places.any(func(q): return Vector2(q[1] - p.x, q[3] - p.z).length() < 8.5) or data_[id].spots.any(func(q): return Vector2(q[0] - p.x, q[1] - p.z).length() < 8.)
+func flagged(p: Vector3) -> bool: # Tor’s paths hold
+	for r in data_[id].roads:
+		for q in r:
+			if Vector2(q[0] - p.x, q[1] - p.z).length_squared() < 30.:
+				return true
+	return false
+func frost(dt: float):
+	var G := Game.I
+	var P := Game.P
+	var in_: bool = G.home != null
+	if G.film == null and G.state == "play" and note_ == B.after(): # another save, or the film is over
+		hold_(not B.after())
+	loops[0].volume_db = move_toward(loops[0].volume_db, lerpf(-15., -5., storm) if not in_ else -30., dt * 20.)
+	loops[1].volume_db = move_toward(loops[1].volume_db, -80. if not note_ else -38. if in_ else -30. + 14. * clampf(1. - (P.position.z + 330.) / 420., 0., 1.), dt * 24.)
+	if sky_:
+		sky_.visible = not in_
+		sky_.position = Vector3(P.position.x * .85 + X(id) * .15, 0, P.position.z)
+		sky_.material_override.set_shader_parameter("bright", (.34 + .66 * clampf(Game.life.n, 0., 1.)) * (1. - storm))
+	for w in said:
+		if w[2] > 0.:
+			w[2] -= dt
+			if w[2] <= 0. and note_:
+				w[0].visible = true
+			continue
+		if not w[0].visible:
+			continue
+		w[0].rotation.y += dt * .25
+		if G.state == "play" and not in_ and Vector2(w[0].position.x - P.position.x, w[0].position.z - P.position.z).length() < 2.3:
+			w[2] = 240.
+			w[0].visible = false
+			Game.fx.play("bell", 1.7)
+			Game.fx.burst(w[0].position, 34, "#c8f0ff", 1.6, 1., .10, 1.4, 1)
+			Game.ui.say(w[1], 5.)
+	blow_(dt)
+	if hole:
+		var l: float = hole.get_meta("left") - dt
+		hole.set_meta("left", l)
+		if l <= 0.:
+			hole.queue_free()
+			hole = null
+	if G.state != "play" or G.boss or G.mini or in_ or not G.fight.is_empty() or P.dead > 0 or G.party.guest() or town(P.position) or P.speed < .5:
+		return
+	crack_t -= dt
+	if crack_t <= 0.:
+		crack_t = randf_range(13., 24.)
+		if P.position.z < -50. and Game.H(P.position.x, P.position.z) < 1.4 and not flagged(P.position):
+			split(P.position + P.vel * randf_range(.5, 1.1))
+## You hear it first. Then you see where it will break.
+func split(p: Vector3, need := 1.7):
+	if Game.wet(p.x, p.z) > .1:
+		return
+	Game.ui.tip(B.CFG.tip)
+	Game.fx.play("crack")
+	Game.fx.warn(0, p.x, p.z, 2.5, 0, need, 1, func():
+		var y := Game.H(p.x, p.z)
+		Game.fx.play("splash", .7)
+		Game.fx.burst(Vector3(p.x, y + .3, p.z), 60, "#d0ecf8", 3., 1.2, .18, 2., 2)
+		if hole:
+			hole.queue_free()
+		hole = Node3D.new()
+		hole.set_meta("left", 7.)
+		hole.position = Vector3(p.x, y, p.z)
+		var m := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 1.7
+		c.bottom_radius = 1.7
+		c.height = .04
+		m.mesh = c
+		m.material_override = load("res://mat/pane.tres")
+		m.position.y = .05
+		hole.add_child(m)
+		for k in 8:
+			var b := MeshInstance3D.new()
+			var q := BoxMesh.new()
+			q.size = Vector3(1.1, .22, .8)
+			b.mesh = q
+			b.material_override = load("res://mat/glac.tres")
+			b.position = Vector3(1.9 * sin(k * .785), .18, 1.9 * cos(k * .785))
+			b.rotation = Vector3(.45 * cos(k * 2.), k * .785, .4 * sin(k * 1.7))
+			hole.add_child(b)
+		add_child(hole)
+		Game.I.blow(0, p.x, p.z, 2.5, 0, 1, Game.stat().hp * .15, p), "#8ae0ff")
+## A white wall that hums. By a lamp it only looks at him.
+func blow_(dt: float):
+	var G := Game.I
+	var P := Game.P
+	if storm_left > 0. and (B.after() or G.boss or G.mini or G.film):
+		storm_left = 0.
+	storm = move_toward(storm, 1. if storm_left > 0. else 0., dt * (.22 if storm_left > 0. else .5))
+	drift.emitting = storm > .15 and G.home == null
+	drift.position = P.position + Vector3(-7., 2.4, -2.)
+	if storm_left > 0.:
+		if G.state != "play":
+			return
+		storm_left -= dt
+		cold_t -= dt
+		if storm > .95 and cold_t <= 0. and G.home == null and P.dead <= 0 and not safe_(P.position):
+			cold_t = 1.5
+			if P.hp > Game.stat().hp * .30: # it hurts, but it does not kill
+				P.hp -= Game.stat().hp * .03
+				Game.fx.play("whisper", 1.4)
+		return
+	if B.after() or G.state != "play" or G.boss or G.mini or G.home or not G.fight.is_empty() or P.dead > 0 or town(P.position) or P.speed < .5:
+		return
+	storm_t -= dt
+	if storm_t <= 0.:
+		gale()
+func gale(sec := 22.):
+	storm_t = randf_range(110., 170.)
+	storm_left = sec
+	cold_t = 3.
+	Game.ui.tip(B.CFG.tip)
+	Game.ui.say("A storm. Get to a lamp, or behind a wall." )
+	Game.fx.play("whisper", .5)
+## Five words that somebody has dropped on the way, one after the other.
+static func words_(d: Array) -> Node3D:
+	var n := Node3D.new()
+	var o := Vector3(d[1], Game.H(d[1], d[2]), d[2])
+	for k in 5:
+		var m := lump_(.5 + .09 * k, k + 3)
+		var x := (k - 2) * 1.15
+		var z := .7 * sin(k * 1.4)
+		m.position = Vector3(x, Game.H(o.x + x, o.z + z) - o.y + 1.1 + .22 * sin(k * 2.2), z)
+		m.visibility_range_end = 60.
+		n.add_child(m)
+	for s in [-1., 1.]:
+		var p := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(.10, 2.6, .10)
+		p.mesh = b
+		p.material_override = load("res://mat/timber.tres")
+		p.position = Vector3(s * 3.2, 1.1, -.6)
+		p.rotation.z = s * .05
+		n.add_child(p)
+		var f := MeshInstance3D.new()
+		var q := BoxMesh.new()
+		q.size = Vector3(.5, .32, .02)
+		f.mesh = q
+		f.material_override = load("res://mat/red.tres")
+		f.position = Vector3(s * 3.2 + .30, 2.2, -.6)
+		n.add_child(f)
+	var l := OmniLight3D.new()
+	l.light_color = Color("#a8e8ff")
+	l.light_energy = 2.4
+	l.omni_range = 9.
+	l.position.y = 1.5
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 60.
+	n.add_child(l)
+	return n
 ## Two wet feet, again and again, off between the ferns.
 static func steps_(d: Array) -> Node3D:
 	var n := Node3D.new()
@@ -801,6 +1093,9 @@ func veil(G: Game):
 	if haze > 0.:
 		G.env.fog_density = lerpf(G.env.fog_density, .16, haze)
 		G.env.fog_light_color = G.env.fog_light_color.lerp(Color("#8a78c8"), haze * .8)
+	if storm > 0.:
+		G.env.fog_density = lerpf(G.env.fog_density, .085, storm)
+		G.env.fog_light_color = G.env.fog_light_color.lerp(Color("#c4d2de").lerp(Color("#2c3a50"), clampf(Game.life.n, 0., 1.)), storm * .85)
 func setup(_a: Dictionary):
 	roads()
 	if B.after() and not home_:
@@ -905,7 +1200,7 @@ static func roads():
 				continue
 			var o := {key: 1, "mark": true, "y": 2.2, "c": Lands.GLOW[i]}
 			if n == 0:
-				o.node = rails_(d) if b.CFG.has("mine") else boat_(d) if b.CFG.has("tide") else prints_(d) if b.CFG.has("herd") else steps_(d) if b.CFG.has("rain") else trail(d)
+				o.node = rails_(d) if b.CFG.has("mine") else boat_(d) if b.CFG.has("tide") else prints_(d) if b.CFG.has("herd") else words_(d) if b.CFG.has("ice") else steps_(d) if b.CFG.has("rain") else trail(d)
 			G.prop(d[1], d[2], d[3], func(_p): ride_over(i), o)
 		var d0: Array = b.CFG.door[0]
 		if is_instance_valid(at.get(i)) and not G.props.any(func(p): return p.o.has("back%d" % (20 + i))):

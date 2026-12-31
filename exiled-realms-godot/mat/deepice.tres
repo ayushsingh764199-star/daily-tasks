@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://tex/snow_ah.png" id="1_4rrpt"]
+[ext_resource type="Texture2D" path="res://tex/rock_n.png" id="2_cp6cy"]
+
+[resource]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.13, 0.34, 0.46, 1)
+albedo_texture = ExtResource("1_4rrpt")
+metallic_specular = 0.8
+roughness = 0.06
+emission_enabled = true
+emission = Color(0.02, 0.10, 0.16, 1)
+emission_energy_multiplier = 0.35
+normal_enabled = true
+normal_scale = 0.25
+normal_texture = ExtResource("2_cp6cy")

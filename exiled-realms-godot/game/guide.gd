@@ -1,6 +1,7 @@
 class_name Guide
 ## Everything that tells the player what to do: first-time hints, the guide page and the side quest page.
 const TIPS := {
+	"seaice": ["The ice is thin, and the storm is honest", "When you hear a crack, look down: a ring shows where the ice will break. Get out of it. When a storm comes, stand near a lamp, a house or a fire until it is over. The bright lumps in the air are words that froze: walk up to one and it says what it had to say. This land is beside the story: come when you are about level 45.", "trail"],
 	"savanna": ["They are asleep on their feet", "Ten thousand animals stand round the great tree. If you run past them, the nearest ones start, and then they come through: walk or crouch near them, or get out of the ring on the ground. A small whirlwind only wants to play, but keep out of its way. This land is beside the story: come when you are about level 35.", "trail"],
 	"atoll": ["The sea remembers", "The sea has gone out, so you can walk on its floor. When the harbour bell rings three times, a wave is coming in from the north: get up on an island or a causeway stone, or jump over it. This land is beside the story: come when you are about level 32.", "trail"],
 	"badland": ["Walk softly", "Stone figures with big ears stand beside the roads. Whoever runs past one wakes it. Crouch, or walk slowly, and it stays asleep. When dust falls and a ring appears on the ground, step out of it: rocks are coming. This land is beside the story: come when you are about level 28.", "trail"],

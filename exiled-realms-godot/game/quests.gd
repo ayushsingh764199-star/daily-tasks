@@ -704,7 +704,7 @@ func foes(L: Dictionary, kinds: Array, c: Vector3, lv: int, r: float, on_ := tru
 			x = c.x + sin(a) * r * .5
 			z = c.z + cos(a) * r * .5
 		var big := i == kinds.size()
-		var k: String = kinds[i] if not big else boss[0] if boss[0] in ["sentry", "crawler", "hollow", "echo", "threadling", "cwolf", "sentinel", "stalker", "husk", "sandsentry", "croc", "marion", "drowner", "hound", "wail", "rime", "withered", "voidling", "graven", "clicker", "sporeling", "viner", "hornwasp", "orer", "geoscorp", "wreckser", "reefer", "lioness", "jackal"] else "wolf" if boss[0].begins_with("wolf") else "revenant" if boss[0] == "revenant" else "raider"
+		var k: String = kinds[i] if not big else boss[0] if boss[0] in ["sentry", "crawler", "hollow", "echo", "threadling", "cwolf", "sentinel", "stalker", "husk", "sandsentry", "croc", "marion", "drowner", "hound", "wail", "rime", "withered", "voidling", "graven", "clicker", "sporeling", "viner", "hornwasp", "orer", "geoscorp", "wreckser", "reefer", "lioness", "jackal", "icewraith", "salvor"] else "wolf" if boss[0].begins_with("wolf") else "revenant" if boss[0] == "revenant" else "raider"
 		var f := Foe.new().setup(k, x, z, Game.I.foe_level(lv + 2) if not big else Game.rival(lv), on_)
 		if big:
 			f.grow(boss)
@@ -911,6 +911,37 @@ func thing(look: String, p: Array, L: Dictionary, made := false) -> Dictionary:
 				var a := i * 1.05
 				add.call(cyl(.004, .012, .38, 5), flat("#3f6a30"), Vector3(sin(a) * .08, .18, cos(a) * .08), Vector3(cos(a) * .35, 0, -sin(a) * .35))
 				add.call(ball(.045 if look == "herb" else .06), Boss.glow("#d8ecff", 1.4) if look == "herb" else flat("#a81c2c"), Vector3(sin(a) * .15, .36, cos(a) * .15))
+		"iceflag":
+			add.call(cyl(.012, .016, 1.7, 6), M.call("timber"), Vector3(0, .85, 0), Vector3(.05, 0, .04))
+			add.call(bx(.46, .30, .015), flat("#c8342a"), Vector3(.24, 1.48, 0), Vector3(0, .12, .06))
+			y = 1.9
+		"icecrate":
+			add.call(bx(.86, .62, .62), M.call("wood"), Vector3(0, .26, 0), Vector3(.10, .3, .08))
+			for q in [-.3, .3]:
+				add.call(bx(.07, .66, .66), M.call("timber"), Vector3(q * .95, .27, -q * .28), Vector3(.10, .3, .08))
+			for q in 7:
+				add.call(cyl(.0, .17, .5 + .1 * (q % 3), 5), M.call("glac"), Vector3(.55 * sin(q * .9), .16, .46 * cos(q * .9)), Vector3(.5 * cos(q * .9), 0, -.5 * sin(q * .9)))
+		"icenet":
+			for q in 7:
+				add.call(bx(.018, .018, 1.3), M.call("hay"), Vector3(-.45 + .15 * q, .10 + .05 * sin(q * 1.7), 0), Vector3(.05 * sin(q), .10, 0))
+				add.call(bx(1.1, .018, .018), M.call("hay"), Vector3(0, .11 + .05 * cos(q * 1.7), -.5 + .165 * q), Vector3(0, .10, .05 * cos(q)))
+			for q in 5:
+				add.call(ball(.06), flat("#b8442e"), Vector3(-.5 + .25 * q, .14, .66))
+				add.call(bx(.07, .05, .26), M.call("silver"), Vector3(.32 * sin(q * 2.3), .15, .36 * cos(q * 2.3)), Vector3(0, q * 1.3, 0))
+		"bellbit":
+			add.call(cyl(.05, .20, .30, 14), flat("#5a8a72"), Vector3(0, .22, 0), Vector3(.5, .4, 0))
+			add.call(cyl(.20, .23, .05, 14), flat("#6a9a80"), Vector3(0, .09, .07), Vector3(.5, .4, 0))
+		"oarx":
+			add.call(bx(.05, 1.8, .05), M.call("timber"), Vector3(0, .8, 0), Vector3(.06, 0, .08))
+			add.call(bx(.22, .75, .05), M.call("wood"), Vector3(-.10, 1.8, .08), Vector3(.06, 0, .08))
+			add.call(bx(.24, .06, .10), M.call("snow"), Vector3(-.13, 2.19, .10))
+			y = 1.5
+		"songbit", "songbit_on":
+			var sm: Material = Boss.glow("#ffd8a0", 1.7) if look == "songbit_on" else M.call("held")
+			for q in 5:
+				add.call(cyl(.0, .15 - .015 * q, .62 - .06 * q, 6), sm, Vector3(.13 * sin(q * 1.3), 1.05, .13 * cos(q * 1.3)), Vector3(.7 * cos(q * 1.3), 0, -.7 * sin(q * 1.3)))
+				add.call(cyl(.13 - .015 * q, .0, .55 - .06 * q, 6), sm, Vector3(.11 * sin(q * 1.3 + .6), .74, .11 * cos(q * 1.3 + .6)), Vector3(-.5 * cos(q * 1.3), 0, .5 * sin(q * 1.3)))
+			y = 1.7
 		"sack":
 			add.call(ball(.3), M.call("cloth"), Vector3(0, .24, 0))
 			add.call(cyl(.13, .07, .16), M.call("cloth"), Vector3(0, .54, 0))

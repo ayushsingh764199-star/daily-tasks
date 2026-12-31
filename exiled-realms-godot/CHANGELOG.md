@@ -1,5 +1,16 @@
 # Changes
 
+## 0.29.0 (part 9h: the Frozen Sea)
+- **The last region of the map, for level 45 and up.** Pack ice, a rocky shore, northern lights, old masts, icebergs, a crack of black water, and the Frozen Wreck. In the Frost Peaks, follow the frozen words. When the Golden Savanna is saved, there is a second way, with the storks. 15 places to find, 8 waystones, 14 chests.
+- **Words freeze here.** They hang in the air along the roads. Walk up to one, and it says what it had to say.
+- **Iceharbor**: 24 thick cabins with steep roofs, all open, more than 50 people with their own lives, a warm inn, a quay full of boats that cannot leave, and night attacks. Sigrid, Tor and Lumi come from the design kit.
+- **16 side quests.** The first five tell one story. The kit's own are in it: Icehaven Supplies, Mast in the Mist, Ice Nets, and the three crates with the echo crystal.
+- **Eira Vintersang**, a small villain with her own film, sad story, voice and five attacks. One single note hangs round her rock as ice. When she stops, it is gone.
+- **Thin ice.** Off the flagged paths you hear a crack, and a ring shows where it will break. **Storms**: stand near a lamp, a house or a fire. The cold hurts, but it never kills you. Both have a warning, and the storms end with the story.
+- New creatures: Ice Wraiths, Salvage Guardians, and seals who harm nobody.
+- One new piece of music, wind on the ice, three films and 81 new spoken lines. Friends can play all of it with you.
+- The boy Tor in Snowwatch is now called Tore, because the kit's ice guide is Tor.
+
 ## 0.28.0 (part 9g: the Golden Savanna)
 - **A fifth land beside the story, for level 35 and up.** Yellow grass, flat acacias, baobabs, round hills of boulders, a watering hole, and a very large tree. In the north-west of the Sunscorched Desert, follow the hoof prints over the ridge. When the Azure Archipelago is saved, there is a second way, beside the wreck. 15 places to find, 8 waystones, 14 chests.
 - **The herd.** 150 antelopes and giraffes stand in a ring and look at one tree. At the end of the story they walk again, and it stays like that.

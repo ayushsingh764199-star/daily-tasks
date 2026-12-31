@@ -1410,7 +1410,7 @@ func screen(n: String):
 			t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			v.add_child(t)
-			text.call("Open now: the Open Grassland, the Haunted Forest, Cherry Blossom Valley, the Lava Caldera, the Crystal Underworld, the Sunscorched Desert, Blackwater Swamp, Frost Peaks, the Cursed Wasteland, Sovereign’s Exile, the Luminous Mushroom Grove (from the Haunted Forest, follow the small lights), the Emerald Jungle (from the road into Lantern Hollow, follow the wet steps), the Shattered Badlands (east of Emberforge, follow the old rails), the Azure Archipelago (in the west of the Sunscorched Desert, step into the boat in the sand) and the Golden Savanna (in the north-west of the desert, follow the hoof prints over the ridge). The other realms come in later updates.")
+			text.call("Open now: the Open Grassland, the Haunted Forest, Cherry Blossom Valley, the Lava Caldera, the Crystal Underworld, the Sunscorched Desert, Blackwater Swamp, Frost Peaks, the Cursed Wasteland, Sovereign’s Exile, the Luminous Mushroom Grove (from the Haunted Forest, follow the small lights), the Emerald Jungle (from the road into Lantern Hollow, follow the wet steps), the Shattered Badlands (east of Emberforge, follow the old rails), the Azure Archipelago (in the west of the Sunscorched Desert, step into the boat in the sand) and the Golden Savanna (in the north-west of the desert, follow the hoof prints over the ridge), the Frozen Sea (in the Frost Peaks, follow the frozen words). The other realms come in later updates.")
 		"journal":
 			head.call("Journal")
 			Pages.journal(self, v)

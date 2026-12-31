@@ -541,10 +541,14 @@ const LOOKS := [ # meadow at dawn, forest at night, the ossuary under the moon
 	# the savanna: late light on dry grass
 	{"top": "#4a86b8", "mid": "#c8c8b0", "low": "#f4d8a0", "sun_c": "#fff0c8", "sun": "#fff0d4", "e": 1.12, "dir": Vector3(.58, .50, .34), "amb": .84, "fog": "#e0c898", "dens": .0034, "hd": .015, "exp": 1.0, "cl": .38, "cc": "#fff0d8", "st": .0, "rim": "#ffe0a0", "disc": 1.0, "moon": .0},
 	# under the Standing Tree
-	{"top": "#5a6a98", "mid": "#d0a890", "low": "#f8c078", "sun_c": "#ffe0a8", "sun": "#ffdcb0", "e": 1.05, "dir": Vector3(-.52, .40, .44), "amb": .88, "fog": "#d8a878", "dens": .0055, "hd": .020, "exp": 1.02, "cl": .5, "cc": "#e8c0a0", "st": .0, "rim": "#ffd090", "disc": .9, "moon": .0}]
+	{"top": "#5a6a98", "mid": "#d0a890", "low": "#f8c078", "sun_c": "#ffe0a8", "sun": "#ffdcb0", "e": 1.05, "dir": Vector3(-.52, .40, .44), "amb": .88, "fog": "#d8a878", "dens": .0055, "hd": .020, "exp": 1.02, "cl": .5, "cc": "#e8c0a0", "st": .0, "rim": "#ffd090", "disc": .9, "moon": .0},
+	# the frozen sea: the sun rolls along the edge and never gets up
+	{"top": "#2a4a78", "mid": "#8aa8c4", "low": "#f0c8b0", "sun_c": "#ffe0c0", "sun": "#ffe4d0", "e": .92, "dir": Vector3(.62, .34, .40), "amb": .86, "fog": "#a8bccc", "dens": .0046, "hd": .018, "exp": .96, "cl": .34, "cc": "#e8d8dc", "st": .12, "rim": "#c8e8ff", "disc": .9, "moon": .0},
+	# round the Singing Rock: everything holds its breath
+	{"top": "#142a4c", "mid": "#4a7494", "low": "#a8c4cc", "sun_c": "#d8ecff", "sun": "#c8e0f0", "e": .66, "dir": Vector3(-.46, .44, .40), "amb": .74, "fog": "#7aa0b4", "dens": .0075, "hd": .024, "exp": 1.0, "cl": .22, "cc": "#a8c8d8", "st": .35, "rim": "#a8f0ff", "disc": .6, "moon": .0}]
 func look(f: float, a: float, dk: float, n := 0.):
-	var D2: Dictionary = LOOKS[[2, 2, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28][realm]]
-	var D0: Dictionary = LOOKS[[0, 4, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27][realm]]
+	var D2: Dictionary = LOOKS[[2, 2, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30][realm]]
+	var D0: Dictionary = LOOKS[[0, 4, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29][realm]]
 	var c := func(k):
 		return Color(D0[k]).lerp(Color(LOOKS[3][k]), n).lerp(Color(LOOKS[1][k]), f).lerp(Color(D2[k]), a)
 	var m := func(k):
@@ -982,7 +986,7 @@ func respawn():
 	if by != "" and not testing and not party.guest():
 		ui.screen("fallen")
 func music():
-	fx.sing("bride" if boss is Vespera else "bell" if boss is Bellkeeper else "nyx" if boss is Nyx else "king" if boss is King else "puppeteer" if boss is Puppeteer else "abaddon" if boss is Abaddon else "unborn" if boss is Unborn else "aurevon" if boss is Aurevon else "boss%d" % maxi(1, boss.phase) if boss else "boss1" if mini else "fight" if not fight.is_empty() or deep or quests.live.values().any(func(L): return L.w >= 0 and L.foes.size() > 2) else "forest" if forest(P.position.z) > .5 else ["meadow", "valley", "caldera", "under", "desert", "swamp", "frost", "waste", "exile", "grove", "jungle", "badland", "atoll", "savanna"][Lands.now()])
+	fx.sing("bride" if boss is Vespera else "bell" if boss is Bellkeeper else "nyx" if boss is Nyx else "king" if boss is King else "puppeteer" if boss is Puppeteer else "abaddon" if boss is Abaddon else "unborn" if boss is Unborn else "aurevon" if boss is Aurevon else "boss%d" % maxi(1, boss.phase) if boss else "boss1" if mini else "fight" if not fight.is_empty() or deep or quests.live.values().any(func(L): return L.w >= 0 and L.foes.size() > 2) else "forest" if forest(P.position.z) > .5 else ["meadow", "valley", "caldera", "under", "desert", "swamp", "frost", "waste", "exile", "grove", "jungle", "badland", "atoll", "savanna", "seaice"][Lands.now()])
 # --- every step ---
 func _physics_process(dt: float):
 	if state == "load" or (state == "paused" and not party.live()): # with friends, the world never stops

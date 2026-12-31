@@ -30,7 +30,7 @@ func to(p: Vector3): g.P.position = Vector3(p.x, g.H(p.x, p.z), p.z); g.P.set_me
 func go():
 	await process_frame; await process_frame
 	while current_scene == null or current_scene.state == "load": await process_frame
-	g = current_scene; g.testing = true; U = g.ui; var a := OS.get_cmdline_user_args(); var only := a.slice(a.find("--test") + 1); var s = g.FRESH.duplicate(true); s.step = g.at("ch01_5"); s.level = 33 if only.size() and only[0][0] in ["k", "i", "p"] else 14; s.weapon = 2 if s.level > 30 else 1; s.armour = 2; s.horse = true; s.pos = [0, 15]; s.time = 10.; g.begin(s); S = g.S; g.Engine if false else null; await wait(5)
+	g = current_scene; g.testing = true; U = g.ui; var a := OS.get_cmdline_user_args(); var only := a.slice(a.find("--test") + 1); var s = g.FRESH.duplicate(true); s.step = g.at("ch01_5"); s.level = 47 if only.size() and only[0][0] == "y" else 33 if only.size() and only[0][0] in ["k", "i", "p", "y"] else 14; s.weapon = 2 if s.level > 30 else 1; s.armour = 2; s.horse = true; s.pos = [0, 15]; s.time = 10.; g.begin(s); S = g.S; g.Engine if false else null; await wait(5)
 	var Q = g.quests; Valley.open(); Caldera.open(); Underworld.open(); Desert.open(); Swamp.open(); Frost.open(); Waste.open(); for b in Lands.EXTRA: Wildland.open(b.N).back()
 	await wait(3)
 	for id in Q.all:
@@ -70,7 +70,7 @@ func go():
 		if id[0] == "a": S.step = g.at("ch08_4"); S.level = maxi(S.level, 61)
 		if id[0] == "f": S.step = g.at("ch07_5"); S.level = maxi(S.level, 54)
 		if id[0] == "r": S.step = g.at("ch06_5"); S.level = maxi(S.level, 47)
-		if id in ["m15", "m16", "n15", "n16", "k15", "k16", "i15", "i16", "p15", "p16"] and Q.person(q.by) == null: S.sqd.append(id[0] + "05"); Wildland.at[{"m": 9, "n": 10, "k": 11, "i": 12, "p": 13}[id[0]]].setup({})
+		if id in ["m15", "m16", "n15", "n16", "k15", "k16", "i15", "i16", "p15", "p16", "y15", "y16"] and Q.person(q.by) == null: S.sqd.append(id[0] + "05"); Wildland.at[{"m": 9, "n": 10, "k": 11, "i": 12, "p": 13, "y": 14}[id[0]]].setup({})
 		if id[0] == "m": S.level = maxi(S.level, 14)
 		if id[0] == "n": S.step = g.at("ch02_5"); S.level = maxi(S.level, 24); S.weapon = maxi(S.weapon, 1)
 		if id in ["u19", "u20"]: S.gems = ["emerald", "moonstone", "topaz", "amethyst"]
