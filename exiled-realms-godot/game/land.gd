@@ -75,7 +75,7 @@ func open(data: Dictionary, back := false):
 		q.set_shader_parameter("hm", ht)
 		q.set_shader_parameter("wm", wt)
 		q.set_shader_parameter("tm", tt)
-		if id in [4, 11, 12]: # sand instead of earth
+		if id in [4, 11, 12, 13]: # sand instead of earth
 			q.set_shader_parameter("a4", load("res://tex/sand_ah.png"))
 			q.set_shader_parameter("n4", load("res://tex/sand_nr.png"))
 		if id == 6: # snow
@@ -185,6 +185,9 @@ func water(tint: Texture2D):
 	if id == 6: # the Aune, half frozen
 		m.set_shader_parameter("deep", Color("#0c2230"))
 		m.set_shader_parameter("shallow", Color("#4a7a90"))
+	if id == 13: # brown, and full of sky
+		m.set_shader_parameter("deep", Color("#2a3a34"))
+		m.set_shader_parameter("shallow", Color("#8a7a4a"))
 	if id == 12: # clear as glass over pale sand
 		m.set_shader_parameter("deep", Color("#0f6a8c"))
 		m.set_shader_parameter("shallow", Color("#4fd0c4"))
@@ -296,11 +299,11 @@ func _exit_tree():
 	shapes = []
 ## Trees: the real ones within 66 metres, a painted picture of each one beyond that.
 func forest(data: Dictionary):
-	for k in ["atoll/tree_i0", "atoll/tree_i1", "atoll/tree_i2"] if id == 12 else ["badland/tree_k0", "badland/tree_k1", "badland/tree_k2"] if id == 11 else ["jungle/tree_j0", "jungle/tree_j1", "jungle/tree_j2"] if id == 10 else ["grove/tree_g0", "grove/tree_g1", "grove/tree_g2"] if id == 9 else ["waste/tree_a0", "waste/tree_a1", "waste/tree_a2"] if id >= 7 else ["frost/tree_f0", "frost/tree_f1", "frost/tree_f2"] if id == 6 else ["swamp/tree_w0", "swamp/tree_w1", "swamp/tree_w2"] if id == 5 else ["desert/tree_s0", "desert/tree_s1", "desert/tree_s2"] if id == 4 else ["under/tree_u0", "under/tree_u1", "under/tree_u2"] if id == 3 else ["caldera/tree_c0", "caldera/tree_c1", "caldera/tree_c2"] if id == 2 else ["valley/tree_b0", "valley/tree_b1", "valley/tree_b2", "tree_g0", "tree_g1", "tree_d0", "tree_d2", "tree_d4"] if id == 1 else ["tree_g0", "tree_g1", "tree_g2", "tree_d0", "tree_d1", "tree_d2", "tree_d3", "tree_d4"]:
+	for k in ["savanna/tree_p0", "savanna/tree_p1", "savanna/tree_p2"] if id == 13 else ["atoll/tree_i0", "atoll/tree_i1", "atoll/tree_i2"] if id == 12 else ["badland/tree_k0", "badland/tree_k1", "badland/tree_k2"] if id == 11 else ["jungle/tree_j0", "jungle/tree_j1", "jungle/tree_j2"] if id == 10 else ["grove/tree_g0", "grove/tree_g1", "grove/tree_g2"] if id == 9 else ["waste/tree_a0", "waste/tree_a1", "waste/tree_a2"] if id >= 7 else ["frost/tree_f0", "frost/tree_f1", "frost/tree_f2"] if id == 6 else ["swamp/tree_w0", "swamp/tree_w1", "swamp/tree_w2"] if id == 5 else ["desert/tree_s0", "desert/tree_s1", "desert/tree_s2"] if id == 4 else ["under/tree_u0", "under/tree_u1", "under/tree_u2"] if id == 3 else ["caldera/tree_c0", "caldera/tree_c1", "caldera/tree_c2"] if id == 2 else ["valley/tree_b0", "valley/tree_b1", "valley/tree_b2", "tree_g0", "tree_g1", "tree_d0", "tree_d2", "tree_d4"] if id == 1 else ["tree_g0", "tree_g1", "tree_g2", "tree_d0", "tree_d1", "tree_d2", "tree_d3", "tree_d4"]:
 		kinds.append([load("res://world/%s_trunk.res" % k), load("res://world/%s_leaves.res" % k)])
 	var m := ShaderMaterial.new()
 	m.shader = load("res://mat/fartree.gdshader")
-	m.set_shader_parameter("tex", load("res://tex/fartrees%s.png" % (["", "_v", "_c", "_u", "_s", "_w", "_f", "_a", "_a", "_g", "_j", "_k", "_i"][id])))
+	m.set_shader_parameter("tex", load("res://tex/fartrees%s.png" % (["", "_v", "_c", "_u", "_s", "_w", "_f", "_a", "_a", "_g", "_j", "_k", "_i", "_p"][id])))
 	if id == 9: # they give light, far away too
 		m.set_shader_parameter("glow", .45)
 	var q := QuadMesh.new()

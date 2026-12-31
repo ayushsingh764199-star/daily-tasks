@@ -51,6 +51,15 @@ func land(b):
 		ok(W.roll == null, "and it is gone afterwards"); g.go_to(Vector3(X + 92., 0, -40.)); await wait(5); g.P.hp = g.stat().hp; g.P.inv = 0.; W.wave(12., 15.); for k in 90: await T.physics_frame
 		ok(g.P.hp >= g.stat().hp * .99, "whoever stands on an island is not touched"); for k in 260: await T.physics_frame
 		g.go_to(Vector3(X + 328., 0, -60.)); await wait(20); ok(absf(g.P.position.x - X) < 100., "whoever walks out to the end is carried home")
+	if b.CFG.has("herd"):
+		ok(W.stand.size() == 2 and W.stand[0][1].size() + W.stand[1][1].size() >= 75, "the herd is there"); ok(not W.go_, "and it stands");
+		ok(W.stand[0][1].all(func(e): return absf(sin(e[0]) * e[1]) > 7. or cos(e[0]) < 0.), "the road between them is free"); var e: Array = W.stand[0][1][0]; g.go_to(Vector3(b.HERD.at[0] + sin(e[0]) * (e[1] - 3.), 0, b.HERD.at[1] + cos(e[0]) * (e[1] - 3.))); await wait(4); for f in g.foes(): f.gone()
+		W.rush_t = 0.; g.P.crouch = true; g.P.speed = 6.; W.graze(.01); ok(W.rush.is_empty(), "whoever creeps past frightens nobody"); g.P.crouch = false; g.P.speed = 2.; W.graze(.01); ok(W.rush.is_empty(), "whoever walks frightens nobody"); g.P.speed = 6.; W.graze(.01); ok(W.rush.size() == 5, "whoever runs past starts them"); g.P.speed = 0.; g.P.vel = Vector3.ZERO; g.P.hp = g.stat().hp; g.P.inv = 0.
+		for r in W.rush: r.v = Vector3(0, 0, 11.); r.n.position = g.P.position - Vector3(0, 0, 9.)
+		for k in 80: await T.physics_frame
+		ok(g.P.hp < g.stat().hp and g.P.hp > g.stat().hp * .5, "being run over hurts, but not much (%.2f)" % (g.P.hp / g.stat().hp)); for k in 260: await T.physics_frame
+		ok(W.rush.is_empty(), "and they are gone afterwards"); g.go_to(Vector3(X - 60., 0, -100.)); await wait(4); g.P.hp = g.stat().hp; g.P.inv = 0.; W.twist(g.P.position + Vector3(3., 0, 0), Vector3(-3., 0, 0)); for k in 70: await T.physics_frame
+		ok(g.P.hp < g.stat().hp and g.P.hp > g.stat().hp * .8 and W.haze > 0., "the whirl only ruffles his hair"); W.whirl.set_meta("left", 0.); await T.physics_frame; ok(W.whirl == null, "and it goes away")
 	# a night attack
 	g.go_to(Vector3(X, 0, 30.)); g.start_raid(); await wait(5); ok(g.fight.size() and int(g.fight.land) == i and g.foes().filter(func(f): return f.hp > 0).size() >= 3, "%s can be attacked at night" % Lands.TOWN[i]); for k in 60 * 40:
 		await wait(1); if g.fight.is_empty(): break
@@ -115,6 +124,7 @@ func land(b):
 			await wait(4); ok(not Quests.on(q.id) or Q.at(q.id) == n + 1, "%s step %d (%s) can be done" % [q.id, n, st.k])
 		Q.finish(q.id); await wait(4); ok(Quests.fin(q.id), q.id + " is finished")
 	ok(g.S.step == step0, "the story itself has not moved"); ok(b.after() and b.stage() == 2, nm + ": it is over"); ok(b.HOME.all(func(x): return Q.person(x[1]) != null), "whoever was away has come home"); if b.CFG.has("rain"): ok(not W.rain.emitting and g.wet(X + 8., -319.) < .3 and Wildland.fallen(X) > .4, "the rain has stopped and the river is lower"); if b.CFG.has("mine"): W.ear_t.clear(); g.go_to(Vector3(b.EARS[0][0], 0, b.EARS[0][1] + 6.)); await wait(3); g.P.speed = 6.; W.ears(.1); ok(W.ear_t.is_empty(), "nobody listens any more")
+	if b.CFG.has("herd"): W._physics_process(.02); ok(W.go_, "the herd walks"); g.go_to(Vector3(b.HERD.at[0], 0, b.HERD.at[1] + 20.)); await wait(3); var a0: float = W.stand[0][1][1][0]; await wait(60); ok(absf(angle_difference(a0, W.stand[0][1][1][0])) * W.stand[0][1][1][1] > .8, "round the tree")
 	if b.CFG.has("tide"): W._physics_process(.02); ok(Wildland.ebb < .01 and g.wet(X + 66., 40.) > .5, "the sea is back (%.2f)" % g.wet(X + 66., 40.)); var bl2: Node = W.get_node("Built"); ok(bl2.get_children().any(func(m): return m is MeshInstance3D and m.material_override == load("res://mat/hullup.tres") and m.visible) and not bl2.get_children().any(func(m): return m is MeshInstance3D and m.material_override == load("res://mat/hull.tres") and m.visible), "and the boats float")
 	if b.CFG.door.size() > 1: g.go_to(Vector3(b.CFG.door[1][1] + 2., 0, b.CFG.door[1][2] + 2.)); await wait(30); ok(free_(b.CFG.door[1][1], b.CFG.door[1][2] + 1.5) and g.wet(b.CFG.door[1][1], b.CFG.door[1][2]) < .1, nm + ": the second way in stands free"); W.roads(); var d1: Array = g.props.filter(func(p): return p.o.has("wild%d_1" % i)); ok(d1.size() == (1 if Lands.book(Lands.of(b.CFG.door[1][1])).after() else 0), "it opens when the other land is saved"); g.S.sqd.append(Lands.book(Lands.of(b.CFG.door[1][1])).SIDE[4].id); W.roads(); d1 = g.props.filter(func(p): return p.o.has("wild%d_1" % i)); ok(d1.size() == 1, "and there it is"); if d1.size(): d1[0].use.call(d1[0]); await wait(30); ok(Lands.now() == i, "and it leads here")
 	ok(b.WHO.keys().all(func(x): return Trials.beaten(x) and x in Trials.open_()), "the villain can be challenged again")

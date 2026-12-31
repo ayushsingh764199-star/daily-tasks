@@ -106,7 +106,7 @@ static func sheet(u: Ui) -> Texture2D:
 	if i == 0:
 		return u.land_tex
 	if not sheets.has(i):
-		sheets[i] = load("res://ui/land_%s.png" % ["", "v", "c", "u", "s", "w", "f", "a", "x", "g", "j", "k", "i"][i])
+		sheets[i] = load("res://ui/land_%s.png" % ["", "v", "c", "u", "s", "w", "f", "a", "x", "g", "j", "k", "i", "p"][i])
 	return sheets[i]
 static func whole(size: Vector2):
 	fit_ = size.y / (H - 14.) if size.x < 10 else minf(size.x / W, size.y / (H - 14.))

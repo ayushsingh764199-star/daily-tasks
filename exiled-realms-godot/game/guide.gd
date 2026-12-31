@@ -1,6 +1,7 @@
 class_name Guide
 ## Everything that tells the player what to do: first-time hints, the guide page and the side quest page.
 const TIPS := {
+	"savanna": ["They are asleep on their feet", "Ten thousand animals stand round the great tree. If you run past them, the nearest ones start, and then they come through: walk or crouch near them, or get out of the ring on the ground. A small whirlwind only wants to play, but keep out of its way. This land is beside the story: come when you are about level 35.", "trail"],
 	"atoll": ["The sea remembers", "The sea has gone out, so you can walk on its floor. When the harbour bell rings three times, a wave is coming in from the north: get up on an island or a causeway stone, or jump over it. This land is beside the story: come when you are about level 32.", "trail"],
 	"badland": ["Walk softly", "Stone figures with big ears stand beside the roads. Whoever runs past one wakes it. Crouch, or walk slowly, and it stays asleep. When dust falls and a ring appears on the ground, step out of it: rocks are coming. This land is beside the story: come when you are about level 28.", "trail"],
 	"jungle": ["Listen before you draw your weapon", "When a leopard crouches, you are standing in its house. Walk out of the ring and it lets you go. Stay, and it comes. The river pulls you along to the east. This land is beside the story: come when you are about level 20.", "trail"],

@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.27.0, 1 January 2027. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.28.0, 1 January 2027. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -9,12 +9,16 @@ Version 0.27.0, 1 January 2027. The order of work is in `PLAN.md`. Follows `07_T
 | 2 | Local Wi-Fi rooms: 2, then 4, then 8 players, AI fills empty places | One open world for up to 8 (0.15.0), with companions in the empty places. Tested with four copies on one computer. **Gate still open:** needs real phones |
 | 3 | All eight heroes with their own models, moves and weapons | Playable (0.11.0): seven new models, seven weapon families in six forms, 28 special attacks, voices. Personal quests: 0.23.0. Armour looks since 0.22.0. Old note: armour looks for the seven, skill trees |
 | 4 | Regions and guardians 1 to 5 | Guardians 1 to 8 are built, and Aurevon (phase 6). Cherry Blossom Valley with Vespera (0.12.0) and the Lava Caldera with the Bellkeeper (0.13.0) are built. The Crystal Underworld with Nyx came in 0.16.0, the Sunscorched Desert with the Forgotten King in 0.17.0, Blackwater Swamp with the Puppeteer in 0.18.0, Frost Peaks with Abaddon in 0.19.0, the Cursed Wasteland with the Unborn God in 0.20.0. Not built: the valley and caldera weapons and armour from the kit |
-| 5 | Other regions, all 46 NPCs, 48 weapons, 240 armour pieces, guardians 5 to 8 | 48 weapons and 240 pieces are in (0.22.0). Luminous Mushroom Grove (0.24.0) Emerald Jungle (0.25.0), Shattered Badlands (0.26.0) and Azure Archipelago (0.27.0); two regions are missing |
+| 5 | Other regions, all 46 NPCs, 48 weapons, 240 armour pieces, guardians 5 to 8 | 48 weapons and 240 pieces are in (0.22.0). Luminous Mushroom Grove (0.24.0) Emerald Jungle (0.25.0), Shattered Badlands (0.26.0), Azure Archipelago (0.27.0) and Golden Savanna (0.28.0); one region is missing |
 | 6 | Sovereign's Exile, Aurevon, endings (plan for the last battle: `FINALE.md`), New Game+ | The Exile, Aurevon, the last battle and the end are built (0.21.0). New Game+ is only the simple "Walk the exile again"; more in part 10 |
 | 7 | Final art, sound, speed, store checks | Not started |
 
 ## Tested
 
+- 0.28.0: `tools/tests.gd`: 12,236 checks, 0 failed.
+- 0.28.0: `tools/t_wild.gd` for the Golden Savanna: the houses, people, inn, a night attack, all 16 quests from the first step to the last by jumping from place to place, Sefu lost once and won once, the herd (it stands, the road is free, whoever runs starts it, whoever creeps or walks does not), the whirl, the herd that walks afterwards, both ways in, and old saves. `tools/qtest.gd` played the same 16 through the buttons. `tools/duo_wild.gd -- --test host 13`: two players, 24 checks.
+- 0.28.0: Sefu at level 35 with the gear he asks for (temper 8): the test script won 7 of 8 at strength 0.62; with temper 6, 2 of 8. `tools/budget.gd`: 5 places on all four settings, all inside the limits.
+- 0.28.0 not tested: walking through a quest in real time, a real phone, how the voices, the music and the hooves sound.
 - 0.27.0: `tools/t_wild.gd` for the Azure Archipelago: the houses, people, inn, a night attack, all 16 quests from the first step to the last by jumping from place to place, Marisol lost once and won once, the dry sea floor, the wave (it hurts, whoever stands on an island is not touched), the way home from too far out, the sea and the floating boats afterwards, both ways in, and old saves. `tools/qtest.gd` played the same 16 through the buttons. `tools/duo_wild.gd -- --test host 12`: two players, 24 checks.
 - 0.27.0: all of `tools/tests.gd`: 11,357 checks, 2 failed, both repaired (a missing line of talk, and a waystone too near to a rock), then the side lands again without a failure.
 - 0.27.0: Marisol at level 32 with the gear she asks for (temper 8): the test script won 6 of 8 at strength 0.64; with temper 6, 7 of 8. `tools/budget.gd`: 5 places on all four settings, all inside the limits.

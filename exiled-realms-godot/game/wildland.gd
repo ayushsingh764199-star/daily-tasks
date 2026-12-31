@@ -68,6 +68,9 @@ func _ready():
 	if B.CFG.has("tide"):
 		loop_(["shell", "waves"])
 		sea(1. if B.after() else 0., 0.)
+	if B.CFG.has("herd"):
+		loop_(["breeze", "hooves"])
+		herd()
 	show_(false)
 	people()
 	if Game.I.state != "load":
@@ -110,6 +113,8 @@ func _physics_process(dt: float):
 		ears(dt)
 	if B.CFG.has("tide"):
 		surf(dt)
+	if B.CFG.has("herd"):
+		graze(dt)
 ## A cap that has been waiting for somebody to walk past. You see where it will go off. The blue ones only cloud the air; the pink ones sting as well.
 func spores(dt: float):
 	var G := Game.I
@@ -539,6 +544,222 @@ static func boat_(d: Array) -> Node3D:
 	l.distance_fade_begin = 60.
 	n.add_child(l)
 	return n
+# --- the savanna: ten thousand and four ---
+var stand := [] # [multimesh, [[angle, radius, scale, phase], …]] for every kind
+var go_ := false # do they walk?
+var rush_t := 0.
+var rush := [] # those who have been startled
+var whirl: Node3D
+var whirl_t := 45.
+var whirl_v := Vector3.ZERO
+func herd():
+	var h: Dictionary = B.HERD
+	var R := RandomNumberGenerator.new()
+	R.seed = 1004
+	for k in h.kinds:
+		var n := int(h.n * k[1] * (.55 if Game.I.cfg.gfx == "Very low" else 1.))
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.use_custom_data = true
+		mm.mesh = load("res://world/savanna/herd_%s.res" % k[0])
+		mm.instance_count = n
+		var l := []
+		for i in n:
+			var a := R.randf() * TAU
+			while absf(sin(a)) < .20 and cos(a) > 0.: # the road stays free
+				a = R.randf() * TAU
+			l.append([a, sqrt(lerpf(h.r[0] * h.r[0], h.r[1] * h.r[1], R.randf())), R.randf_range(.86, 1.12), R.randf()])
+		var m := MultiMeshInstance3D.new()
+		m.multimesh = mm
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://mat/herd.gdshader")
+		sm.set_shader_parameter("tall", 2.0 if k[0] == "antelope" else 4.4)
+		m.material_override = sm
+		m.name = "Herd_" + k[0]
+		m.custom_aabb = AABB(Vector3(h.at[0] - 130., -4., h.at[1] - 130.), Vector3(260., 24., 260.))
+		m.visibility_range_end = 190.
+		add_child(m)
+		stand.append([mm, l])
+	herd_go(B.after())
+## Before: they stand in a ring, and all of them look at the tree. After: they walk round it, on the oldest path.
+func herd_go(on: bool):
+	go_ = on
+	for q in stand:
+		for i in q[1].size():
+			q[0].set_instance_color(i, Color.WHITE)
+			q[0].set_instance_custom_data(i, Color(q[1][i][3], .92 if on else 0., 0, 0))
+	step_(0.)
+func step_(dt: float):
+	var h: Dictionary = B.HERD
+	for q in stand:
+		for i in q[1].size():
+			var e: Array = q[1][i]
+			var r: float = e[1] + (22. if go_ else 0.)
+			if go_:
+				e[0] = fposmod(e[0] + dt * 1.5 / r, TAU)
+			var x: float = h.at[0] + sin(e[0]) * r
+			var z: float = h.at[1] + cos(e[0]) * r
+			var y_: float = e[0] + (PI / 2 if go_ else PI + .10 * sin(e[3] * 40.))
+			q[0].set_instance_transform(i, Transform3D(Basis(Vector3.UP, y_).scaled(Vector3.ONE * e[2]), Vector3(x, Game.H(x, z), z)))
+func graze(dt: float):
+	var G := Game.I
+	var P := Game.P
+	loops[0].volume_db = move_toward(loops[0].volume_db, -13. if G.home == null else -30., dt * 20.)
+	var d := Vector2(P.position.x - B.HERD.at[0], P.position.z - B.HERD.at[1]).length()
+	loops[1].volume_db = move_toward(loops[1].volume_db, (-10. - maxf(0., d - 100.) * .10 if G.home == null else -40.) if go_ else -80., dt * 24.)
+	if G.film == null and G.state == "play" and go_ != B.after():
+		herd_go(B.after())
+	if go_ and d < 210.:
+		step_(dt)
+	for r in rush.duplicate():
+		r.n.position += r.v * dt
+		r.n.position.y = Game.H(r.n.position.x, r.n.position.z)
+		Beast.legs(r.a, r.s, 6.5, dt)
+		r.t -= dt
+		if not r.hit and Vector2(r.n.position.x - P.position.x, r.n.position.z - P.position.z).length() < 1.3 and not P.air:
+			for w in rush:
+				w.hit = true
+			G.blow(0, P.position.x, P.position.z, 1.6, 0, 1, Game.stat().hp * .13, r.n.position - r.v * .2)
+		if r.t <= 0.:
+			r.n.queue_free()
+			rush.erase(r)
+	rush_t = maxf(0., rush_t - dt)
+	spin(dt)
+	if G.state != "play" or G.home or P.dead > 0:
+		return
+	if d < 130.: # nobody walks through a giraffe
+		for q in stand:
+			for e in q[1]:
+				var r2: float = e[1] + (22. if go_ else 0.)
+				var o := Vector2(P.position.x - B.HERD.at[0] - sin(e[0]) * r2, P.position.z - B.HERD.at[1] - cos(e[0]) * r2)
+				var l := o.length()
+				if l < .75 and P.jy < 1.2:
+					var to := Walls.push(P.position + Vector3(o.x, 0, o.y).normalized() * (.75 - l), .4)
+					P.position.x = to.x
+					P.position.z = to.z
+				if l < 6. and not go_ and rush_t <= 0. and P.speed > 3.2 and not P.crouch and G.boss == null and G.mini == null and G.fight.is_empty() and not G.party.guest():
+					bolt(Vector3(P.position.x, 0, P.position.z), e[0])
+## The nearest ones start. You hear them first, and you see where they will come through.
+func bolt(p: Vector3, a: float):
+	rush_t = 16.
+	Game.ui.tip(B.CFG.tip)
+	Game.fx.play("heavy" if ResourceLoader.exists("res://audio/sfx/x_heavy.ogg") else "slam", 1.3)
+	var v := Vector3(cos(a), 0, -sin(a)) * 11. # along the ring, not towards the tree
+	var q := p + Game.P.vel * .5
+	Game.fx.warn(2, q.x - v.x * 1.4, q.z - v.z * 1.4, 30., atan2(v.x, v.z), 1.3, .075, func(): pass, "#ffd070")
+	for k in 5:
+		var n := Node3D.new()
+		add_child(n)
+		var s := v.cross(Vector3.UP).normalized() * randf_range(-1.7, 1.7)
+		n.position = q - v * (1.55 + .16 * k) + s
+		n.rotation.y = atan2(v.x, v.z)
+		var c := Actor.new("antelope")
+		n.add_child(c)
+		rush.append({"n": n, "a": c, "s": {"ph": randf() * 6., "g": 0.}, "v": v * randf_range(.95, 1.05), "t": 4.2, "hit": false})
+## A whirl of dust that goes for a walk. It means no harm, but it does not look where it is going.
+func spin(dt: float):
+	var G := Game.I
+	var P := Game.P
+	if whirl:
+		whirl.position += whirl_v * dt
+		whirl.position.y = Game.H(whirl.position.x, whirl.position.z)
+		whirl.rotation.y += dt * 5.
+		whirl_v = whirl_v.rotated(Vector3.UP, sin(Time.get_ticks_msec() * .0009) * dt * .9)
+		var d := Vector2(whirl.position.x - P.position.x, whirl.position.z - P.position.z).length()
+		var left: float = whirl.get_meta("left") - dt
+		whirl.set_meta("left", left)
+		if d < 1.9 and not whirl.get_meta("hit") and G.home == null and P.dead <= 0:
+			whirl.set_meta("hit", true)
+			haze = 1.
+			Game.ui.tip(B.CFG.tip)
+			Game.fx.play("dodge", .6)
+			G.blow(0, P.position.x, P.position.z, 1.9, 0, 1, Game.stat().hp * .06, whirl.position)
+		if left <= 0. or town(whirl.position):
+			for c in whirl.get_children():
+				if c is CPUParticles3D:
+					c.emitting = false
+			var w := whirl
+			whirl = null
+			get_tree().create_timer(2.).timeout.connect(func(): if is_instance_valid(w): w.queue_free())
+		return
+	if G.state != "play" or G.boss or G.mini or G.home or not G.fight.is_empty() or P.dead > 0 or G.party.guest() or town(P.position) or P.speed < .5:
+		return
+	whirl_t -= dt
+	if whirl_t <= 0.:
+		whirl_t = randf_range(50., 90.)
+		var a := randf() * TAU
+		twist(P.position + Vector3(sin(a), 0, cos(a)) * 17., -Vector3(sin(a), 0, cos(a)) * 2.6)
+func twist(p: Vector3, v: Vector3):
+	whirl = Node3D.new()
+	whirl.position = Vector3(p.x, Game.H(p.x, p.z), p.z)
+	whirl.set_meta("left", 15.)
+	whirl.set_meta("hit", false)
+	whirl_v = v
+	for k in 3: # narrow below, wide above
+		var c := Caldera.puff(26, Vector3(.25 + .45 * k, .8, .25 + .45 * k), .55 + .35 * k, Color("#d8b070", .30), 1.1)
+		c.position.y = .7 + 1.5 * k
+		c.gravity = Vector3(0, 1.2, 0)
+		c.orbit_velocity_min = 0.
+		c.tangential_accel_min = 7.
+		c.tangential_accel_max = 11.
+		c.radial_accel_min = -7.
+		c.radial_accel_max = -4.
+		c.preprocess = 0.
+		c.visible = true
+		whirl.add_child(c)
+	add_child(whirl)
+	Game.fx.play("whisper", .7)
+## Ten thousand hoof prints that go over the ridge, and a gourd with a light in it.
+static func prints_(d: Array) -> Node3D:
+	var n := Node3D.new()
+	var o := Vector3(d[1], Game.H(d[1], d[2]), d[2])
+	var R := RandomNumberGenerator.new()
+	R.seed = 7
+	var cm := CylinderMesh.new()
+	cm.top_radius = .07
+	cm.bottom_radius = .07
+	cm.height = .02
+	cm.radial_segments = 7
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = cm
+	mm.instance_count = 180
+	for k in 180:
+		var x := R.randf_range(-1.7, 1.7)
+		var z := R.randf_range(-6., 6.)
+		mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3(1., 1., 1.5)), Vector3(x, Game.H(o.x + x, o.z + z) - o.y + .03, z)))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = Color("#5a3c20")
+	sm.roughness = 1.
+	mi.material_override = sm
+	n.add_child(mi)
+	var put := func(size: Vector3, mat: String, p: Vector3, r := Vector3.ZERO):
+		var m := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = size
+		m.mesh = b
+		m.material_override = load("res://mat/%s.tres" % mat)
+		m.position = p
+		m.rotation = r
+		n.add_child(m)
+	for s in [-1., 1.]:
+		put.call(Vector3(.14, 2.9, .14), "timber", Vector3(s * 2.3, 1.3, -2.), Vector3(0, 0, s * .06))
+		for k in 3:
+			put.call(Vector3(.20, .10, .20), "red", Vector3(s * 2.3, 1.9 + .28 * k, -2.))
+	put.call(Vector3(5.2, .10, .10), "timber", Vector3(0, 2.7, -2.))
+	put.call(Vector3(.24, .30, .24), "lit", Vector3(0, 2.35, -2.))
+	var l := OmniLight3D.new()
+	l.light_color = Color("#ffd080")
+	l.light_energy = 2.0
+	l.omni_range = 8.
+	l.position = Vector3(0, 2.0, -1.4)
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 60.
+	n.add_child(l)
+	return n
 ## Two wet feet, again and again, off between the ferns.
 static func steps_(d: Array) -> Node3D:
 	var n := Node3D.new()
@@ -684,7 +905,7 @@ static func roads():
 				continue
 			var o := {key: 1, "mark": true, "y": 2.2, "c": Lands.GLOW[i]}
 			if n == 0:
-				o.node = rails_(d) if b.CFG.has("mine") else boat_(d) if b.CFG.has("tide") else steps_(d) if b.CFG.has("rain") else trail(d)
+				o.node = rails_(d) if b.CFG.has("mine") else boat_(d) if b.CFG.has("tide") else prints_(d) if b.CFG.has("herd") else steps_(d) if b.CFG.has("rain") else trail(d)
 			G.prop(d[1], d[2], d[3], func(_p): ride_over(i), o)
 		var d0: Array = b.CFG.door[0]
 		if is_instance_valid(at.get(i)) and not G.props.any(func(p): return p.o.has("back%d" % (20 + i))):

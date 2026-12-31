@@ -1,5 +1,15 @@
 # Changes
 
+## 0.28.0 (part 9g: the Golden Savanna)
+- **A fifth land beside the story, for level 35 and up.** Yellow grass, flat acacias, baobabs, round hills of boulders, a watering hole, and a very large tree. In the north-west of the Sunscorched Desert, follow the hoof prints over the ridge. When the Azure Archipelago is saved, there is a second way, beside the wreck. 15 places to find, 8 waystones, 14 chests.
+- **The herd.** 150 antelopes and giraffes stand in a ring and look at one tree. At the end of the story they walk again, and it stays like that.
+- **Sunward Camp**: round clay houses with grass roofs, 26 houses, all open, more than 50 people with their own lives, an inn, a dry well and night attacks. Jabari, Amara and Kito come from the design kit.
+- **16 side quests.** The first five tell one story. The three from the kit are in it: Caravan Guard, The Dry Well, Herd Passage.
+- **Sefu Amani**, a small villain with his own film, sad story, voice and five attacks.
+- **Do not run past the herd**, or the nearest ones start and come through. You see where. Walk or crouch and nothing happens. Now and then a small whirlwind goes for a walk.
+- New creatures: Territorial Lions, Corrupted Jackals, and antelopes, giraffes and storks who harm nobody.
+- One new piece of music, wind and hooves, three films and 84 new spoken lines. Friends can play all of it with you.
+
 ## 0.27.0 (part 9f: the Azure Archipelago)
 - **A fourth land beside the story, for level 32 and up.** Pale islands, palms, great arches, a sunken galleon and a white tower. The sea went out one evening and never came back, so you walk on its floor. Go to the west of the Sunscorched Desert and step into the boat that lies in the sand. When the Shattered Badlands are saved, there is a second way: past the last level of the quarry. 15 places to find, 8 waystones, 14 chests.
 - **Saltwind Harbor**: a harbour of pale stone and blue roofs with piers over dry sand. 26 houses, all open, more than 50 people with their own lives, an inn, a fish market without fish, and night attacks. Captain Neris, Odo and Leena come from the design kit.

@@ -127,7 +127,7 @@ func glows() -> Mesh:
 			st.set_uv(Vector2(k[0], k[1]) * .5 + Vector2.ONE * .5)
 			st.add_vertex(Vector3(s * .86 + k[0] * .62, 1.68 + k[1] * .62, .44))
 	return st.commit()
-const INNS := ["Rowan’s inn", "The inn of Lantern Hollow", "The Guest Lodge of Moonpetal", "The Warm Stone, Emberforge", "The Low Ceiling, Prismhold", "The Last Camel, Saffron Court", "The Interval, Reedhaven", "The Muffled Drum, Snowwatch", "The Second Cup, Lastlight", "The Warm Cap, Glowfen", "The Dry Room, Canopy Crossing", "The Soft Step, Copperledge", "The Dry Dock, Saltwind Harbor"]
+const INNS := ["Rowan’s inn", "The inn of Lantern Hollow", "The Guest Lodge of Moonpetal", "The Warm Stone, Emberforge", "The Low Ceiling, Prismhold", "The Last Camel, Saffron Court", "The Interval, Reedhaven", "The Muffled Drum, Snowwatch", "The Second Cup, Lastlight", "The Warm Cap, Glowfen", "The Dry Room, Canopy Crossing", "The Soft Step, Copperledge", "The Dry Dock, Saltwind Harbor", "The Long Lunch, Sunward Camp"]
 static func title(i: int) -> String:
 	var h: Array = Game.life.homes[i]
 	for q in Game.life.inns.size():

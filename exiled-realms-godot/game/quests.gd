@@ -704,7 +704,7 @@ func foes(L: Dictionary, kinds: Array, c: Vector3, lv: int, r: float, on_ := tru
 			x = c.x + sin(a) * r * .5
 			z = c.z + cos(a) * r * .5
 		var big := i == kinds.size()
-		var k: String = kinds[i] if not big else boss[0] if boss[0] in ["sentry", "crawler", "hollow", "echo", "threadling", "cwolf", "sentinel", "stalker", "husk", "sandsentry", "croc", "marion", "drowner", "hound", "wail", "rime", "withered", "voidling", "graven", "clicker", "sporeling", "viner", "hornwasp", "orer", "geoscorp", "wreckser", "reefer"] else "wolf" if boss[0].begins_with("wolf") else "revenant" if boss[0] == "revenant" else "raider"
+		var k: String = kinds[i] if not big else boss[0] if boss[0] in ["sentry", "crawler", "hollow", "echo", "threadling", "cwolf", "sentinel", "stalker", "husk", "sandsentry", "croc", "marion", "drowner", "hound", "wail", "rime", "withered", "voidling", "graven", "clicker", "sporeling", "viner", "hornwasp", "orer", "geoscorp", "wreckser", "reefer", "lioness", "jackal"] else "wolf" if boss[0].begins_with("wolf") else "revenant" if boss[0] == "revenant" else "raider"
 		var f := Foe.new().setup(k, x, z, Game.I.foe_level(lv + 2) if not big else Game.rival(lv), on_)
 		if big:
 			f.grow(boss)
@@ -750,6 +750,36 @@ func thing(look: String, p: Array, L: Dictionary, made := false) -> Dictionary:
 		"paw":
 			for q in [[0, 0, .13], [-.12, .16, .06], [0, .2, .06], [.12, .16, .06]]:
 				add.call(cyl(q[2], q[2], .02), flat("#2a1c12"), Vector3(q[0], .03, q[1]))
+		"wheelbit":
+			var tw := TorusMesh.new()
+			tw.inner_radius = .34
+			tw.outer_radius = .46
+			add.call(tw, M.call("timber"), Vector3(0, .10, 0), Vector3(.12, 0, 0))
+			for q in 3:
+				add.call(bx(.84, .06, .07), M.call("timber"), Vector3(0, .10, 0), Vector3(.12, q * PI / 3, 0))
+			for q in 6:
+				add.call(bx(.09, .05, .16), M.call("iron"), Vector3(.55 + .10 * q, .05, .14 * sin(q * 1.9)), Vector3(0, q * .8, 0))
+		"hoof":
+			for q in 7:
+				for s2 in [-1., 1.]:
+					add.call(ball(.075), flat("#5a4028"), Vector3(.34 * sin(q * 2.4) * (1. + .12 * q) + s2 * .05, .02, .34 * cos(q * 2.4) * (1. + .12 * q)))
+			for q in 2:
+				add.call(bx(.05, .7, .05), M.call("timber"), Vector3(.9 * (q * 2 - 1), .3, -.3))
+			add.call(bx(1.8, .05, .03), flat("#b03a28"), Vector3(0, .56, -.3))
+		"cairn":
+			for q in 5:
+				add.call(bx(.56 - .08 * q, .17, .48 - .07 * q), M.call("sandst"), Vector3(.02 * sin(q * 2.), .08 + .17 * q, .02 * cos(q * 3.)), Vector3(0, q * .7, 0))
+			add.call(bx(.05, .8, .05), M.call("timber"), Vector3(.42, .4, 0))
+			add.call(bx(.40, .05, .05), M.call("timber"), Vector3(.42, .66, 0))
+			y = 1.1
+		"hollow", "hollow_on":
+			for q in 14:
+				add.call(bx(.30, .14, .22), M.call("sandst"), Vector3(1.0 * sin(q * .449), .05, 1.0 * cos(q * .449)), Vector3(0, q * .449, 0))
+			add.call(cyl(.92, .92, .03, 18), flat("#6a4a2c"), Vector3(0, .04, 0))
+			if look == "hollow_on":
+				for q in 16:
+					add.call(bx(.015, .015, .34), flat("#f4f0e4"), Vector3(.6 * sin(q * 2.4) * (q % 5 + 1) / 5., .07, .6 * cos(q * 2.4) * (q % 5 + 1) / 5.), Vector3(.1, q * 1.3, 0))
+			y = .8
 		"sailbit":
 			for q in 3:
 				add.call(bx(1.5 - .3 * q, .10, 1.0 - .15 * q), flat("#d8d0bc"), Vector3(.12 * q, .06 + .09 * q, .05 * q), Vector3(.06 * q, .5 * q, .05))
