@@ -1,5 +1,15 @@
 # Changes
 
+## 0.27.0 (part 9f: the Azure Archipelago)
+- **A fourth land beside the story, for level 32 and up.** Pale islands, palms, great arches, a sunken galleon and a white tower. The sea went out one evening and never came back, so you walk on its floor. Go to the west of the Sunscorched Desert and step into the boat that lies in the sand. When the Shattered Badlands are saved, there is a second way: past the last level of the quarry. 15 places to find, 8 waystones, 14 chests.
+- **Saltwind Harbor**: a harbour of pale stone and blue roofs with piers over dry sand. 26 houses, all open, more than 50 people with their own lives, an inn, a fish market without fish, and night attacks. Captain Neris, Odo and Leena come from the design kit.
+- **16 side quests.** The first five tell one story, about eleven letters that nobody opened. The kit's three are there: Sailmaker's Request, Compass Beneath the Waves, Turtle Shore.
+- **Marisol Quay**, a small villain with her own film, sad story, voice and five attacks.
+- **The sea comes back.** At the end of the story it really does: the bays fill, the boats stand up and float, and it stays like that for good.
+- **The sea remembers.** Before that, when the harbour bell rings three times, a wave rolls over the sea floor from the north. Get up on an island, or jump over it.
+- New creatures: Reef Stalkers and Wreck Spirits, and turtles and gulls who harm nobody.
+- One new piece of music, two sea sounds, three films and 85 new spoken lines. Friends can play all of it with you.
+
 ## 0.26.0 (part 9e: the Shattered Badlands)
 - **A third land beside the story, for level 28 and up.** Red cliffs, stone arches, twisted junipers, a new river full of red dust, rails that lead to a stepped quarry. Go to the Lava Caldera, east of Emberforge, and follow the old rails into the hill. When the Emerald Jungle is saved, there is a second way: the crack in its east. 15 places to find, waystones and chests.
 - **Copperledge**: a mining town with green copper roofs on two ledges, where everybody whispers. 26 houses, all open, more than 50 people with their own lives, an inn, a gem house and night attacks. Old Garrick, Vela and Daven come from the design kit.

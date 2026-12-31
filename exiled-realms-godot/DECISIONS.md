@@ -73,3 +73,6 @@
 - **Walking softly** is the rule of this land, from the kit's sentinels that "wake to vibration". After the story nobody listens any more, and you may run.
 - **Falling rocks** always show a ring first, never fall in the town, and take about a sixth of the health.
 - **Two ways in.** The kit puts the badlands beside the caldera; the crack in the jungle is the second way, because the jungle's last film ends there.
+- **She Who Kept the Tide** (0.27.0). The kit gives the islands no guardian, only side quests: mend the ferry sail, find the compass in the wreck, clear the turtles' path, open the sunken vault. The builder joined them into one story: a harbour mistress let the sea out so that she could see where her drowned son lay, and her son is alive, on the third boat from the left, waiting for water. Marisol, her son Jem and the townspeople are new and not in the kit. She is a small villain (level 32 and up, strength 0.64), and she lives: this one ends well.
+- **Walking on the sea floor.** The kit asks for tides, and for deep water that brings you back. The sea is out until the story is done, and then it stays. Whoever goes too far out is carried home.
+- **Two ways in.** The kit joins the islands to the desert and the jungle and has a ferry. The boat in the desert sand is always there; the ferry stage under the quarry opens after the badlands.

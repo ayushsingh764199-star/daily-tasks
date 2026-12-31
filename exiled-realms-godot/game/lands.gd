@@ -1,26 +1,26 @@
 class_name Lands
 ## Every land of the game, side by side from east to west. 0 = the first land, 1 = Cherry Blossom Valley, 2 = the Lava Caldera, 3 = the Crystal Underworld, 4 = the Sunscorched Desert, 5 = Blackwater Swamp, 6 = Frost Peaks, 7 = Cursed Wasteland, 8 = Sovereign’s Exile.
-const N := 12
+const N := 13
 const STORY := 9 # the lands before this number belong to the story; from here on each is a Wildland with its own book
-static var EXTRA := [Glow, Canopy, Copper] # their books, in order
-const X := [0., -2000., -4000., -6000., -8000., -10000., -12000., -14000., -16000., -18000., -20000., -22000.]
-const DIR := ["res://world/", "res://world/valley/", "res://world/caldera/", "res://world/under/", "res://world/desert/", "res://world/swamp/", "res://world/frost/", "res://world/waste/", "res://world/exile/", "res://world/grove/", "res://world/jungle/", "res://world/badland/"]
-const FILE := ["world", "valley", "caldera", "under", "desert", "swamp", "frost", "waste", "exile", "grove", "jungle", "badland"]
-const HALL := [Vector2(0, -205), Vector2(-2000, -300), Vector2(-4000, -300), Vector2(-6000, -300), Vector2(-8000, -300), Vector2(-10000, -300), Vector2(-12000, -300), Vector2(-14000, -300), Vector2(-16000, -300), Vector2(-18000, -262), Vector2(-20000, -278), Vector2(-22000, -276)] # where each guardian waits
-const DOOR := [Vector3(1.5, 0, -176), Vector3(-1998.5, 0, -272), Vector3(-3998.5, 0, -268), Vector3(-5998.5, 0, -262), Vector3(-7998.5, 0, -250), Vector3(-9998.5, 0, -270), Vector3(-11998.5, 0, -266), Vector3(-13998.5, 0, -270), Vector3(-15998.5, 0, -266), Vector3(-17998.5, 0, -236), Vector3(-19998.5, 0, -246), Vector3(-21998.5, 0, -246)] # outside his gate
-const HOME := [Vector2(0, 14), Vector2(-2000, 58), Vector2(-4000, 58), Vector2(-6000, 58), Vector2(-8000, 58), Vector2(-10000, 58), Vector2(-12000, 58), Vector2(-14000, 58), Vector2(-16000, 70), Vector2(-18000, 58), Vector2(-20000, 58), Vector2(-22000, 58)] # where the fallen wake up
-const GATE := [Vector3(16.4, 0, -10.2), Vector3(-2000, 0, 178), Vector3(-4000, 0, 178), Vector3(-6000, 0, 178), Vector3(-8000, 0, 178), Vector3(-10000, 0, 178), Vector3(-12000, 0, 178), Vector3(-14000, 0, 178), Vector3(-16000, 0, 178), Vector3(-18000, 0, 178), Vector3(-20000, 0, 178), Vector3(-22000, 0, 178)] # the road in
-const NAME := ["Open Grassland", "Cherry Blossom Valley", "Lava Caldera", "Crystal Underworld", "Sunscorched Desert", "Blackwater Swamp", "Frost Peaks", "Cursed Wasteland", "Sovereign’s Exile", "Luminous Mushroom Grove", "Emerald Jungle", "Shattered Badlands"]
-const TOWN := ["Hearthcross", "Moonpetal", "Emberforge", "Prismhold", "Saffron Court", "Reedhaven", "Snowwatch", "Lastlight", "The Last Sanctuary", "Glowfen", "Canopy Crossing", "Copperledge"]
+static var EXTRA := [Glow, Canopy, Copper, Ebb] # their books, in order
+const X := [0., -2000., -4000., -6000., -8000., -10000., -12000., -14000., -16000., -18000., -20000., -22000., -24000.]
+const DIR := ["res://world/", "res://world/valley/", "res://world/caldera/", "res://world/under/", "res://world/desert/", "res://world/swamp/", "res://world/frost/", "res://world/waste/", "res://world/exile/", "res://world/grove/", "res://world/jungle/", "res://world/badland/", "res://world/atoll/"]
+const FILE := ["world", "valley", "caldera", "under", "desert", "swamp", "frost", "waste", "exile", "grove", "jungle", "badland", "atoll"]
+const HALL := [Vector2(0, -205), Vector2(-2000, -300), Vector2(-4000, -300), Vector2(-6000, -300), Vector2(-8000, -300), Vector2(-10000, -300), Vector2(-12000, -300), Vector2(-14000, -300), Vector2(-16000, -300), Vector2(-18000, -262), Vector2(-20000, -278), Vector2(-22000, -276), Vector2(-24000, -276)] # where each guardian waits
+const DOOR := [Vector3(1.5, 0, -176), Vector3(-1998.5, 0, -272), Vector3(-3998.5, 0, -268), Vector3(-5998.5, 0, -262), Vector3(-7998.5, 0, -250), Vector3(-9998.5, 0, -270), Vector3(-11998.5, 0, -266), Vector3(-13998.5, 0, -270), Vector3(-15998.5, 0, -266), Vector3(-17998.5, 0, -236), Vector3(-19998.5, 0, -246), Vector3(-21998.5, 0, -246), Vector3(-23998.5, 0, -246)] # outside his gate
+const HOME := [Vector2(0, 14), Vector2(-2000, 58), Vector2(-4000, 58), Vector2(-6000, 58), Vector2(-8000, 58), Vector2(-10000, 58), Vector2(-12000, 58), Vector2(-14000, 58), Vector2(-16000, 70), Vector2(-18000, 58), Vector2(-20000, 58), Vector2(-22000, 58), Vector2(-24000, 58)] # where the fallen wake up
+const GATE := [Vector3(16.4, 0, -10.2), Vector3(-2000, 0, 178), Vector3(-4000, 0, 178), Vector3(-6000, 0, 178), Vector3(-8000, 0, 178), Vector3(-10000, 0, 178), Vector3(-12000, 0, 178), Vector3(-14000, 0, 178), Vector3(-16000, 0, 178), Vector3(-18000, 0, 178), Vector3(-20000, 0, 178), Vector3(-22000, 0, 178), Vector3(-24000, 0, 178)] # the road in
+const NAME := ["Open Grassland", "Cherry Blossom Valley", "Lava Caldera", "Crystal Underworld", "Sunscorched Desert", "Blackwater Swamp", "Frost Peaks", "Cursed Wasteland", "Sovereign’s Exile", "Luminous Mushroom Grove", "Emerald Jungle", "Shattered Badlands", "Azure Archipelago"]
+const TOWN := ["Hearthcross", "Moonpetal", "Emberforge", "Prismhold", "Saffron Court", "Reedhaven", "Snowwatch", "Lastlight", "The Last Sanctuary", "Glowfen", "Canopy Crossing", "Copperledge", "Saltwind Harbor"]
 const BOSS := ["morthael", "vespera", "bellkeeper", "nyx", "king", "puppeteer", "abaddon", "unborn", "aurevon"]
-const GEM := ["emerald", "moonstone", "topaz", "amethyst", "sapphire", "garnet", "frost diamond", "void opal", "", "", "", ""]
-const STEP := ["ch01_5", "ch02_5", "ch03_5", "ch04_5", "ch05_5", "ch06_5", "ch07_5", "ch08_4", "ch09_4", "", "", ""] # the step of the story that each guardian ends
-const GLOW := ["#5affa0", "#cfe4ff", "#ffb84a", "#a87aff", "#5a9aff", "#ff5a6a", "#9ad8ff", "#c8a0ff", "#ffd890", "#b088ff", "#7af0a0", "#ff9a5a"]
-const LEVEL := [0, 16, 26, 32, 38, 45, 52, 59, 66, 8, 20, 28] # recommended for walking about
-const FOE := [6, 17, 27, 33, 38, 44, 51, 58, 64, 8, 20, 28]
-const REALM := ["", "in the valley", "in the caldera", "in the underworld", "in the desert", "in the swamp", "in the snow", "in the ash", "in the exile", "in the grove", "in the jungle", "in the badlands"]
-const BEASTS := [[], ["hollow", "hollow", "echo"], ["sentry", "crawler", "crawler"], ["threadling", "cwolf", "sentinel"], ["stalker", "husk", "sandsentry"], ["croc", "marion", "drowner"], ["hound", "wail", "rime"], ["withered", "voidling", "graven"], ["voidling", "graven", "voidling"], ["clicker", "sporeling", "clicker"], ["viner", "hornwasp", "viner"], ["orer", "geoscorp", "orer"]] # who lives there
-const CHIEF := ["", "hollow", "sentry", "sentinel", "sandsentry", "marion", "rime", "graven", "graven", "sporeling", "viner", "orer"]
+const GEM := ["emerald", "moonstone", "topaz", "amethyst", "sapphire", "garnet", "frost diamond", "void opal", "", "", "", "", ""]
+const STEP := ["ch01_5", "ch02_5", "ch03_5", "ch04_5", "ch05_5", "ch06_5", "ch07_5", "ch08_4", "ch09_4", "", "", "", ""] # the step of the story that each guardian ends
+const GLOW := ["#5affa0", "#cfe4ff", "#ffb84a", "#a87aff", "#5a9aff", "#ff5a6a", "#9ad8ff", "#c8a0ff", "#ffd890", "#b088ff", "#7af0a0", "#ff9a5a", "#7ae8f0"]
+const LEVEL := [0, 16, 26, 32, 38, 45, 52, 59, 66, 8, 20, 28, 32] # recommended for walking about
+const FOE := [6, 17, 27, 33, 38, 44, 51, 58, 64, 8, 20, 28, 32]
+const REALM := ["", "in the valley", "in the caldera", "in the underworld", "in the desert", "in the swamp", "in the snow", "in the ash", "in the exile", "in the grove", "in the jungle", "in the badlands", "in the islands"]
+const BEASTS := [[], ["hollow", "hollow", "echo"], ["sentry", "crawler", "crawler"], ["threadling", "cwolf", "sentinel"], ["stalker", "husk", "sandsentry"], ["croc", "marion", "drowner"], ["hound", "wail", "rime"], ["withered", "voidling", "graven"], ["voidling", "graven", "voidling"], ["clicker", "sporeling", "clicker"], ["viner", "hornwasp", "viner"], ["orer", "geoscorp", "orer"], ["wreckser", "reefer", "wreckser"]] # who lives there
+const CHIEF := ["", "hollow", "sentry", "sentinel", "sandsentry", "marion", "rime", "graven", "graven", "sporeling", "viner", "orer", "reefer"]
 static func of(x: float) -> int:
 	return 0 if x >= -900. else 1 if x > -3000. else 2 if x > -5000. else 3 if x > -7000. else 4 if x > -9000. else 5 if x > -11000. else 6 if x > -13000. else 7 if x > -15000. else 8 if x > -17000. else mini(N - 1, roundi(x / -2000.))
 static func realm(i: int) -> Node3D:
@@ -172,7 +172,7 @@ static func way(a: int, b: int) -> Vector3:
 	return GATE[0] if b == 1 else Vector3(19.4, 0, -10.2)
 ## The films of a land beside the story.
 static func reel(i: int):
-	return {9: Glade, 10: Monsoon, 11: Knock}[i]
+	return {9: Glade, 10: Monsoon, 11: Knock, 12: Undertow}[i]
 ## How many waystones the story lands have. Those of the other lands come after them, so that an old save still knows which is which.
 static func stones() -> int:
 	var n: int = Game.data.shrines.size()

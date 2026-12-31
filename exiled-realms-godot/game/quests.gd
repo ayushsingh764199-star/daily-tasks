@@ -704,7 +704,7 @@ func foes(L: Dictionary, kinds: Array, c: Vector3, lv: int, r: float, on_ := tru
 			x = c.x + sin(a) * r * .5
 			z = c.z + cos(a) * r * .5
 		var big := i == kinds.size()
-		var k: String = kinds[i] if not big else boss[0] if boss[0] in ["sentry", "crawler", "hollow", "echo", "threadling", "cwolf", "sentinel", "stalker", "husk", "sandsentry", "croc", "marion", "drowner", "hound", "wail", "rime", "withered", "voidling", "graven", "clicker", "sporeling", "viner", "hornwasp", "orer", "geoscorp"] else "wolf" if boss[0].begins_with("wolf") else "revenant" if boss[0] == "revenant" else "raider"
+		var k: String = kinds[i] if not big else boss[0] if boss[0] in ["sentry", "crawler", "hollow", "echo", "threadling", "cwolf", "sentinel", "stalker", "husk", "sandsentry", "croc", "marion", "drowner", "hound", "wail", "rime", "withered", "voidling", "graven", "clicker", "sporeling", "viner", "hornwasp", "orer", "geoscorp", "wreckser", "reefer"] else "wolf" if boss[0].begins_with("wolf") else "revenant" if boss[0] == "revenant" else "raider"
 		var f := Foe.new().setup(k, x, z, Game.I.foe_level(lv + 2) if not big else Game.rival(lv), on_)
 		if big:
 			f.grow(boss)
@@ -750,6 +750,26 @@ func thing(look: String, p: Array, L: Dictionary, made := false) -> Dictionary:
 		"paw":
 			for q in [[0, 0, .13], [-.12, .16, .06], [0, .2, .06], [.12, .16, .06]]:
 				add.call(cyl(q[2], q[2], .02), flat("#2a1c12"), Vector3(q[0], .03, q[1]))
+		"sailbit":
+			for q in 3:
+				add.call(bx(1.5 - .3 * q, .10, 1.0 - .15 * q), flat("#d8d0bc"), Vector3(.12 * q, .06 + .09 * q, .05 * q), Vector3(.06 * q, .5 * q, .05))
+			add.call(bx(.34, .03, .34), flat("#b03028"), Vector3(.2, .31, .1), Vector3(0, .8, .05))
+			y = .8
+		"starfish":
+			for q in 5:
+				var a := q * TAU / 5.
+				add.call(cyl(.015, .075, .30, 6), flat("#e8743a"), Vector3(.15 * sin(a), .07, .15 * cos(a)), Vector3(PI / 2, a, 0))
+			add.call(ball(.085), flat("#f08a4a"), Vector3(0, .07, 0))
+		"bottle":
+			add.call(cyl(.09, .09, .28, 10), flat("#4a9a7a"), Vector3(0, .10, 0), Vector3(PI / 2, .6, .1))
+			add.call(cyl(.03, .045, .14, 8), flat("#4a9a7a"), Vector3(.115, .115, .165), Vector3(PI / 2, .6, .1))
+			add.call(cyl(.034, .034, .05, 7), flat("#b08a5a"), Vector3(.165, .12, .24), Vector3(PI / 2, .6, .1))
+		"brass", "brass_on":
+			add.call(cyl(.19, .21, .09, 16), M.call("gold"), Vector3(0, .06, 0))
+			add.call(cyl(.16, .16, .02, 16), flat("#f0ead8"), Vector3(0, .115, 0))
+			add.call(bx(.03, .012, .26), flat("#b03028"), Vector3(0, .13, 0), Vector3(0, .9 if look == "brass_on" else 0., 0))
+			if look == "brass_on":
+				add.call(ball(.04), Boss.glow("#8ae8ff", 2.6), Vector3(.0, .15, 0))
 		"prop":
 			for q in 2:
 				add.call(bx(.24, .24, 2.4), M.call("timber"), Vector3(.16 * (1 - 2 * q), .13, 0), Vector3(0, .08 * (q * 2 - 1), 0))
@@ -774,10 +794,10 @@ func thing(look: String, p: Array, L: Dictionary, made := false) -> Dictionary:
 		"rubble", "rubble_on":
 			if look == "rubble_on": # somebody is knocking under it
 				for q in 7:
-					add.call(bx(.07, .06, .07), M.call("redst"), Vector3(1.0 * sin(q * .9 + .3), .10 + .22 * float(q % 3), 1.0 * cos(q * .9 + .3)), Vector3(q, q * .7, 0))
+					add.call(bx(.07, .06, .07), M.call("palest" if Lands.now() == 12 else "redst"), Vector3(1.0 * sin(q * .9 + .3), .10 + .22 * float(q % 3), 1.0 * cos(q * .9 + .3)), Vector3(q, q * .7, 0))
 				add.call(ball(.10), Boss.glow("#ffc070", 2.2), Vector3(.05, .52, .12))
 			for q in 9:
-				add.call(bx(.4 + .1 * (q % 3), .3 + .08 * (q % 2), .42), M.call("redst"), Vector3(.42 * sin(q * 2.4) * (1. if q < 6 else .4), .14 + (.0 if q < 6 else .28), .42 * cos(q * 2.4) * (1. if q < 6 else .4)), Vector3(q * .7, q * 1.3, .3))
+				add.call(bx(.4 + .1 * (q % 3), .3 + .08 * (q % 2), .42), M.call("palest" if Lands.now() == 12 else "redst"), Vector3(.42 * sin(q * 2.4) * (1. if q < 6 else .4), .14 + (.0 if q < 6 else .28), .42 * cos(q * 2.4) * (1. if q < 6 else .4)), Vector3(q * .7, q * 1.3, .3))
 			y = .9
 		"slipper":
 			add.call(bx(.14, .06, .30), flat("#a02c24"), Vector3(0, .05, 0))

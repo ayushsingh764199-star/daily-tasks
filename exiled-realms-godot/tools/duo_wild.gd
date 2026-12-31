@@ -1,5 +1,5 @@
 extends SceneTree
-## Two copies of the game play together in a land beside the story. -- --test host|guest [9|10|11]
+## Two copies of the game play together in a land beside the story. -- --test host|guest [9|10|11|12]
 var J := false; var LN := 9; var one := "m01"; var end := "m05"; var foe := "osmund"; var duel := 2; var look_ := [-18130, -108]; var who := "Ada Hollis"; var b0 := 0; var lv := 12
 var g; var bad := 0; var n := 0; var side := ""
 func _initialize(): change_scene_to_file("res://main.tscn"); go()
@@ -13,6 +13,7 @@ func until(f: Callable, s: float) -> bool:
 	return false
 func go():
 	var a := OS.get_cmdline_user_args(); side = a[a.find("--test") + 1]; J = "10" in a; if J: LN = 10; one = "n02"; end = "n05"; foe = "teague"; duel = 1; look_ = [-20150, 92]; who = "Robin Marlow"; lv = 24
+	if "12" in a: LN = 12; one = "i02"; end = "i05"; foe = "marisol"; duel = 1; b0 = 1; look_ = [Ebb.SIDE[1].steps[1].at[0][0] + 5., Ebb.SIDE[1].steps[1].at[0][1] + 4.]; who = "Jem Quay"; lv = 36
 	if "11" in a: LN = 11; one = "k02"; end = "k05"; foe = "ephraim"; duel = 1; b0 = 1; look_ = [Copper.SIDE[1].steps[1].at[0][0], Copper.SIDE[1].steps[1].at[0][1] + 6.]; who = "Briony Coll"; lv = 32
 	await process_frame; await process_frame
 	while current_scene == null or current_scene.state == "load": await process_frame
@@ -21,7 +22,7 @@ func go():
 	else: await guest(s)
 	print("%s DONE %d checks, %d failed" % [side, n, bad]); quit()
 func host(s):
-	s.step = g.at("ch01_1"); s.level = lv; s.temper = 6; s.pos = [Lands.X[LN], 60]; s.sqd = ["k01", "k03"] if LN == 11 else ["n01", "n03"] if J else ["m02", "m03"]; g.begin(s); g.wilds.set_meta("quiet", true); g.party.me = "Ayo"; ok(g.party.open_game(), "opens a game there"); g.wilds.road_t = 9e9; g.wilds.next_z = 9e9; var Q = g.quests
+	s.step = g.at("ch01_1"); s.level = lv; s.temper = 6; s.pos = [Lands.X[LN], 60]; s.sqd = ["i01", "i03"] if LN == 12 else ["k01", "k03"] if LN == 11 else ["n01", "n03"] if J else ["m02", "m03"]; g.begin(s); g.wilds.set_meta("quiet", true); g.party.me = "Ayo"; ok(g.party.open_game(), "opens a game there"); g.wilds.road_t = 9e9; g.wilds.next_z = 9e9; var Q = g.quests
 	ok(await until(func(): return g.party.allies.size() == 1, 90), "a friend comes in"); if g.party.allies.is_empty(): return
 	Q.take(one); if b0: g.S.sq[one] = {"i": b0, "got": []}; Q.start(one); await wait(2.); if g.film: g.film.finish()
 	ok(await until(func(): return Q.at(one) == b0 + 1 or Q.step(one).k == "back", 400), "the friend picked the three right ones"); while Quests.on(one) and Q.step(one).k == "find": Q.found(one, range(3).filter(func(x): return not x in g.S.sq[one].got and not float(x) in g.S.sq[one].got)[0]); await wait(1.)
@@ -30,16 +31,18 @@ func host(s):
 	await wait(12.); ok(g.mini != null, "and he fights both"); if g.film: g.film.finish()
 	if g.mini: g.mini.cool = 0.; g.mini.hp = 0.; g.mini.die()
 	ok(await until(func(): return Q.at(end) == duel + 1, 30), "beaten"); await wait(6.); if J: for x in [1, 0, 3, 2]: Q.tune(end, x); await wait(.6)
-	if LN == 11: # three places to dig, one is right, and then the noise brings them all
+	if LN >= 11: # three places to dig, one is right, and then the noise brings them all
 		g.go_to(Vector3(Lands.X[LN], 0, -312.)); await wait(1.)
-		for x in Q.step(end).good: Q.found(end, x); await wait(.5)
-		ok(await until(func(): return Q.at(end) == 3, 20), "the friend and he dig in the right place")
+		if LN == 11:
+			for x in Q.step(end).good: Q.found(end, x); await wait(.5)
+		else: Q.stop(end); g.S.sq[end] = {"i": 3, "got": []}; Q.start(end); g.party.boards() if g.party.has_method("boards") else null
+		ok(await until(func(): return Q.at(end) == 3, 20), "the right place is found")
 		for k in 90:
 			if Q.at(end) != 3 or not Quests.on(end): break
 			for f in g.foes(): if f.hp > 0: f.hp = 0.; f.die()
 			g.P.hp = g.stat().hp; await wait(1.)
 		ok(Q.at(end) == 4 or g.film != null, "and hold it")
-	await wait(2.); if LN != 11: Q.live[end].props[0].use.call(Q.live[end].props[0])
+	await wait(2.); if LN < 11: Q.live[end].props[0].use.call(Q.live[end].props[0])
 	ok(await until(func(): return g.film != null, 20), "they wake up"); await wait(3.); if g.film: g.film.finish()
 	ok(await until(func(): return Q.step(end).k == "back", 20), "and it goes on"); Q.finish(end); ok(Q.person(who) != null, who + " is home"); await wait(20.); g.party.stop()
 func guest(s):

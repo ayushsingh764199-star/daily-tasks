@@ -65,6 +65,9 @@ func _ready():
 		weather()
 	if B.CFG.has("mine"):
 		canyon()
+	if B.CFG.has("tide"):
+		loop_(["shell", "waves"])
+		sea(1. if B.after() else 0., 0.)
 	show_(false)
 	people()
 	if Game.I.state != "load":
@@ -105,6 +108,8 @@ func _physics_process(dt: float):
 		hum(dt)
 		rockfall(dt)
 		ears(dt)
+	if B.CFG.has("tide"):
+		surf(dt)
 ## A cap that has been waiting for somebody to walk past. You see where it will go off. The blue ones only cloud the air; the pink ones sting as well.
 func spores(dt: float):
 	var G := Game.I
@@ -129,7 +134,8 @@ func puff(p: Vector3, sting: bool):
 			Game.I.blow(0, p.x, p.z, 2.8, 0, 1, Game.stat().hp * .12, p), c)
 # --- the jungle: rain, a river that pulls, and somebody else's house ---
 static func fallen(x: float) -> float: # how far the river has gone down since the wheel was turned
-	return .5 if x < -19000. and x > -21000. and Canopy.after() else 0.
+	return .5 if x < -19000. and x > -21000. and Canopy.after() else ebb if x < -23000. and x > -25000. else 0.
+static var ebb := 3.2 # how far out the sea is, in the islands
 func weather():
 	rain = CPUParticles3D.new()
 	rain.amount = 90 if Game.I.cfg.gfx == "Very low" else 170 if Game.I.cfg.gfx == "Low" else 320
@@ -414,6 +420,125 @@ static func rails_(d: Array) -> Node3D:
 	l.distance_fade_begin = 60.
 	n.add_child(l)
 	return n
+# --- the islands: a sea that has gone out ---
+var tide_t := 40.
+var roll: MeshInstance3D # the wave that is on its way
+var roll_v := 0.
+var hit_ := false
+## 0: it is kept behind the bronze door. 1: it is back. The boats that lie on the sand and the boats that float are two sets.
+func sea(k: float, need := 5.):
+	var to: float = B.CFG.tide * (1. - k)
+	if need <= 0.:
+		level(to)
+	else:
+		var t := create_tween()
+		t.tween_method(level, ebb, to, need).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+func level(q: float):
+	ebb = q
+	for w in land.get_children():
+		if w.has_meta("water"):
+			w.position.y = -q
+	var t := get_node_or_null("Built")
+	if t:
+		var up := [load("res://mat/hullup.tres"), load("res://mat/sailup.tres")]
+		var low := [load("res://mat/hull.tres"), load("res://mat/sailc.tres")]
+		for m in t.get_children():
+			if m is MeshInstance3D and m.material_override in up:
+				m.visible = q < .9
+			elif m is MeshInstance3D and m.material_override in low:
+				m.visible = q >= .9
+func surf(dt: float):
+	var G := Game.I
+	var P := Game.P
+	var on: bool = B.after()
+	if G.state == "play" and absf(ebb - (0. if on else float(B.CFG.tide))) > .01 and G.film == null: # another save, or the film is over
+		sea(1. if on else 0., 0.)
+	loops[0].volume_db = move_toward(loops[0].volume_db, -80. if on else -14. if G.home == null else -30., dt * 24.)
+	loops[1].volume_db = move_toward(loops[1].volume_db, -80. if not on else -13. if G.home == null else -28., dt * 24.)
+	if roll:
+		roll.position.z += roll_v * dt
+		roll.position.y = -.9 + .25 * sin(Time.get_ticks_msec() * .004)
+		if not hit_ and roll.position.z > P.position.z - .6:
+			hit_ = true
+			if G.home == null and absf(roll.position.x - P.position.x) < 48. and P.jy + Game.H(P.position.x, P.position.z) < .45 and not P.air:
+				Game.fx.play("splash", .8)
+				Game.fx.burst(P.position + Vector3(0, .6, 0), 60, "#d8f4f4", 3., 1.2, .2, 2., 2)
+				G.blow(0, P.position.x, P.position.z, 2., 0, 1, Game.stat().hp * .14, P.position - Vector3(0, 0, 3.))
+		if roll.position.z > roll.get_meta("end"):
+			roll.queue_free()
+			roll = null
+	if P.dead > 0 or G.home or G.state != "play":
+		return
+	if absf(P.position.x - X(id)) > 322. or P.position.z > 206. or P.position.z < -448.: # deep water brings everybody back
+		Game.ui.say("The current is stronger than you are. It carries you home.") if Game.ui.has_method("say") else null
+		G.go_to(Vector3(Lands.HOME[id].x, 0, Lands.HOME[id].y), PI)
+		return
+	if on or roll or G.boss or G.mini or not G.fight.is_empty() or G.party.guest() or town(P.position) or P.speed < .5 or Game.H(P.position.x, P.position.z) > .45:
+		return
+	tide_t -= dt
+	if tide_t <= 0.:
+		tide_t = randf_range(45., 80.)
+		wave()
+func wave(far := 78., v := 15.):
+	var P := Game.P
+	Game.ui.tip(B.CFG.tip)
+	for k in 3:
+		get_tree().create_timer(.7 * k).timeout.connect(func(): Game.fx.play("bell", .9))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pt := func(i: int, j: int) -> Vector3: # a long back, and a lip that falls over
+		var a := j / 7.
+		return Vector3((i - 24) * 2., 2.4 * sin(a * 2.3) * (1. - .22 * absf(sin(i * .37))), -3.4 + 4.6 * a - .8 * maxf(0., a - .75) * 4. + 1.4 * sin(i * .21))
+	for i in 48:
+		for j in 7:
+			for q in [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]:
+				st.set_color(Color(1. if j > 4 else .62, 1, 1))
+				st.set_uv(Vector2((i + q[0]) * 2., (j + q[1]) * .7))
+				st.add_vertex(pt.call(i + q[0], j + q[1]))
+	st.generate_normals()
+	roll = MeshInstance3D.new()
+	roll.mesh = st.commit()
+	roll.material_override = load("res://mat/fall.tres")
+	roll.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	roll.position = Vector3(P.position.x, -.9, P.position.z - far)
+	roll.set_meta("end", P.position.z + 46.)
+	roll_v = v
+	hit_ = false
+	add_child(roll)
+## A small boat that lies in the sand, a long way from any water, with its lantern lit.
+static func boat_(d: Array) -> Node3D:
+	var n := Node3D.new()
+	var put := func(size: Vector3, mat: String, p: Vector3, r := Vector3.ZERO):
+		var m := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = size
+		m.mesh = b
+		m.material_override = load("res://mat/%s.tres" % mat)
+		m.position = p
+		m.rotation = r
+		n.add_child(m)
+	for s in [-1., 1.]:
+		for k in 5:
+			var z := (k - 2) * .92
+			var w: float = [.52, .74, .80, .66, .30][k]
+			for q in 3:
+				put.call(Vector3(.07, .27, 1.02), "wood", Vector3(s * (w * (.62 + .19 * q)), .18 + .24 * q, z), Vector3(0, s * [-.24, -.12, .06, .26, .40][k], -s * (.62 - .2 * q)))
+		put.call(Vector3(.08, .08, 3.6), "azure", Vector3(s * .74, .84, -.2), Vector3(0, s * .04, 0))
+	put.call(Vector3(.8, .08, 4.2), "timber", Vector3(0, .10, 0))
+	for z in [-1.0, .5]:
+		put.call(Vector3(1.42, .06, .28), "wood", Vector3(0, .58, z))
+	put.call(Vector3(.10, 2.3, .10), "timber", Vector3(0, 1.2, 1.9), Vector3(-.1, 0, 0))
+	put.call(Vector3(.20, .28, .20), "lit", Vector3(0, 2.15, 1.74))
+	n.rotation = Vector3(.04, .5, .16)
+	var l := OmniLight3D.new()
+	l.light_color = Color("#a8f0ff")
+	l.light_energy = 2.0
+	l.omni_range = 8.
+	l.position = Vector3(0, 2.0, 1.5)
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 60.
+	n.add_child(l)
+	return n
 ## Two wet feet, again and again, off between the ferns.
 static func steps_(d: Array) -> Node3D:
 	var n := Node3D.new()
@@ -559,7 +684,7 @@ static func roads():
 				continue
 			var o := {key: 1, "mark": true, "y": 2.2, "c": Lands.GLOW[i]}
 			if n == 0:
-				o.node = rails_(d) if b.CFG.has("mine") else steps_(d) if b.CFG.has("rain") else trail(d)
+				o.node = rails_(d) if b.CFG.has("mine") else boat_(d) if b.CFG.has("tide") else steps_(d) if b.CFG.has("rain") else trail(d)
 			G.prop(d[1], d[2], d[3], func(_p): ride_over(i), o)
 		var d0: Array = b.CFG.door[0]
 		if is_instance_valid(at.get(i)) and not G.props.any(func(p): return p.o.has("back%d" % (20 + i))):
