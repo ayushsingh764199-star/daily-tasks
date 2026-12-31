@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.25.0, 31 December 2026. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.26.0, 31 December 2026. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -9,12 +9,16 @@ Version 0.25.0, 31 December 2026. The order of work is in `PLAN.md`. Follows `07
 | 2 | Local Wi-Fi rooms: 2, then 4, then 8 players, AI fills empty places | One open world for up to 8 (0.15.0), with companions in the empty places. Tested with four copies on one computer. **Gate still open:** needs real phones |
 | 3 | All eight heroes with their own models, moves and weapons | Playable (0.11.0): seven new models, seven weapon families in six forms, 28 special attacks, voices. Personal quests: 0.23.0. Armour looks since 0.22.0. Old note: armour looks for the seven, skill trees |
 | 4 | Regions and guardians 1 to 5 | Guardians 1 to 8 are built, and Aurevon (phase 6). Cherry Blossom Valley with Vespera (0.12.0) and the Lava Caldera with the Bellkeeper (0.13.0) are built. The Crystal Underworld with Nyx came in 0.16.0, the Sunscorched Desert with the Forgotten King in 0.17.0, Blackwater Swamp with the Puppeteer in 0.18.0, Frost Peaks with Abaddon in 0.19.0, the Cursed Wasteland with the Unborn God in 0.20.0. Not built: the valley and caldera weapons and armour from the kit |
-| 5 | Other regions, all 46 NPCs, 48 weapons, 240 armour pieces, guardians 5 to 8 | 48 weapons and 240 pieces are in (0.22.0). Luminous Mushroom Grove (0.24.0) and Emerald Jungle (0.25.0); four regions are missing |
+| 5 | Other regions, all 46 NPCs, 48 weapons, 240 armour pieces, guardians 5 to 8 | 48 weapons and 240 pieces are in (0.22.0). Luminous Mushroom Grove (0.24.0) Emerald Jungle (0.25.0) and Shattered Badlands (0.26.0); three regions are missing |
 | 6 | Sovereign's Exile, Aurevon, endings (plan for the last battle: `FINALE.md`), New Game+ | The Exile, Aurevon, the last battle and the end are built (0.21.0). New Game+ is only the simple "Walk the exile again"; more in part 10 |
 | 7 | Final art, sound, speed, store checks | Not started |
 
 ## Tested
 
+- 0.26.0: `tools/t_wild.gd` for the Shattered Badlands: the houses, people, inn, a night attack, all 16 quests from the first step to the last by jumping from place to place, Ephraim lost once and won once, falling rocks (they hurt, whoever steps out is not touched), the listening stones (running wakes one, creeping and slow walking do not, nobody listens after the story), both ways in, that every quest object has a shape, and old saves. `tools/qtest.gd` played the same 16 through the buttons. `tools/duo_wild.gd -- --test host 11`: a friend finds the safe way, meets Ephraim, holds the shaft, sees the film and is paid, 24 checks.
+- 0.26.0: all of `tools/tests.gd`: 10,467 checks, 0 failed.
+- 0.26.0: Ephraim at level 28 with the gear he asks for (temper 8): the test script won 7 of 8 at strength 0.73; with temper 6, 4 of 8. `tools/budget.gd`: 5 places on all four settings, all inside the limits.
+- 0.26.0 not tested: walking through a quest in real time, a real phone, how the voices, the music and the canyon sound.
 - 0.25.0: `tools/t_wild.gd` now checks every land beside the story. For the Emerald Jungle: the houses, people, inn, a night attack, all 16 quests from the first step to the last by jumping from place to place, Teague lost once and won once, the rain, the pull of the river, the leopard (whoever stays must fight, whoever leaves is let go), that the rain stops and the river is lower afterwards, and old saves. `tools/qtest.gd` played the same 16 through the buttons. `tools/duo_wild.gd -- --test host 10`: a friend picks the herbs, meets Teague, sees the film and is paid, 22 checks.
 - 0.25.0: Teague at level 20 with the gear he asks for (temper 8): the test script won 9 of 10 at strength 0.80, with 13 to 26% health left at the worst moment; with temper 6, 5 of 6. `tools/budget.gd`: 5 places on all four settings, all inside the limits.
 - 0.25.0 not tested: walking through a quest in real time, a real phone, how the voices, the music and the rain sound.

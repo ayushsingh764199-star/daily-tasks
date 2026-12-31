@@ -1,5 +1,14 @@
 # Changes
 
+## 0.26.0 (part 9e: the Shattered Badlands)
+- **A third land beside the story, for level 28 and up.** Red cliffs, stone arches, twisted junipers, a new river full of red dust, rails that lead to a stepped quarry. Go to the Lava Caldera, east of Emberforge, and follow the old rails into the hill. When the Emerald Jungle is saved, there is a second way: the crack in its east. 15 places to find, waystones and chests.
+- **Copperledge**: a mining town with green copper roofs on two ledges, where everybody whispers. 26 houses, all open, more than 50 people with their own lives, an inn, a gem house and night attacks. Old Garrick, Vela and Daven come from the design kit.
+- **16 side quests.** The first five tell one story, about five miners under the hill. The three from the kit are in it: Broken Track, Gem of the Quarry, Cliffside Rescue.
+- **Ephraim Coll**, a small villain with his own film, sad story, voice and five attacks. At the end five people come home and the town becomes loud for good. The town bows, and there is a smell of salt.
+- **This land listens.** Stone figures with big ears stand beside the roads. Run past one and it wakes a Mineral Sentinel. Crouch or walk slowly and it sleeps on. When dust falls and a ring appears on the ground, step out of it: rocks are coming.
+- New creatures: Mineral Sentinels, Geomancer Scorpions, and lizards and vultures who harm nobody.
+- One new piece of music, the sound of the canyon, three films and 84 new spoken lines. Friends can play all of it with you.
+
 ## 0.25.0 (part 9d: the Emerald Jungle)
 - **A second land beside the story, for level 20 and up.** Trees as high as towers, lianas, ferns, broken old walls, a river, four waterfalls, and rain that has not stopped for seven years. In the Haunted Forest, at the road into Lantern Hollow, follow the shining wet footprints. 15 places to find, 8 waystones, 14 chests.
 - **Canopy Crossing**: a town on pillars in the middle of the river, with four rope bridges. 25 houses, all open, more than 50 people with their own lives, an inn, a clinic, a covered market, and night attacks. Tala, Jori and Mina come from the design kit.

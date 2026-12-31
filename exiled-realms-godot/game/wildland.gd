@@ -13,6 +13,8 @@ var loops := [] # rain on the leaves, and the jungle when it is glad
 var cat: Beast # whose house this is
 var cat_t := 30.
 var cat_o := Vector3.ZERO
+var rock_t := 26.
+var ear_t := {} # which stones are awake, and for how long
 var haze := 0. # 1: he can hardly see
 var puff_t := 14.
 var home_ := false # are the ones who came back already here?
@@ -61,6 +63,8 @@ func _ready():
 		add_child(l)
 	if B.CFG.has("rain"):
 		weather()
+	if B.CFG.has("mine"):
+		canyon()
 	show_(false)
 	people()
 	if Game.I.state != "load":
@@ -97,6 +101,10 @@ func _physics_process(dt: float):
 		sound(dt)
 		current(dt)
 		prowl(dt)
+	if B.CFG.has("mine"):
+		hum(dt)
+		rockfall(dt)
+		ears(dt)
 ## A cap that has been waiting for somebody to walk past. You see where it will go off. The blue ones only cloud the air; the pink ones sting as well.
 func spores(dt: float):
 	var G := Game.I
@@ -149,7 +157,13 @@ func weather():
 	q.material = m
 	rain.mesh = q
 	add_child(rain)
-	for n in ["rain", "jungle"]:
+	loop_(["rain", "jungle"])
+	for f in data_[id].falls:
+		fall_(f)
+	calm(B.after())
+## Sounds that go on all the time, and water that can be heard from far away.
+func loop_(names: Array):
+	for n in names:
 		var a := AudioStreamPlayer.new()
 		var s: AudioStreamOggVorbis = load("res://audio/sfx/x_%s.ogg" % n)
 		s.loop = true
@@ -159,20 +173,19 @@ func weather():
 		add_child(a)
 		a.play()
 		loops.append(a)
-	for f in data_[id].falls:
-		var a := AudioStreamPlayer3D.new()
-		var s: AudioStreamOggVorbis = load("res://audio/sfx/x_falls.ogg")
-		s.loop = true
-		a.stream = s
-		a.bus = "Sfx"
-		a.unit_size = 9.
-		a.max_distance = 80.
-		a.position = Vector3(f[0], 4., f[1])
-		a.set_meta("hall", f[1] < -300.)
-		add_child(a)
-		a.play()
-		loops.append(a)
-	calm(B.after())
+func fall_(f: Array):
+	var a := AudioStreamPlayer3D.new()
+	var s: AudioStreamOggVorbis = load("res://audio/sfx/x_falls.ogg")
+	s.loop = true
+	a.stream = s
+	a.bus = "Sfx"
+	a.unit_size = 9.
+	a.max_distance = 80.
+	a.position = Vector3(f[0], 4., f[1])
+	a.set_meta("hall", f[1] < -300.)
+	add_child(a)
+	a.play()
+	loops.append(a)
 ## The wheel has been turned: no rain, no falls over the Sanctuary, and half a metre less river.
 func calm(on: bool):
 	if rain:
@@ -298,6 +311,109 @@ func crouch(yaw_: float, need := 5.):
 		else:
 			cat.to = cat.position + (cat.position - P.position).normalized() * 30.
 			cat.run = 3., "#d8e850")
+# --- the badlands: a canyon that holds its breath ---
+func canyon():
+	loop_(["canyon", "tools"])
+	for f in data_[id].falls:
+		fall_(f)
+func hum(dt: float):
+	var on: bool = Game.I.home == null
+	loops[0].volume_db = move_toward(loops[0].volume_db, -13. if on else -30., dt * 20.)
+	loops[1].volume_db = move_toward(loops[1].volume_db, (-15. if town(Game.P.position) else -27.) if on and B.after() else -60., dt * 20.)
+## Dust first, then a ring on the ground, and then the rocks.
+func rockfall(dt: float):
+	var G := Game.I
+	var P := Game.P
+	if G.state != "play" or G.boss or G.mini or G.home or not G.fight.is_empty() or P.dead > 0 or G.party.guest() or town(P.position) or P.speed < .5:
+		return
+	rock_t -= dt
+	if rock_t <= 0.:
+		rock_t = randf_range(26., 55.)
+		drop(P.position + P.vel * randf_range(.6, 1.4))
+		if randf() < .5:
+			drop(P.position + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6)))
+func drop(p: Vector3, need := 1.7):
+	var y := Game.H(p.x, p.z)
+	var l := []
+	for k in 5: # they are there from the start, only very high up
+		var m := MeshInstance3D.new()
+		m.mesh = load("res://world/rock.res")
+		m.scale = Vector3.ONE * randf_range(.35, .8)
+		m.rotation = Vector3(randf() * 6., randf() * 6., randf() * 6.)
+		m.position = Vector3(p.x + randf_range(-1.3, 1.3), y + 24. + k * 1.6, p.z + randf_range(-1.3, 1.3))
+		add_child(m)
+		l.append(m)
+		var t := m.create_tween()
+		t.tween_interval(maxf(.01, need - .55 + k * .05))
+		t.tween_property(m, "position:y", y + .1, .55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		t.tween_interval(2.4)
+		t.tween_property(m, "position:y", y - 1.2, 1.)
+		t.tween_callback(m.queue_free)
+	Game.fx.play("stone" if Game.fx.has_method("stone") else "slam", 1.7)
+	Game.fx.burst(Vector3(p.x, y + 7., p.z), 40, "#d0a080", 1.2, 1.4, .16, 2.4, 2)
+	Game.fx.warn(0, p.x, p.z, 2.5, 0, need, 1, func():
+		Game.fx.play("slam", .8)
+		Game.fx.burst(Vector3(p.x, y + .4, p.z), 60, "#c89070", 3.4, 1.2, .24, 1.6, 3)
+		if Vector2(Game.P.position.x - p.x, Game.P.position.z - p.z).length() < 2.5:
+			Game.ui.tip(B.CFG.tip)
+		Game.I.blow(0, p.x, p.z, 2.5, 0, 1, Game.stat().hp * .16, p), "#ffb070")
+## Whoever runs past a stone that listens, wakes it. Whoever creeps does not. When the five are home, nobody listens any more.
+func ears(dt: float):
+	var G := Game.I
+	var P := Game.P
+	for k in ear_t.keys():
+		ear_t[k] -= dt
+		if ear_t[k] <= 0.:
+			ear_t.erase(k)
+	if B.after() or G.state != "play" or G.boss or G.mini or G.home or P.dead > 0 or G.party.guest() or P.speed < 3.2 or P.crouch:
+		return
+	for k in B.EARS.size():
+		if not ear_t.has(k) and Vector2(P.position.x - B.EARS[k][0], P.position.z - B.EARS[k][1]).length() < 11.:
+			wake(k)
+func wake(k: int):
+	var e: Array = B.EARS[k]
+	ear_t[k] = 150.
+	Game.ui.tip(B.CFG.tip)
+	Game.fx.play("whisper", .6)
+	Game.fx.burst(Vector3(e[0], Game.H(e[0], e[1]) + 2.6, e[1]), 40, "#ffb070", 1.6, 1.2, .14, 1.6, 0)
+	var to := Vector2(Game.P.position.x - e[0], Game.P.position.z - e[1]).normalized() * 2.4
+	Game.I.spawn("orer", e[0] + to.x, e[1] + to.y, Game.I.foe_level(Lands.FOE[id]), true)
+## Two rails that go into the hill, and a cart that nobody has fetched.
+static func rails_(d: Array) -> Node3D:
+	var n := Node3D.new()
+	var o := Vector3(d[1], Game.H(d[1], d[2]), d[2])
+	var put := func(size: Vector3, mat: String, p: Vector3, r := Vector3.ZERO):
+		var m := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = size
+		m.mesh = b
+		m.material_override = load("res://mat/%s.tres" % mat)
+		m.position = p
+		m.rotation = r
+		n.add_child(m)
+	for k in 11:
+		var z := (k - 5) * .8
+		put.call(Vector3(1.7, .10, .24), "timber", Vector3(0, Game.H(o.x, o.z + z) - o.y + .05, z), Vector3(0, .06 * sin(k * 2.1), 0))
+	for k in 5:
+		var a := (k - 2.5) * 1.6
+		var ya := Game.H(o.x, o.z + a) - o.y
+		var yb := Game.H(o.x, o.z + a + 1.6) - o.y
+		for s in [-1., 1.]:
+			put.call(Vector3(.08, .10, 1.64), "iron", Vector3(s * .52, (ya + yb) / 2 + .14, a + .8), Vector3(-atan2(yb - ya, 1.6), 0, 0))
+	for s in [-1., 1.]:
+		put.call(Vector3(.3, 3.4, .3), "timber", Vector3(s * 1.7, 1.5, -4.2), Vector3(0, 0, s * .06))
+	put.call(Vector3(4.2, .34, .36), "timber", Vector3(0, 3.2, -4.2), Vector3(0, 0, .03))
+	put.call(Vector3(3.0, 3.0, .2), "dark", Vector3(0, 1.5, -4.5))
+	put.call(Vector3(1.1, .7, 1.6), "iron", Vector3(2.6, .55, -1.), Vector3(.1, .7, .5))
+	var l := OmniLight3D.new()
+	l.light_color = Color("#ffc47a")
+	l.light_energy = 2.2
+	l.omni_range = 9.
+	l.position = Vector3(0, 2.2, -2.8)
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 60.
+	n.add_child(l)
+	return n
 ## Two wet feet, again and again, off between the ferns.
 static func steps_(d: Array) -> Node3D:
 	var n := Node3D.new()
@@ -431,16 +547,24 @@ func back():
 static func roads():
 	var G := Game.I
 	for b in Lands.EXTRA:
-		var d: Array = b.CFG.door[0]
 		var i: int = b.N
-		if not G.props.any(func(p): return p.o.has("wild%d" % i)) and G.S.step >= G.at("prologue_2"):
-			var o := {"wild%d" % i: 1, "mark": false}
-			if Lands.of(d[1]) == 0:
-				o.merge({"mark": true, "y": 2.2, "c": Lands.GLOW[i], "node": steps_(d) if b.CFG.has("rain") else trail(d)}, true)
+		for n in b.CFG.door.size():
+			var d: Array = b.CFG.door[n]
+			var key := "wild%d" % i if n == 0 else "wild%d_%d" % [i, n]
+			if n and not Lands.EXTRA[Lands.of(d[1]) - Lands.STORY].after(): # another save may have opened it
+				for p in G.props.filter(func(p): return p.o.has(key)):
+					G.unprop(p)
+				continue
+			if G.S.step < G.at("prologue_2") or not Lands.ready_(d[1]) or G.props.any(func(p): return p.o.has(key)):
+				continue
+			var o := {key: 1, "mark": true, "y": 2.2, "c": Lands.GLOW[i]}
+			if n == 0:
+				o.node = rails_(d) if b.CFG.has("mine") else steps_(d) if b.CFG.has("rain") else trail(d)
 			G.prop(d[1], d[2], d[3], func(_p): ride_over(i), o)
+		var d0: Array = b.CFG.door[0]
 		if is_instance_valid(at.get(i)) and not G.props.any(func(p): return p.o.has("back%d" % (20 + i))):
 			G.prop(Lands.GATE[i].x + 2.6, Lands.GATE[i].z + 3., "Ride back to Hearthcross", func(_p): Valley.ride_back(), {"back%d" % (20 + i): 1, "mark": false})
-			G.prop(Lands.GATE[i].x - 2.6, Lands.GATE[i].z + 3., "Go back to the Haunted Forest", func(_p): Game.ui.fade_in(func(): G.go_to(Vector3(d[1], 0, d[2] + 4.), 0.); G.setup(); G.music()), {"back%d" % (20 + i): 1, "mark": false})
+			G.prop(Lands.GATE[i].x - 2.6, Lands.GATE[i].z + 3., b.CFG.get("from", "Go back to the Haunted Forest"), func(_p): Game.ui.fade_in(func(): G.go_to(Vector3(d0[1], 0, d0[2] + 4.), 0.); G.setup(); G.music()), {"back%d" % (20 + i): 1, "mark": false})
 ## A row of small lights that lead off between the trees.
 static func trail(d: Array) -> Node3D:
 	var n := Node3D.new()

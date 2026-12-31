@@ -704,7 +704,7 @@ func foes(L: Dictionary, kinds: Array, c: Vector3, lv: int, r: float, on_ := tru
 			x = c.x + sin(a) * r * .5
 			z = c.z + cos(a) * r * .5
 		var big := i == kinds.size()
-		var k: String = kinds[i] if not big else boss[0] if boss[0] in ["sentry", "crawler", "hollow", "echo", "threadling", "cwolf", "sentinel", "stalker", "husk", "sandsentry", "croc", "marion", "drowner", "hound", "wail", "rime", "withered", "voidling", "graven", "clicker", "sporeling", "viner", "hornwasp"] else "wolf" if boss[0].begins_with("wolf") else "revenant" if boss[0] == "revenant" else "raider"
+		var k: String = kinds[i] if not big else boss[0] if boss[0] in ["sentry", "crawler", "hollow", "echo", "threadling", "cwolf", "sentinel", "stalker", "husk", "sandsentry", "croc", "marion", "drowner", "hound", "wail", "rime", "withered", "voidling", "graven", "clicker", "sporeling", "viner", "hornwasp", "orer", "geoscorp"] else "wolf" if boss[0].begins_with("wolf") else "revenant" if boss[0] == "revenant" else "raider"
 		var f := Foe.new().setup(k, x, z, Game.I.foe_level(lv + 2) if not big else Game.rival(lv), on_)
 		if big:
 			f.grow(boss)
@@ -750,6 +750,39 @@ func thing(look: String, p: Array, L: Dictionary, made := false) -> Dictionary:
 		"paw":
 			for q in [[0, 0, .13], [-.12, .16, .06], [0, .2, .06], [.12, .16, .06]]:
 				add.call(cyl(q[2], q[2], .02), flat("#2a1c12"), Vector3(q[0], .03, q[1]))
+		"prop":
+			for q in 2:
+				add.call(bx(.24, .24, 2.4), M.call("timber"), Vector3(.16 * (1 - 2 * q), .13, 0), Vector3(0, .08 * (q * 2 - 1), 0))
+			add.call(bx(.24, .24, 2.2), M.call("timber"), Vector3(0, .37, .05), Vector3(0, -.05, 0))
+		"spike":
+			add.call(bx(1.6, .10, .24), M.call("timber"), Vector3(0, .05, 0))
+			for q in [-1., 1.]:
+				add.call(cyl(.045, .05, .22, 6), M.call("iron"), Vector3(q * .52, .20, 0))
+				add.call(bx(.075, .10, 3.2), M.call("iron"), Vector3(q * .52, .14, 0))
+			y = .9
+		"post_hand", "post_bare":
+			for q in [-1.1, 1.1]:
+				add.call(bx(.26, 2.6, .26), M.call("timber"), Vector3(q, 1.2, 0))
+			add.call(bx(2.9, .28, .3), M.call("timber"), Vector3(0, 2.55, 0))
+			add.call(bx(1.9, 2.3, .12), flat("#0a0706"), Vector3(0, 1.15, -.12))
+			if look == "post_hand": # five fingers of chalk
+				add.call(bx(.13, .13, .02), flat("#f0ece0"), Vector3(1.1, 1.50, .14))
+				for q in 4:
+					add.call(bx(.024, .12, .02), flat("#f0ece0"), Vector3(1.055 + .031 * q, 1.62, .14))
+				add.call(bx(.024, .09, .02), flat("#f0ece0"), Vector3(1.02, 1.52, .14), Vector3(0, 0, .8))
+			y = 2.2
+		"rubble", "rubble_on":
+			if look == "rubble_on": # somebody is knocking under it
+				for q in 7:
+					add.call(bx(.07, .06, .07), M.call("redst"), Vector3(1.0 * sin(q * .9 + .3), .10 + .22 * float(q % 3), 1.0 * cos(q * .9 + .3)), Vector3(q, q * .7, 0))
+				add.call(ball(.10), Boss.glow("#ffc070", 2.2), Vector3(.05, .52, .12))
+			for q in 9:
+				add.call(bx(.4 + .1 * (q % 3), .3 + .08 * (q % 2), .42), M.call("redst"), Vector3(.42 * sin(q * 2.4) * (1. if q < 6 else .4), .14 + (.0 if q < 6 else .28), .42 * cos(q * 2.4) * (1. if q < 6 else .4)), Vector3(q * .7, q * 1.3, .3))
+			y = .9
+		"slipper":
+			add.call(bx(.14, .06, .30), flat("#a02c24"), Vector3(0, .05, 0))
+			add.call(ball(.085), flat("#a02c24"), Vector3(0, .09, .09))
+			add.call(ball(.04), flat("#f0e4d0"), Vector3(0, .17, .12))
 		"coil":
 			for q in 3:
 				var tr := TorusMesh.new()
@@ -887,7 +920,7 @@ func thing(look: String, p: Array, L: Dictionary, made := false) -> Dictionary:
 				add.call(ball([.9, .7, .75, .5, .55][i]), flat("#e8eef6", .8), Vector3([0, -.8, .8, -.3, .5][i], .1, [0, .2, .1, .7, .6][i]))
 			add.call(bx(.9, 1.5, .1), M.call("wood"), Vector3(0, .8, -.35), Vector3(-.12, 0, .06))
 			y = 2.
-		"stone", "mirror", "star":
+		"stone", "mirror", "star", "valve":
 			add.call(cyl(.42, .55, .8, 9), M.call("dstone"), Vector3(0, .4, 0))
 			var arm := Node3D.new()
 			arm.name = "arm"
@@ -899,8 +932,17 @@ func thing(look: String, p: Array, L: Dictionary, made := false) -> Dictionary:
 				var n: MeshInstance3D = Game.I.shape(m, mt_, q)
 				n.rotation = e
 				to.add_child(n)
-			var col: String = {"stone": "#ffc45a", "mirror": "#bfe0ff", "star": "#8ad8ff"}[look]
-			if look == "mirror":
+			var col: String = {"stone": "#ffc45a", "mirror": "#bfe0ff", "star": "#8ad8ff", "valve": "#ffc45a"}[look]
+			if look == "valve":
+				put.call(arm, cyl(.09, .12, 1.0, 9), M.call("iron"), Vector3(0, .5, 0))
+				var wt := TorusMesh.new()
+				wt.inner_radius = .34
+				wt.outer_radius = .44
+				put.call(arm, wt, M.call("iron"), Vector3(0, 1.1, .06), Vector3(PI / 2, 0, 0))
+				for q in 3:
+					put.call(arm, cyl(.03, .03, .78, 6), M.call("iron"), Vector3(0, 1.1, .06), Vector3(0, 0, q * PI / 3))
+				put.call(lit, ball(.09), Boss.glow(col, 2.6), Vector3(0, 1.49, .10))
+			elif look == "mirror":
 				put.call(arm, bx(.9, 1.3, .08), M.call("iron"), Vector3(0, 1.5, 0))
 				put.call(arm, bx(.76, 1.14, .02), flat("#9db4c4", .12), Vector3(0, 1.5, .05))
 				put.call(lit, bx(.74, 1.1, .02), Boss.glow(col, 1.6), Vector3(0, 1.5, .065))
@@ -988,6 +1030,8 @@ func thing(look: String, p: Array, L: Dictionary, made := false) -> Dictionary:
 	var o := {"node": g, "y": y, "mark": not made and look != "ring", "c": "#8ad0ff"}
 	o["made" if made else "sq"] = 1
 	var d := Game.I.prop(p[0], p[1], null if made else "", Callable(), o)
+	if look == "spike": # it lies along the track
+		g.rotation.x = atan2(Game.H(p[0], p[1] - 1.) - Game.H(p[0], p[1] + 1.), 2.)
 	if look == "boat":
 		g.position.y = maxf(g.position.y, -.56)
 	if L.has("props"):

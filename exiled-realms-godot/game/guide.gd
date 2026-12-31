@@ -1,6 +1,7 @@
 class_name Guide
 ## Everything that tells the player what to do: first-time hints, the guide page and the side quest page.
 const TIPS := {
+	"badland": ["Walk softly", "Stone figures with big ears stand beside the roads. Whoever runs past one wakes it. Crouch, or walk slowly, and it stays asleep. When dust falls and a ring appears on the ground, step out of it: rocks are coming. This land is beside the story: come when you are about level 28.", "trail"],
 	"jungle": ["Listen before you draw your weapon", "When a leopard crouches, you are standing in its house. Walk out of the ring and it lets you go. Stay, and it comes. The river pulls you along to the east. This land is beside the story: come when you are about level 20.", "trail"],
 	"grove": ["Not everything that glows", "Look at the foot of a mushroom: a ring is good, a cup is bad. A ring on the ground means that a cap is about to burst. Blue clouds only hide things for a moment. Pink ones sting: walk out of the ring. This land is beside the story. Come back whenever you like.", "trail"],
 	"exile": ["The end of the road", "There is only cloud under the bridges. If you fall, the Echo puts you back on the road, and it hurts a little. All eight heroes go together now: you choose one, and the phone or your friends play the others.", "trail"],

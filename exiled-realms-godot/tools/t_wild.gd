@@ -35,6 +35,14 @@ func land(b):
 		g.go_to(Vector3(X - 6., 0, -150.)); await wait(5); for f in g.foes(): f.gone()
 		W.crouch(PI, 1.5); ok(W.cat != null, "a leopard crouches"); await wait(110); ok(g.foes().any(func(f): return f.type == "leopard"), "whoever stays in its house has to fight"); for f in g.foes(): f.gone()
 		g.go_to(Vector3(X - 6., 0, -150.)); W.crouch(PI, 1.5); ok(W.cat != null, "it says so again"); g.P.position += Vector3(0, 0, 14.); await wait(110); ok(not g.foes().any(func(f): return f.type == "leopard") and (W.cat == null or not W.cat.hold), "whoever walks out of the ring is let go"); if W.cat: W.cat.queue_free(); W.cat = null
+	if b.CFG.has("mine"):
+		ok(W.loops.size() == 2 + Wildland.data_[i].falls.size(), "the canyon and the falls can be heard"); g.go_to(Vector3(X - 6., 0, -150.)); await wait(5); for f in g.foes(): f.gone()
+		g.P.inv = 0.; W.drop(g.P.position, 1.2); for k in 100: await T.physics_frame
+		ok(g.P.hp < g.stat().hp and g.P.hp > g.stat().hp * .5, "falling rocks hurt, but not much (%.2f)" % (g.P.hp / g.stat().hp)); g.P.hp = g.stat().hp; W.drop(g.P.position + Vector3(9, 0, 0), 1.2); for k in 100: await T.physics_frame
+		ok(g.P.hp >= g.stat().hp * .99, "whoever steps out of the ring is not touched"); await wait(200)
+		ok(b.EARS.size() >= 5 and b.EARS.all(func(e): return g.wet(e[0], e[1]) < .1 and g.H(e[0], e[1]) < 30.), "%d stones that listen" % b.EARS.size()); var e: Array = b.EARS[0]; W.ear_t.clear(); for f in g.foes(): f.gone()
+		g.go_to(Vector3(e[0], 0, e[1] + 6.)); await wait(3); g.P.crouch = true; g.P.speed = 6.; W.ears(.1); ok(W.ear_t.is_empty(), "whoever creeps past wakes nobody"); g.P.crouch = false; g.P.speed = 2.; W.ears(.1); ok(W.ear_t.is_empty(), "whoever walks softly wakes nobody")
+		g.P.speed = 6.; W.ears(.1); ok(W.ear_t.has(0) and g.foes().any(func(f): return f.type == "orer"), "whoever runs past wakes the stone"); var c0: int = g.foes().size(); W.ears(.1); ok(g.foes().size() == c0, "but only one of them"); for f in g.foes(): f.gone()
 	# a night attack
 	g.go_to(Vector3(X, 0, 30.)); g.start_raid(); await wait(5); ok(g.fight.size() and int(g.fight.land) == i and g.foes().filter(func(f): return f.hp > 0).size() >= 3, "%s can be attacked at night" % Lands.TOWN[i]); for k in 60 * 40:
 		await wait(1); if g.fight.is_empty(): break
@@ -49,6 +57,7 @@ func land(b):
 			var st: Dictionary = q.steps[n]; if not Quests.on(q.id) or Q.at(q.id) != n: ok(false, "%s stands at step %s, not %d" % [q.id, Q.at(q.id) if Quests.on(q.id) else "-", n]); break
 			ok(Guide.HOW.has(st.k), st.k + " has instructions"); var to: Vector3 = Q.target(q.id); ok(Lands.of(to.x) == i and g.wet(to.x, to.z) < (3. if st.k == "fish" else .5), "%s %d is on dry ground in its land" % [q.id, n]); if st.k != "duel": g.go_to(Vector3(to.x + 1., 0, to.z + 1.)) # there he is already
 			await wait(3); g.S.level = 60
+			if st.has("look") and st.look != "none" and st.k != "fish" and Q.live.has(q.id) and Q.live[q.id].has("props"): ok(Q.live[q.id].props.all(func(p): return not p.o.has("node") or not is_instance_valid(p.o.node) or p.o.node.get_child_count() > 0), "%s %d: every object can be seen (%s)" % [q.id, n, st.look])
 			match st.k:
 				"find":
 					if st.has("good"):
@@ -97,7 +106,9 @@ func land(b):
 					ok(g.film != null and g.film.shots.size() >= 3, "%s: the film “%s” plays" % [q.id, st.film]); if g.film: for x in g.film.shots.size(): await wait(3); if g.film: g.film.next()
 			await wait(4); ok(not Quests.on(q.id) or Q.at(q.id) == n + 1, "%s step %d (%s) can be done" % [q.id, n, st.k])
 		Q.finish(q.id); await wait(4); ok(Quests.fin(q.id), q.id + " is finished")
-	ok(g.S.step == step0, "the story itself has not moved"); ok(b.after() and b.stage() == 2, nm + ": it is over"); ok(b.HOME.all(func(x): return Q.person(x[1]) != null), "whoever was away has come home"); if b.CFG.has("rain"): ok(not W.rain.emitting and g.wet(X + 8., -319.) < .3 and Wildland.fallen(X) > .4, "the rain has stopped and the river is lower"); ok(b.WHO.keys().all(func(x): return Trials.beaten(x) and x in Trials.open_()), "the villain can be challenged again")
+	ok(g.S.step == step0, "the story itself has not moved"); ok(b.after() and b.stage() == 2, nm + ": it is over"); ok(b.HOME.all(func(x): return Q.person(x[1]) != null), "whoever was away has come home"); if b.CFG.has("rain"): ok(not W.rain.emitting and g.wet(X + 8., -319.) < .3 and Wildland.fallen(X) > .4, "the rain has stopped and the river is lower"); if b.CFG.has("mine"): W.ear_t.clear(); g.go_to(Vector3(b.EARS[0][0], 0, b.EARS[0][1] + 6.)); await wait(3); g.P.speed = 6.; W.ears(.1); ok(W.ear_t.is_empty(), "nobody listens any more")
+	if b.CFG.door.size() > 1: g.go_to(Vector3(b.CFG.door[1][1] + 2., 0, b.CFG.door[1][2] + 2.)); await wait(30); ok(free_(b.CFG.door[1][1], b.CFG.door[1][2] + 1.5) and g.wet(b.CFG.door[1][1], b.CFG.door[1][2]) < .1, nm + ": the second way in stands free"); W.roads(); var d1: Array = g.props.filter(func(p): return p.o.has("wild%d_1" % i)); ok(d1.size() == (1 if Lands.book(Lands.of(b.CFG.door[1][1])).after() else 0), "it opens when the other land is saved"); g.S.sqd.append(Lands.book(Lands.of(b.CFG.door[1][1])).SIDE[4].id); W.roads(); d1 = g.props.filter(func(p): return p.o.has("wild%d_1" % i)); ok(d1.size() == 1, "and there it is"); if d1.size(): d1[0].use.call(d1[0]); await wait(30); ok(Lands.now() == i, "and it leads here")
+	ok(b.WHO.keys().all(func(x): return Trials.beaten(x) and x in Trials.open_()), "the villain can be challenged again")
 	for f in fk: ok(Lands.book(i).AFTER.size() == 8 and Lands.book(i).TOPIC[1].size() == 6, "people talk about it afterwards"); break
 	var L: Array = Pages.seen(); for k in b.FILMS: ok(L.any(func(x): return x[0] == b.FILMS[k][0]), "“%s” can be watched again" % b.FILMS[k][0])
 	for sh in Lands.reel(i).arrive() + b.FILMS.keys().reduce(func(a, k): return a + Lands.reel(i).film(k), []) + b.WHO.keys().reduce(func(a, k): return a + Lands.reel(i).meet(k, Vector3(X, 0, 0), 0.), []): if sh.text != "": ok(Voice.has(Voice.key(sh.get("by", "Story"), sh.text)), "spoken: " + sh.text)
