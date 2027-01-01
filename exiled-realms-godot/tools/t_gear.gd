@@ -93,6 +93,13 @@ func run(t):
 		if h == "seraphina": ok(Heroes.has(f, "hold"), "frozen")
 		if h in ["ravenna", "celestia"]: ok(P.hp > 220., "healed")
 		var cs = Gear.cds.set; P.move = {}; P.cd = [0., 0., 0., 0.]; P.mana = 150.; P.skill(0); await wait(5); ok(Gear.cds.set == cs, "%s: but not again within 30 seconds" % h)
+	# --- one blow may set off a few more, but never an endless row of them ---
+	for h in Heroes.ORDER:
+		g.become(h); var most := 0
+		for w_ in 6: for big in [false, true]: for n_ in ["a1", "a2", "a3", "heavy", "ring", "split", "bind", "slip", "hunt"]:
+			await clean(); S.weapon = w_; Tree_.fill(S, h, 42); var f = foe(1.6, big); f.hp = 9e9; if not big: f.elite = ["", "Big", 1.2, 2.]
+			P.chain = 0; P.move = {"n": n_}; P.veil = 3; P.strike(f, 1., 1); P.move = {}; most = maxi(most, P.chain)
+		ok(most < 9, "%s: one blow sets off at most %d" % [h, most]); print("one blow of ", h, " sets off at most ", most)
 	# --- keystones ---
 	g.become("kael"); await clean(); Tree_.fill(S, "kael", 42); Tree_.stood = -999.; P.hp = 5.; P.inv = 0.; P.move = {}; P.buff = 0.; P.guard = 0.; P.absorb = 0.; P.hurt(9e4, null); ok(P.hp == 1. and P.dead <= 0, "the last skill of Iron keeps him standing"); P.inv = 0.; P.hurt(9e4, null); ok(P.dead > 0 or P.hp <= 0, "but not twice"); g.party.stand(1.) if g.party.has_method("stand") else null; P.dead = 0.; P.hp = g.stat().hp; g.state = "play"
 	P.stam = 20.; P.ward_t = 3.; P.inv = 0.; P.hurt(50., P.position + Vector3(sin(P.yaw), 0, cos(P.yaw))); ok(P.stam > 27., "a block teaches")

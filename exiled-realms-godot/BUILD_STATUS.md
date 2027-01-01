@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.30.0, 1 January 2027. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 0.31.0, 1 January 2027. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -10,11 +10,18 @@ Version 0.30.0, 1 January 2027. The order of work is in `PLAN.md`. Follows `07_T
 | 3 | All eight heroes with their own models, moves and weapons | Playable (0.11.0): seven new models, seven weapon families in six forms, 28 special attacks, voices. Personal quests: 0.23.0. Armour looks since 0.22.0. Old note: armour looks for the seven, skill trees |
 | 4 | Regions and guardians 1 to 5 | Guardians 1 to 8 are built, and Aurevon (phase 6). Cherry Blossom Valley with Vespera (0.12.0) and the Lava Caldera with the Bellkeeper (0.13.0) are built. The Crystal Underworld with Nyx came in 0.16.0, the Sunscorched Desert with the Forgotten King in 0.17.0, Blackwater Swamp with the Puppeteer in 0.18.0, Frost Peaks with Abaddon in 0.19.0, the Cursed Wasteland with the Unborn God in 0.20.0. Not built: the valley and caldera weapons and armour from the kit |
 | 5 | Other regions, all 46 NPCs, 48 weapons, 240 armour pieces, guardians 5 to 8 | 48 weapons and 240 pieces are in (0.22.0). Luminous Mushroom Grove (0.24.0) Emerald Jungle (0.25.0), Shattered Badlands (0.26.0), Azure Archipelago (0.27.0), Golden Savanna (0.28.0) and Frozen Sea (0.29.0); no region is missing |
-| 6 | Sovereign's Exile, Aurevon, endings (plan for the last battle: `FINALE.md`), New Game+ | The Exile, Aurevon, the last battle and the end are built (0.21.0). New Game+ is only the simple "Walk the exile again"; more in part 10 |
-| 7 | Final art, sound, speed, store checks | Not started |
+| 6 | Sovereign's Exile, Aurevon, endings (plan for the last battle: `FINALE.md`), New Game+ | The Exile, Aurevon, the last battle and the end are built (0.21.0). New Game+ since 0.30.0 |
+| 7 | Final art, sound, speed, store checks | Sound levels, size, balance and bugs: 0.31.0. **Open:** a long play test on a real phone; store checks not started |
 
 ## Tested
 
+- 0.31.0: `tools/tests.gd`: 13,234 checks, 0 failed. New: no blow of any hero with any blade sets off an endless row of blows (Ragnar's did: 511 from one; now 2), and the sea of the islands lets go of a hero who has travelled on.
+- 0.31.0: every small villain and guardian was fought 8 times by the test player at the level and gear asked for (Aurevon not again). Eleven were too hard (0 to 3 wins of 8) and were made weaker. Ten of them were measured again at their new strength, 5 to 8 wins of 8; the lowest in the game now are Aldric, Hobb and Osmund with 4 of 8.
+- 0.31.0: `tools/qtest.gd` played the side quests and 120 bounties through the buttons. All side quests of the last two lands were played again after the fix of the sea.
+- 0.31.0: the Stair with the other seven heroes, every 40th step from 20 to 300: each won all of them within four tries.
+- 0.31.0: `tools/last_cost.gd`, the last battle with eight heroes: inside the limits on all five settings (238 of 330 draws on "Very low"). The game's own sums took about 4 ms a frame on the build computer.
+- 0.31.0: `tools/budget.gd` for Moonpetal and Emberforge with their new people: inside the limits. `tools/duo_wild.gd` for the islands with two copies: 24 checks, 0 failed.
+- 0.31.0 not tested: a real phone, how the sound feels to an ear (only its loudness was measured), a whole New Game+ from beginning to end, the whole story in one go by a person.
 - 0.30.0: `tools/tests.gd`: 13,225 checks, 0 failed (with `tools/t_stair.gd`: the page, one step from the door to the prize, a villain, a fall, every rule, all 15 floors, the way back, the save, New Game+).
 - 0.30.0: **all 300 steps can be done.** `tools/stair_bot.gd` went down each of them with exactly the gear that the page names and three potions, and won every one at least once (three tries each; four steps needed a correction or more tries). It misses one warning in four.
 - 0.30.0: "harder than the last": a test checks that what a step asks for (attack and health) grows on all 300. What it cost the test player grows as well, from about half of his health on the first fifty steps to about four fifths on the last fifty, but not on every single step: enemies are not alike, and neither is luck.

@@ -193,7 +193,7 @@ static func join():
 		Foe.KIND[q[0]] = f
 	Trials.READY.merge(READY)
 	Trials.LIST.append_array(["pike", "delphine", "hobb", "puppeteer"])
-	Trials.HARD.merge({"pike": .44, "delphine": .50, "hobb": .51, "puppeteer": 1.04})
+	Trials.HARD.merge({"pike": .44, "delphine": .50, "hobb": .51, "puppeteer": .97})
 	Side.CHARMS.merge(CHARMS)
 	Side.COATS.merge(COATS)
 	Chapters.SAY.merge(SAY)

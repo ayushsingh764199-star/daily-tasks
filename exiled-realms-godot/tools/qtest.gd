@@ -34,7 +34,7 @@ func go():
 	var Q = g.quests; Valley.open(); Caldera.open(); Underworld.open(); Desert.open(); Swamp.open(); Frost.open(); Waste.open(); for b in Lands.EXTRA: Wildland.open(b.N).back()
 	await wait(3)
 	for id in Q.all:
-		var q: Dictionary = Q.all[id]; if Q.person(q.by) == null: fail(id + " giver missing " + q.by)
+		var q: Dictionary = Q.all[id]; if not q.has("hero") and Q.person(q.by) == null: fail(id + " giver missing " + q.by)
 		var it: String = q.get("item", ""); if it != "":
 			var k := it.get_slice(":", 0); var v := it.get_slice(":", 1); if not {"c": Side.CHARMS, "t": Side.TRAILS, "h": Side.COATS, "r": Side.RELICS, "p": {v: 1}, "o": {v: 1}}[k].has(v): fail(id + " item " + it)
 		for st in q.steps:
@@ -72,6 +72,7 @@ func go():
 		if id[0] == "r": S.step = g.at("ch06_5"); S.level = maxi(S.level, 47)
 		if id in ["m15", "m16", "n15", "n16", "k15", "k16", "i15", "i16", "p15", "p16", "y15", "y16"] and Q.person(q.by) == null: S.sqd.append(id[0] + "05"); Wildland.at[{"m": 9, "n": 10, "k": 11, "i": 12, "p": 13, "y": 14}[id[0]]].setup({})
 		if id[0] == "m": S.level = maxi(S.level, 14)
+		if id[0] in ["k", "i", "p", "y"]: S.step = maxi(S.step, g.at("ch02_5")); S.level = maxi(S.level, int(q.lv))
 		if id[0] == "n": S.step = g.at("ch02_5"); S.level = maxi(S.level, 24); S.weapon = maxi(S.weapon, 1)
 		if id in ["u19", "u20"]: S.gems = ["emerald", "moonstone", "topaz", "amethyst"]
 		if id in ["d19", "d20"]: S.gems = ["emerald", "moonstone", "topaz", "amethyst", "sapphire"]

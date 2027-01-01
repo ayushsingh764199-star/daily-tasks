@@ -10,6 +10,10 @@ var song := ""
 var decals := []
 var light: OmniLight3D
 const SETS := {"step": ["step_1", "step_2", "step_3", "step_4"], "swing": ["swish_1", "swish_2", "swish_3", "swish_4", "swish_5", "swish_6"], "heavy": ["swoosh_1", "swoosh_2", "swoosh_3", "swoosh_4", "swoosh_5"], "hit": ["hit_wet_01", "hit_wet_02", "hit_wet_03", "hit_1", "hit_2"], "crit": ["x_crit"], "hurt": ["voice_hurt_01", "voice_hurt_02", "voice_hurt_03", "voice_hurt_04", "voice_hurt_05"], "block": ["hit_metal_01", "hit_metal_02", "hit_metal_03", "hit_metal_04"], "dodge": ["cloth_01", "cloth_02", "cloth_03", "cloth_04"], "anvil": ["clang_1", "clang_2", "clang_3", "clang_4"]}
+## Recordings of the same thing are not equally loud. This brings them together (measured, in decibels).
+const TRIM := {"clang_3": 2.2, "cloth_01": 4.9, "hit_1": 9, "hit_2": 9, "hit_wet_02": -2.7, "hit_wet_03": -1.9, "step_1": -1.4, "step_2": -3.5, "step_3": 3.8, "step_4": 1.4, "swish_1": 2.9, "swish_6": 9, "swoosh_1": -7.4, "swoosh_2": -6.8, "swoosh_3": 5.6, "swoosh_5": 4.9, "voice_hurt_01": -1.6, "voice_hurt_02": 2.4, "voice_hurt_03": 1.9}
+## And the same for the music: every piece at -16.4 LUFS.
+const TUNE := {"abaddon": -3.0, "atoll": -0.1, "aurevon": -2.5, "badland": 0.5, "bell": 2.9, "boss1": 2.5, "boss2": 1.0, "boss3": 1.3, "bride": -4.0, "caldera": -0.5, "desert": 1.0, "exile": 2.1, "fight": 0.1, "forest": -2.0, "frost": 0.3, "grove": -1.4, "jungle": -0.4, "king": -1.8, "meadow": -1.8, "nyx": 2.9, "puppeteer": 2.7, "savanna": 1.3, "seaice": 1.0, "swamp": 0.0, "title": 0.6, "unborn": -2.3, "under": 0.2, "valley": -2.1, "waste": 0.1}
 const VOL := {"step": -14, "swing": -8, "heavy": -5, "hit": -4, "hurt": -8, "block": -7, "dodge": -6, "anvil": -16, "x_ui": -14, "x_talk": -16, "x_whisper": -8}
 func _ready():
 	var tex := GradientTexture2D.new()
@@ -204,7 +208,7 @@ func play(n: String, pitch := 1.0):
 	var a := voices[vi]
 	vi = (vi + 1) % voices.size()
 	a.stream = cache[f]
-	a.volume_db = VOL.get(n if SETS.has(n) else f, -7)
+	a.volume_db = VOL.get(n if SETS.has(n) else f, -7) + TRIM.get(f, 0.)
 	a.pitch_scale = pitch * randf_range(.94, 1.06)
 	a.play()
 func sing(n: String):
@@ -216,7 +220,7 @@ func sing(n: String):
 	tw.tween_callback(func():
 		if song == "": music.stop(); return
 		var s: AudioStreamOggVorbis = load("res://audio/music/%s.ogg" % song); s.loop = true; music.stream = s; music.play())
-	tw.tween_property(music, "volume_db", -9, 1.2)
+	tw.tween_property(music, "volume_db", -9. + TUNE.get(n, 0.), 1.2)
 const DEC := "shader_type spatial;render_mode unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;instance uniform float k=0.;instance uniform int ty=0;instance uniform float w=1.;instance uniform float a=1.;instance uniform vec4 c:source_color=vec4(1.,.29,.15,1.);void fragment(){vec2 p=UV;float d;float f;if(ty==0){d=1.-length(p);f=length(p);}else if(ty==3){float r=length(p);if(r<w||r>1.)discard;d=min(1.-r,r-w);f=(r-w)/max(.01,1.-w);}else if(ty==1){float r=length(p);float q=abs(atan(p.x,p.y));if(q>w||r>1.)discard;d=min(1.-r,(w-q)*r);f=r;}else{if(abs(p.x)>w||p.y<0.||p.y>1.)discard;d=min(w-abs(p.x),min(1.-p.y,p.y));f=p.y;}if(d<0.)discard;float e=smoothstep(.035,.0,d);float i=step(f,k);ALBEDO=c.rgb*(.7+e*1.8+i*.5);ALPHA=clamp((.16+e*.75+i*.30+.25*smoothstep(.05,0.,abs(f-k)))*a,0.,1.);}"
 var dsh: ShaderMaterial
 ## Warning shape. ty: 0 circle, 1 fan, 2 strip, 3 ring (w: where its hole ends, 0 to 1). It fills up and lands when full. The mesh follows the ground.

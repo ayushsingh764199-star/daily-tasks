@@ -21,7 +21,9 @@ Any new chat can go on from here: read this file, then `BUILD_STATUS.md`, `DECIS
 - [x] **Part 9g (0.28.0)**, the Golden Savanna (kit: level 35, Sunward Camp, Jabari, Amara, Kito, the watering hole, no guardian).
 - [x] **Part 9h (0.29.0)**, the Frozen Sea (kit: level 45, Iceharbor, Sigrid, Tor, Lumi, the Frozen Wreck, no guardian). All 15 regions are there.
 - [x] **Part 10 (0.30.0)**, 300 challenge levels, each harder than the last and each proven possible by a test, and New Game+.
-- [ ] **Part 11**, last polish: sound, speed, balance, bugs.
+- [x] **Part 11 (0.31.0)**, last polish: sound, speed, balance, bugs. All eleven parts are built.
+
+Still open: playing over the internet (part 2b, the owner has to choose a free service), and a long play test on a real phone.
 
 ## Every new land (parts 3 to 7) needs
 Its land, map, light and music; a village with 20 or more houses to enter, 50 or more people, an inn and night attacks; a chapter; three small villains with films, sad stories, voices and attacks that cannot be foreseen; the guardian with the kit's phases, clue and reward; 20 or more side quests that travel; a film of people bowing, then a cliffhanger.

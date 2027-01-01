@@ -370,7 +370,10 @@ static func ail(w, f, kind: String, sec: float):
 		return
 	if kind != "mark" and not small(f):
 		if f is Foe and kind == "hold":
+			var was := Gear.busy # this small push must not set off the gear again, or it would never end
+			Gear.busy = true
 			hit(w, f, .01, 2) # a big one only loses its footing
+			Gear.busy = was
 		return
 	if Game.I.party.guest() and f is Foe:
 		Game.I.party.ail_.rpc_id(1, f.nid, kind, sec)

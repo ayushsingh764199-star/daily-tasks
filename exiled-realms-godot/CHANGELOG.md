@@ -1,5 +1,12 @@
 # Changes
 
+## 0.31.0 (part 11: the last polish)
+- **Fixed: Ragnar's blade could set itself off again and again.** With a mythic blade, one turn of his axes on a large enemy could count as hundreds of blows, and the game could stand still for a moment. Now it is one push, as it should be.
+- **Fixed: the sea of the Azure Archipelago** could carry you back to the islands when you were already in another land.
+- **Fairer fights.** All small villains and guardians were fought again by the test player, with the level and gear that they ask for. The ones that had become too hard are a little weaker: Morthael, Tobin, Odile, Hask, the Bellkeeper, Isolde, Nyx, Orhan, Samira, the Puppeteer and Halvard.
+- **Even sound.** All music pieces are now about equally loud. Steps, blows and cloth that were too loud or too quiet are set right.
+- **Smaller download.** The painted maps need 7 MB in place of 42 MB.
+
 ## 0.30.0 (part 10: 300 challenge levels, and New Game+)
 - **The Stair: 300 steps.** In every inn there is now a door in the cellar. Behind it a stair goes down, with a number on each step. Each step asks for more than the one before, from level 3 to level 100. You can also go down through the clear ice of the Frozen Sea, when Eira is quiet.
 - **15 floors that remember the 15 lands**, with their light, their trees and their enemies.

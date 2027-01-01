@@ -192,7 +192,7 @@ static func join():
 	Foe.KIND.sandsentry = FOES.sandsentry
 	Trials.READY.merge(READY)
 	Trials.LIST.append_array(["kasim", "orhan", "samira", "king"])
-	Trials.HARD.merge({"kasim": .54, "orhan": .60, "samira": .54, "king": .99})
+	Trials.HARD.merge({"kasim": .54, "orhan": .56, "samira": .465, "king": .99})
 	Side.CHARMS.merge(CHARMS)
 	Side.COATS.merge(COATS)
 	Chapters.SAY.merge(SAY)

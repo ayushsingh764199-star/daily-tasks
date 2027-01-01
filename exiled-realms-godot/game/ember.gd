@@ -218,7 +218,7 @@ static func join():
 	Foe.KIND.sentry = FOES.sentry
 	Trials.READY.merge(READY)
 	Trials.LIST.append_array(["hask", "wenna", "dorn", "bellkeeper"])
-	Trials.HARD.merge({"hask": .745, "wenna": .74, "dorn": .68, "bellkeeper": 1.})
+	Trials.HARD.merge({"hask": .725, "wenna": .74, "dorn": .68, "bellkeeper": .98})
 	Side.CHARMS.merge(CHARMS)
 	Side.COATS.merge(COATS)
 	Chapters.SAY.merge(SAY)

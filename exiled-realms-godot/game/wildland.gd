@@ -479,6 +479,8 @@ func surf(dt: float):
 			roll = null
 	if P.dead > 0 or G.home or G.state != "play":
 		return
+	if Lands.of(P.position.x) != id: # he has travelled on: this sea has no say there
+		return
 	if absf(P.position.x - X(id)) > 322. or P.position.z > 206. or P.position.z < -448.: # deep water brings everybody back
 		Game.ui.say("The current is stronger than you are. It carries you home.") if Game.ui.has_method("say") else null
 		G.go_to(Vector3(Lands.HOME[id].x, 0, Lands.HOME[id].y), PI)

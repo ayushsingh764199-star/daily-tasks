@@ -86,3 +86,5 @@
 - **The Stair** (0.30.0) is not in the kit. The owner asked for 300 levels, each harder than the last. They are one place with 300 steps, so that nobody has to look for them. The Veil with its hundred floors and its powers stays as it was.
 - **Harder** means: more attack and health needed. Every step asks for more than the one before; a test checks all 300. How it feels depends on the hero and on the player.
 - **Everybody grows in New Game+.** The first ones you meet are eight levels under you, the last ones stand level with you.
+- **Strength of the villains** (0.31.0): the test player, with the gear a villain asks for, should win about four to eight of eight fights. Orhan is set at the easy side, because a change of three in a hundred turned 8 of 8 into 0 of 8.
+- **Figures are not pressed smaller.** It was tried for a smaller download, and it broke some faces.

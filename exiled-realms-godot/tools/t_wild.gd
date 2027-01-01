@@ -7,6 +7,10 @@ func free_(x: float, z: float, r := .3) -> bool: var v := Vector3(x, 0, z); retu
 func run(t):
 	T = t; g = t.current_scene
 	for b in Lands.EXTRA: await land(b)
+	# the sea of the islands must not pull back a hero who has travelled on to another land
+	g.state = "play"; g.go_to(Vector3(Lands.HOME[12].x, 0, Lands.HOME[12].y), PI); await wait(10)
+	g.P.position = Vector3(Lands.HOME[13].x, 0, Lands.HOME[13].y); g.P.set_meta("ok", g.P.position); await wait(10)
+	ok(Lands.of(g.P.position.x) == 13, "the sea lets a hero go who has travelled on")
 func land(b):
 	var i: int = b.N; var X: float = Lands.X[i]; var Q = g.quests; var nm: String = Lands.NAME[i]; var s = g.FRESH.duplicate(true); s.step = g.at("ch01_1"); s.level = Lands.LEVEL[i]; s.weapon = 0; s.armour = 1; s.temper = 4; s.pos = [b.CFG.door[0][1], b.CFG.door[0][2] + 3.]; s.time = 12.; g.begin(s); await wait(20)
 	# the way in, and old saves

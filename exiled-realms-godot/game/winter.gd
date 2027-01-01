@@ -192,7 +192,7 @@ static func join():
 	Foe.KIND.ibex.name = "Ibex"
 	Trials.READY.merge(READY)
 	Trials.LIST.append_array(["torvald", "sunniva", "halvard", "abaddon"])
-	Trials.HARD.merge({"torvald": .39, "sunniva": .415, "halvard": .46, "abaddon": .96})
+	Trials.HARD.merge({"torvald": .39, "sunniva": .415, "halvard": .45, "abaddon": .96})
 	Side.CHARMS.merge(CHARMS)
 	Side.COATS.merge(COATS)
 	Chapters.SAY.merge(SAY)
