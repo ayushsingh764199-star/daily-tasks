@@ -241,9 +241,7 @@ static func ride_over():
 	Game.fx.play("ui", 1.6)
 	Game.ui.fade_in(func():
 		open()
-		if not first_stone() in Game.S.lit:
-			Game.S.lit.append(first_stone())
-			Game.S.altar = first_stone()
+		Game.arrive(first_stone())
 		G.go_to(GATE + Vector3(0, 0, -6), PI)
 		G.wilds.begin()
 		G.setup()

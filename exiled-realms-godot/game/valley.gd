@@ -147,6 +147,7 @@ func people():
 			f.reset_physics_interpolation()
 	for q in Vale.PEOPLE:
 		var o := Folk.new().setup(q[0], q[1], q[2], q[3], {"job": q[4], "story": true})
+		o.soul = [{"ren": "m"}.get(q[0], "f"), Game.D.TALK[q[0]].name, Game.D.TALK[q[0]].job]
 		Game.I.add_child(o)
 		Game.I.folk[q[0]] = o
 # --- the way there and back ---
@@ -162,9 +163,7 @@ static func ride_over():
 	Game.fx.play("whistle" if ResourceLoader.exists("res://audio/sfx/x_whistle.ogg") else "ui", 1.6)
 	Game.ui.fade_in(func():
 		open()
-		if not 25 in Game.S.lit:
-			Game.S.lit.append(25)
-			Game.S.altar = 25
+		Game.arrive(25)
 		G.go_to(GATE + Vector3(0, 0, -6), PI)
 		G.wilds.begin()
 		G.setup()

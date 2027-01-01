@@ -70,7 +70,7 @@ func rally(full := false):
 func hurt(n: float, from, big := false):
 	if dead > 0 or inv > 0 or away:
 		return
-	n *= Game.D.DIFF[Game.S.diff][0] * (1. + .22 * int(Game.S.get("exile", 0)))
+	n *= Game.D.DIFF[Game.S.diff][0] * (1. + .12 * int(Game.S.get("exile", 0)))
 	var d := maxf(1., roundf(n * 100 / (100 + Game.GUARD * def) * (.5 if buff > 0 else 1.)))
 	var s := minf(absorb, d)
 	absorb -= s

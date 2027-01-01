@@ -88,3 +88,8 @@
 - **Everybody grows in New Game+.** The first ones you meet are eight levels under you, the last ones stand level with you.
 - **Strength of the villains** (0.31.0): the test player, with the gear a villain asks for, should win about four to eight of eight fights. Orhan is set at the easy side, because a change of three in a hundred turned 8 of 8 into 0 of 8.
 - **Figures are not pressed smaller.** It was tried for a smaller download, and it broke some faces.
+- **Guardians rise with the hero** (1.0.0). They start at the level at which the story meets them. Whoever comes stronger meets them two levels under himself, up to the kit's level.
+- **The second exile is a little harder than the first, not twice as hard.** Before, the first villain could not be beaten there. Every villain from Hearthcross to the swamp was fought in it.
+- **Weather only in the green lands.** The desert, the ice and the caldera have their own dangers.
+- **Tomas** has the face of a villager who had been called Rufus Kell. The kit's name wins.
+- **Greater potions, antidotes and salves are used by themselves**, so that the screen stays clean.

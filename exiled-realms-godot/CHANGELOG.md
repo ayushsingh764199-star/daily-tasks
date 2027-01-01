@@ -1,5 +1,19 @@
 # Changes
 
+## 1.0.0 (the whole game, checked)
+The full list of what was compared is in `AUDIT.md`.
+- **Fixed: enemies could stop attacking** in a long game. They fight back now, always.
+- **Fixed: New Game+.** The first villains were far too strong there, and a fallen hero woke up in the wrong land.
+- **Guardians grow with you.** If you come to them stronger than the story asks, they are stronger too, up to a limit.
+- **Fixed: an enemy stuck behind a wall** in a fight.
+- **9 more side quests** from the design kit: two in Hearthcross, two in the Haunted Forest, three in the Cherry Blossom Valley, two in the Frost Peaks. 253 side quests now.
+- **Tomas**, the lantern maker, lives in Hearthcross.
+- **New in the shop:** greater health potion, marsh antidote, ward tonic, revive salve and armour dye.
+- **Each hero has an own piece of music**, and there is one for the way home.
+- **More animals:** cranes, herons, koi, hares, foxes, frogs, ravens, ibex, snow leopards, ember salamanders, and the Wraith-Stag.
+- **Weather** in the green lands: clouds, rain and fog.
+- **Game controllers** work. The buttons are in the guide.
+
 ## 0.31.0 (part 11: the last polish)
 - **Fixed: Ragnar's blade could set itself off again and again.** With a mythic blade, one turn of his axes on a large enemy could count as hundreds of blows, and the game could stand still for a moment. Now it is one push, as it should be.
 - **Fixed: the sea of the Azure Archipelago** could carry you back to the islands when you were already in another land.

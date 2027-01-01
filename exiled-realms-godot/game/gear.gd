@@ -218,7 +218,9 @@ static func pack() -> int:
 	for i in 5:
 		n = n * 7 + (tier(on()[i]) + 1 if on()[i] != "" else 0)
 	return n
-static func paint(a: Actor, n: int):
+## Dyes from the shop: only for looks, and only on the pieces of armour.
+const DYE := [["No dye", ""], ["Midnight blue", "#1c3a8c"], ["Forest green", "#1f6a3a"], ["Oxblood", "#7a1620"], ["Bone white", "#d8cfb8"], ["Plum", "#5a2a6a"], ["Black iron", "#22242a"], ["Old gold", "#b8862c"]]
+static func paint(a: Actor, n: int, dye := 0):
 	var l := []
 	for i in 5:
 		l.push_front(n % 7)
@@ -226,6 +228,8 @@ static func paint(a: Actor, n: int):
 	var c := []
 	for i in 5:
 		var q := Color(["#a7a7a7", "#4f9be8", "#a86be0", "#e8a03a", "#c2283c", "#e6cf8a"][maxi(0, l[i] - 1)]).srgb_to_linear()
+		if dye > 0 and dye < DYE.size():
+			q = Color(DYE[dye][1]).srgb_to_linear()
 		c.append(Vector4(q.r, q.g, q.b, float(l[i])))
 	var y := func(b: String) -> Vector3: return a.sk.get_bone_global_rest(a.bones[b]).origin if a.bones.has(b) else Vector3.ZERO
 	for m in a.mats:

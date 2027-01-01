@@ -119,7 +119,13 @@ func _physics_process(dt: float):
 func poison():
 	var P := Game.P
 	burn_t = 1.
-	if P.inv > 1.:
+	if P.inv > 1. or P.clean > 0.:
+		return
+	if Game.S.pots.antidote > 0:
+		Game.S.pots.antidote -= 1
+		P.clean = 20.
+		Game.fx.play("pick")
+		Game.ui.say("The antidote works. You have 20 seconds.", 2.6)
 		return
 	var d := maxi(1, roundi(Game.stat().hp * .07))
 	Game.fx.play("hurt")
@@ -214,9 +220,7 @@ static func ride_over():
 	Game.fx.play("ui", 1.6)
 	Game.ui.fade_in(func():
 		open()
-		if not first_stone() in Game.S.lit:
-			Game.S.lit.append(first_stone())
-			Game.S.altar = first_stone()
+		Game.arrive(first_stone())
 		G.go_to(GATE + Vector3(0, 0, -6), PI)
 		G.wilds.begin()
 		G.setup()

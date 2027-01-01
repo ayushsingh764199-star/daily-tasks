@@ -63,6 +63,7 @@ var nyaw := 0.
 var nup := 0.
 var scared := 0. # animals that run away
 static var tokens := 0
+var turn_at := 0 # the last moment in which he really used his turn
 ## People play their motions; animals only remember which one, and Beast works out the legs.
 func act(n: String, blend := .18, speed := 1.0, from := 0.0, again := false):
 	if c.get("beast"):
@@ -104,7 +105,7 @@ func setup(k: String, x: float, z: float, lv: int, on := false) -> Foe:
 	position = Vector3(x, Game.H(x, z), z)
 	home = position
 	yaw = randf() * TAU
-	hp = roundf((c.hp + c.per * lv) * ease_(lv) * (1. + .35 * int(Game.S.get("exile", 0))))
+	hp = roundf((c.hp + c.per * lv) * ease_(lv) * (1. + .15 * int(Game.S.get("exile", 0))))
 	top = hp
 	def = 12 + 2 * lv
 	h = c.h
@@ -153,6 +154,14 @@ func dist() -> float:
 func dir() -> float:
 	var v := to_hero()
 	return atan2(v.x, v.z)
+## How many are striking right now. They are counted anew each time: whoever fell asleep far away, or was taken out of the world in the middle of a blow, holds no turn.
+static func turns() -> int:
+	var n := 0
+	var now_ := Engine.get_physics_frames()
+	for f in Game.I.foes():
+		if f.tok and f.hp > 0 and now_ - f.turn_at < 20:
+			n += 1
+	return n
 func free_token():
 	if tok:
 		tok = false
@@ -330,6 +339,13 @@ func do_chase(dt: float):
 			return
 	if summoned and d > 13:
 		s *= 1.35
+	wall_t -= dt
+	if wall_t <= 0.: # a wall between the two, and neither can strike
+		wall_t = .4
+		walled = d < 9. and who.position.y - Game.H(who.position.x, who.position.z) < 1. and not Game.I.clear_way(position, who.position)
+	stuck_ = stuck_ + dt if walled else 0.
+	if stuck_ > 7. and come(true):
+		return
 	if d < near_ - .6 or d < 7:
 		near_ = d
 		lost = 0.
@@ -341,27 +357,36 @@ func do_chase(dt: float):
 		return
 	if wants(d):
 		tok = true
+		turn_at = Engine.get_physics_frames()
 		tokens += 1
 		hsm.dispatch(&"attack")
 		return
 	walk(mv, s, dt)
 	legs()
 ## Stuck behind a house or a fence: walk in from another side, where nobody is looking.
-func come() -> bool:
+var walled := false
+var wall_t := 0.
+var stuck_ := 0.
+func come(close := false) -> bool:
 	lost = 7.
+	stuck_ = 5.
 	var P: Vector3 = who.position
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.is_position_in_frustum(position + Vector3.UP) and Game.I.clear_way(cam.global_position, position + Vector3.UP * 1.4):
 		return false
 	for k in 12:
-		var q := Vector2.from_angle(randf() * TAU) * randf_range(11, 17)
+		var q := Vector2.from_angle(randf() * TAU) * (randf_range(6, 12) if close else randf_range(11, 17))
 		var p := Vector3(P.x + q.x, 0, P.z + q.y)
 		p.y = Game.H(p.x, p.z)
 		if absf(p.y - P.y) > 3 or (cam and cam.is_position_in_frustum(p + Vector3.UP)):
 			continue
 		if not Game.I.clear_way(P + Vector3.UP, p + Vector3.UP) or not Game.I.clear_way(p + Vector3.UP * 9, p + Vector3.UP * .5):
 			continue
+		if Walls.push(p, .5).distance_to(p) > .05 or Game.wet(p.x, p.z) > .4:
+			continue
 		position = p
+		stuck_ = 0.
+		walled = false
 		via.clear()
 		near_ = 1e9
 		lost = 0.
@@ -371,7 +396,7 @@ func come() -> bool:
 		return true
 	return false
 func wants(d: float) -> bool:
-	return cool <= 0 and d < (11. if fl else 13. if shootr else c.reach + .5) and tokens < 2 + Game.I.party.allies.size() and (Game.I.state == "play" or Game.I.party.on)
+	return cool <= 0 and d < (11. if fl else 13. if shootr else c.reach + .5) and (Game.I.state == "play" or Game.I.party.on) and turns() < 2 + Game.I.party.allies.size()
 func in_wind():
 	t = c.wind * Game.D.DIFF[Game.S.diff][1] * (1. - .22 * grit)
 	act(c.ready[0], .15, c.ready[2] / Game.D.DIFF[Game.S.diff][1], c.ready[1], true)
@@ -508,6 +533,8 @@ func tick(dt: float):
 		return
 	a.shadow(d < 24)
 	hsm.update(dt)
+	if tok:
+		turn_at = Engine.get_physics_frames()
 	if c.get("beast"):
 		bst.k += dt
 		var k: float = bst.k

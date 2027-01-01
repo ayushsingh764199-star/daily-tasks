@@ -26,6 +26,7 @@ func run():
 	for q in 200: await physics_frame
 	ok(is_finite(g.P.position.y) and absf(g.P.position.y - G.H(g.P.position.x, g.P.position.z)) < .3, "Kael stands on the ground")
 	if "gear" in OS.get_cmdline_user_args(): await load("res://tools/t_gear.gd").new().run(self); print("%d checks, %d failed" % [n, bad]); quit(); return
+	if "kit" in OS.get_cmdline_user_args(): await load("res://tools/t_kit.gd").new().run(self); print("%d checks, %d failed" % [n, bad]); quit(); return
 	if "stair" in OS.get_cmdline_user_args(): await load("res://tools/t_stair.gd").new().run(self); print("%d checks, %d failed" % [n, bad]); quit(); return
 	if "wild" in OS.get_cmdline_user_args(): await load("res://tools/t_wild.gd").new().run(self); print("%d checks, %d failed" % [n, bad]); quit(); return
 	if "oaths" in OS.get_cmdline_user_args(): await load("res://tools/t_oaths.gd").new().run(self); print("%d checks, %d failed" % [n, bad]); quit(); return
@@ -34,6 +35,7 @@ func run():
 	await load("res://tools/t_oaths.gd").new().run(self)
 	await load("res://tools/t_wild.gd").new().run(self)
 	await load("res://tools/t_stair.gd").new().run(self)
+	await load("res://tools/t_kit.gd").new().run(self)
 	await companions(g)
 	await stronger(g)
 	if "comfort" in OS.get_cmdline_user_args(): await comfort(g); print("%d checks, %d failed" % [n, bad]); quit(); return
@@ -127,7 +129,7 @@ func deep(g):
 	P.hp = 0; P.dead = 9.; g.respawn(); ok(g.deep == null and P.dead == 0 and P.position.z > -60, "falling in the Veil brings you home"); S.level = ld
 	var t0: int = g.stat().atk; S.temper = 10; ok(g.stat().atk > t0, "a tempered blade hits harder"); S.temper = 0
 	S.gems = ["emerald"]; var had: Array = S.charms.duplicate(); g.again(); S = g.S; ok(S.exile == 1 and S.step == 0 and S.charms == had and S.gems.is_empty(), "the second exile keeps your things and starts the story"); if g.film: g.film.finish()
-	var f1 = g.spawn("raider", 3, 20, 5); ok(f1.top > 340, "enemies are tougher in the second exile"); f1.gone(); S.weapon = 0; S.step = g.at("prologue_3b"); g.setup(); await process_frame; await process_frame; ok(S.step == g.at("prologue_3c"), "a whole blade skips the mending"); S.exile = 0; S.gems = []
+	var f1 = g.spawn("raider", 3, 20, 5); var ex1: int = S.exile; S.exile = 0; var f0 = g.spawn("raider", 3, 22, 5); S.exile = ex1; ok(f1.top > f0.top * 1.1, "enemies are tougher in the second exile"); f0.gone(); f1.gone(); S.weapon = 0; S.step = g.at("prologue_3b"); g.setup(); await process_frame; await process_frame; ok(S.step == g.at("prologue_3c"), "a whole blade skips the mending"); S.exile = 0; S.gems = []
 func films(g):
 	var T = load("res://game/tale.gd"); var F = load("res://game/film.gd")
 	for n in ["opening", "grave"]:

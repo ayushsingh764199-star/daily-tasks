@@ -1,6 +1,6 @@
 # Build status
 
-Version 0.31.0, 1 January 2027. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
+Version 1.0.0, 1 January 2027. What is missing, simpler or untested: `AUDIT.md`. The order of work is in `PLAN.md`. Follows `07_Technical/04_Implementation_Roadmap.md` in the development kit.
 
 | Phase | What it needs | State |
 |---|---|---|
@@ -8,15 +8,25 @@ Version 0.31.0, 1 January 2027. The order of work is in `PLAN.md`. Follows `07_T
 | 1 | Hearthcross, Haunted Forest, Kael, Morthael, quests, save and retry, plus the owner's requests: town, night raids, inns, horse, three villains, films, open world, 40 side quests, bounties and the Veil | Built. **Gate still open:** needs a 15-minute play test on a real phone |
 | 2 | Local Wi-Fi rooms: 2, then 4, then 8 players, AI fills empty places | One open world for up to 8 (0.15.0), with companions in the empty places. Tested with four copies on one computer. **Gate still open:** needs real phones |
 | 3 | All eight heroes with their own models, moves and weapons | Playable (0.11.0): seven new models, seven weapon families in six forms, 28 special attacks, voices. Personal quests: 0.23.0. Armour looks since 0.22.0. Old note: armour looks for the seven, skill trees |
-| 4 | Regions and guardians 1 to 5 | Guardians 1 to 8 are built, and Aurevon (phase 6). Cherry Blossom Valley with Vespera (0.12.0) and the Lava Caldera with the Bellkeeper (0.13.0) are built. The Crystal Underworld with Nyx came in 0.16.0, the Sunscorched Desert with the Forgotten King in 0.17.0, Blackwater Swamp with the Puppeteer in 0.18.0, Frost Peaks with Abaddon in 0.19.0, the Cursed Wasteland with the Unborn God in 0.20.0. Not built: the valley and caldera weapons and armour from the kit |
+| 4 | Regions and guardians 1 to 5 | Guardians 1 to 8 are built, and Aurevon (phase 6). Cherry Blossom Valley with Vespera (0.12.0) and the Lava Caldera with the Bellkeeper (0.13.0) are built. The Crystal Underworld with Nyx came in 0.16.0, the Sunscorched Desert with the Forgotten King in 0.17.0, Blackwater Swamp with the Puppeteer in 0.18.0, Frost Peaks with Abaddon in 0.19.0, the Cursed Wasteland with the Unborn God in 0.20.0. Their weapons and armour came in 0.22.0 |
 | 5 | Other regions, all 46 NPCs, 48 weapons, 240 armour pieces, guardians 5 to 8 | 48 weapons and 240 pieces are in (0.22.0). Luminous Mushroom Grove (0.24.0) Emerald Jungle (0.25.0), Shattered Badlands (0.26.0), Azure Archipelago (0.27.0), Golden Savanna (0.28.0) and Frozen Sea (0.29.0); no region is missing |
 | 6 | Sovereign's Exile, Aurevon, endings (plan for the last battle: `FINALE.md`), New Game+ | The Exile, Aurevon, the last battle and the end are built (0.21.0). New Game+ since 0.30.0 |
-| 7 | Final art, sound, speed, store checks | Sound levels, size, balance and bugs: 0.31.0. **Open:** a long play test on a real phone; store checks not started |
+| 7 | Final art, sound, speed, store checks | Sound levels, size, balance and bugs: 0.31.0. Full check: 1.0.0. **Open:** a long play test on a real phone; store checks not started |
 
 ## Tested
 
+- 1.0.0: `tools/tests.gd`: 13,701 checks, 0 failed. New: `tools/t_kit.gd` (the nine new quests, shop, animals, weather, controller, hero music, the way home of all eight heroes, attack turns, the second exile, waking in the right land).
+- 1.0.0: **the whole story in one go**, `tools/bot.gd ... full`, with gold, loot and levels that the test player earned itself. Kael from the first talk to the way home: 2 h 37 min of play, level 81, 8 falls, 3 side quests. Celestia: 2 h 16 min, no fall (before the guardians began to rise with the hero). The test player cannot find its way round every cliff: it was put forward 3 and 6 times.
+- 1.0.0: **a whole New Game+** as Kael, from Garrick to the way home: 3 h 40 min, 4 falls, put forward 9 times. The mending of the waking place came after this run and is checked by a test.
+- 1.0.0: the last film was played for each of the eight heroes as the one who goes home last.
+- 1.0.0: eight villains from Nyx to the Unborn God against a hero with the level and gear of the story run: each lost 4 of 4. Seventeen villains in the second exile, four fights each: with the last numbers, or harder ones, each was beaten at least 2 of 4 times.
+- 1.0.0: `tools/qtest.gd` played all normal side quests through the buttons, 0 bad. The personal quests are in `tools/t_oaths.gd`.
+- 1.0.0: the Stair, 20 steps of every kind from 20 to 300: all won at the first try, with the mended enemies.
+- 1.0.0: `tools/budget.gd` for Hearthcross, the valley and the Frost Peaks on "Very low" and "Low", with the new animals: inside the limits (312 of 330 draws in the forest on "Very low").
+- 1.0.0: `tools/duo.gd` (58 checks), `duo_frost.gd` (28) and `duo_story.gd` (45): two copies on one computer, 0 failed.
+- 1.0.0 not tested: a real phone, real friends, a real controller, the whole story as the other six heroes, the other levels of graphics after the new animals.
 - 0.31.0: `tools/tests.gd`: 13,234 checks, 0 failed. New: no blow of any hero with any blade sets off an endless row of blows (Ragnar's did: 511 from one; now 2), and the sea of the islands lets go of a hero who has travelled on.
-- 0.31.0: every small villain and guardian was fought 8 times by the test player at the level and gear asked for (Aurevon not again). Eleven were too hard (0 to 3 wins of 8) and were made weaker. Ten of them were measured again at their new strength, 5 to 8 wins of 8; the lowest in the game now are Aldric, Hobb and Osmund with 4 of 8.
+- 0.31.0: every small villain and guardian was fought 8 times by the test player at the level and gear asked for (Aurevon not again). Eleven were too hard (0 to 3 wins of 8) and were made weaker. All of them were measured again at their new strength, 5 to 8 wins of 8; the lowest in the game now are Aldric, Hobb and Osmund with 4 of 8.
 - 0.31.0: `tools/qtest.gd` played the side quests and 120 bounties through the buttons. All side quests of the last two lands were played again after the fix of the sea.
 - 0.31.0: the Stair with the other seven heroes, every 40th step from 20 to 300: each won all of them within four tries.
 - 0.31.0: `tools/last_cost.gd`, the last battle with eight heroes: inside the limits on all five settings (238 of 330 draws on "Very low"). The game's own sums took about 4 ms a frame on the build computer.
@@ -106,11 +116,9 @@ Version 0.31.0, 1 January 2027. The order of work is in `PLAN.md`. Follows `07_T
 
 ## Known limits
 
-- 0.24.0, 0.23.0, 0.22.0, 0.21.0, 0.20.0, 0.19.0, 0.18.0, 0.17.0, 0.16.1, 0.16.0, 0.15.0, 0.14.2, 0.14.1, 0.14.0, 0.13.0, 0.12.0, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
+- 1.0.0, 0.31.0, 0.30.0, 0.29.0, 0.28.0, 0.27.0, 0.26.0, 0.25.0, 0.24.0, 0.23.0, 0.22.0, 0.21.0, 0.20.0, 0.19.0, 0.18.0, 0.17.0, 0.16.1, 0.16.0, 0.15.0, 0.14.2, 0.14.1, 0.14.0, 0.13.0, 0.12.0, 0.11.0, 0.10.1, 0.10.0, 0.9.0, 0.8.0, 0.7.1, 0.7.0 and 0.6.0 use the same signing key as 0.5.0 and should install over it.
 - 0.5.0 has a new signing key, so 0.4 must be uninstalled first, which deletes its save. The key is now kept in the build cache. If GitHub clears that cache, this happens again.
-- **Length.** The goal for the finished game is 100 hours. This version has three guardians of nine and is much shorter. No real player has timed it.
+- **Length.** The goal is 100 hours. The test player needs about two and a half hours for the main story alone, without reading, looking round or side quests. No real player has timed it.
 - The kit aims for 200 to 350 draw calls and 200,000 to 500,000 triangles. Very low and Low keep to that, but for some Low views with up to 450 draw calls. Auto may draw up to 600,000 triangles and 640 calls.
-- Music has one piece per situation. The kit's 19 themes are briefs, and Morthael, Vespera and the Bellkeeper are the only guardians with their own so far.
 - What villagers say about the villains, and small greetings, are text with moving lips, without a recorded voice.
 - The chapter films tell the story as Kael, also when another hero is played.
-- The kit's 240 armour pieces and inventory screen are not in yet. Kael has three sets.

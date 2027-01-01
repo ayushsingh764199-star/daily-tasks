@@ -17,7 +17,7 @@ static func legs(a: Actor, s: Dictionary, sp: float, dt: float, b := 0., low := 
 	if a.kind == "threadling":
 		Spider.legs(a, s, sp, dt, low, bite)
 		return
-	var dog := a.kind in ["wolf", "wolf2", "dog", "cwolf", "stalker", "croc", "abaddon", "hound", "scav", "fox", "leopard", "monkey", "lizard", "lioness", "jackal"]
+	var dog := a.kind in ["wolf", "wolf2", "dog", "cwolf", "stalker", "croc", "abaddon", "hound", "scav", "fox", "leopard", "monkey", "lizard", "lioness", "jackal", "hare", "frog", "redfox"]
 	s.ph = fmod(s.ph + dt * (2.8 + sp * (1.5 if dog else 1.9)) * clampf(sp * 3, 0, 1), TAU * 8)
 	s.g = lerpf(s.g, b, minf(1, dt * 1.8))
 	var ph: float = s.ph

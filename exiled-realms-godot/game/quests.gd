@@ -102,7 +102,7 @@ func person(n: String) -> Folk:
 	for f in Game.life.folk:
 		if f.soul.size() and f.soul[1] == n:
 			return f
-	for k in Ember.TALK.keys() + Deep.TALK.keys() + Sand.TALK.keys() + Marsh.TALK.keys() + Winter.TALK.keys() + Ash.TALK.keys() + Lands.every("TALK"): # Brann, Sena, Korr, Orin, Nell and Irik ask for help themselves
+	for k in ["rowan", "iona", "bram", "mara", "ren", "asha", "maeve"] + Ember.TALK.keys() + Deep.TALK.keys() + Sand.TALK.keys() + Marsh.TALK.keys() + Winter.TALK.keys() + Ash.TALK.keys() + Lands.every("TALK"): # Brann, Sena, Korr, Orin, Nell and Irik ask for help themselves
 		if Game.D.TALK[k].name == n:
 			return Game.I.folk.get(k)
 	return null
@@ -676,10 +676,13 @@ func speak(id: String, f: Folk):
 		next(id))
 ## --- making things ---
 func body(w: Array, p: Array, yw: float, ghost: bool, L: Dictionary):
-	if w[0] in ["dog", "sheep", "wolf", "deer"]:
+	if w[0] in ["dog", "sheep", "wolf", "deer", "horse1"]:
 		var b := Beast.new().setup(w[0], Vector3(p[0], 0, p[1]), .78)
 		b.hold = true
 		add_child(b)
+		if w[0] == "horse1": # Clover is an old grey
+			for m in b.a.mats:
+				m.set_shader_parameter("tint", Color(1.9, 2.7, 3.7))
 		L.npc.append(b)
 		return b
 	var f := Folk.new().setup(w[0], p[0], p[1], yw, {"job": "w_stand", "story": true, "tint": Color(.62, .92, 1.35) if ghost else Color.WHITE, "s": .84 if w[1].begins_with("Elin") else .72 if w[1].begins_with("Wynn") or w[1] in Oaths.SMALL else 1.})
@@ -693,6 +696,10 @@ func body(w: Array, p: Array, yw: float, ghost: bool, L: Dictionary):
 		f.add_child(l)
 	add_child(f)
 	L.npc.append(f)
+	var twin := person(w[1]) # the real Tomas is not in the village while he sits in the wood
+	if twin and twin != f and twin.soul.size():
+		twin.hide = true
+		f.tree_exited.connect(func(): if is_instance_valid(twin): twin.hide = false)
 	return f
 func foes(L: Dictionary, kinds: Array, c: Vector3, lv: int, r: float, on_ := true, boss := []):
 	var n := kinds.size() + (1 if boss.size() else 0)
@@ -866,6 +873,33 @@ func thing(look: String, p: Array, L: Dictionary, made := false) -> Dictionary:
 			gt.a.rotation.y = .6
 			g.add_child(gt)
 			y = 1.2
+		"hoofglow":
+			for q in [-1., 1.]:
+				add.call(cyl(.035, .05, .02), Boss.glow("#d8f0ff", 2.2), Vector3(q * .045, .03, .03))
+				add.call(cyl(.03, .04, .02), Boss.glow("#d8f0ff", 2.2), Vector3(q * .04, .03, -.07))
+			y = .5
+		"lampgold", "lampblue":
+			add.call(bx(.07, 1.1, .07), M.call("timber"), Vector3(0, .55, 0))
+			add.call(bx(.20, .05, .20), M.call("iron"), Vector3(0, 1.10, 0))
+			add.call(ball(.09), Boss.glow("#ffc060" if look == "lampgold" else "#58a8ff", 4.), Vector3(0, 1.24, 0))
+			add.call(bx(.24, .05, .24), M.call("iron"), Vector3(0, 1.40, 0))
+			y = 1.7
+		"stag": # he stands a little way off, and lets himself be looked at
+			var sg := Beast.new().setup("deer", Vector3.ZERO, 1.35)
+			sg.hold = true
+			sg.position = Vector3(-4.0, Game.H(p[0] - 4., p[1] - 11.) - Game.H(p[0], p[1]), -11.)
+			sg.a.rotation.y = .9
+			for m in sg.a.mats:
+				m.set_shader_parameter("tint", Color(2.3, 2.8, 3.2))
+				m.set_shader_parameter("edge", Vector4(.5, .78, 1., 1.6))
+			var sl := OmniLight3D.new()
+			sl.light_color = Color("#bfe4ff")
+			sl.light_energy = 2.2
+			sl.omni_range = 7.
+			sl.position = sg.position + Vector3(0, 2.2, 1.)
+			g.add_child(sl)
+			g.add_child(sg)
+			y = 1.0
 		"pawglow":
 			for q in [[0, 0, .10], [-.09, .13, .045], [0, .16, .045], [.09, .13, .045]]:
 				add.call(cyl(q[2], q[2], .02), Boss.glow("#8ff4ff", 1.6), Vector3(q[0], .03, q[1]))

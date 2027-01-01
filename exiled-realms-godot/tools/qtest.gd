@@ -59,7 +59,7 @@ func go():
 		if id[0] == "b":
 			S.day = int(id.substr(1).get_slice("_", 0)); g.state = "play"; S.level = 4 + randi() % 30; Q.take_bounty(id)
 			for st in Q.all[id].steps: for p in (st.at if st.at[0] is Array else [st.at]): if spot_ok(p, id, .3) == "inside": fail("%s %s inside" % [id, p])
-		if only.size() and not id in only: continue
+		if only.size() and not id in only or id.begins_with("h_"): continue # personal quests: t_oaths.gd
 		if id[0] != "b": S.track = "main"
 		var q: Dictionary = Q.all[id]
 		if id == "w20": S.gems = ["emerald"]
@@ -84,7 +84,8 @@ func go():
 		for n in q.get("after", []): if not n in ["boss", "bride", "toll", "thread", "crown"] and not Q.fin(n): S.sqd.append(n)
 		if id[0] != "b":
 			if not Q.can(id): fail(id + " can not be taken"); continue
-			S.time = 10.; g.life.n = 0.; var f = Q.person(q.by); f.inside = false; f.off = false; f.a.visible = true; await to(f.position + Vector3(1.6, 0, .8)); g.P.hp = g.stat().hp
+			S.time = 10.; g.life.n = 0.; var f = Q.person(q.by); if f == null: fail("%s: %s is not there" % [id, q.by]); continue
+			f.inside = false; f.off = false; f.a.visible = true; await to(f.position + Vector3(1.6, 0, .8)); g.P.hp = g.stat().hp
 			(U.meet(f) if f.soul.size() > 9 else U.talk(key_(q.by))); await wait(2); if f.soul.size() < 10: for z in 12: if press(["Next"]): await wait(1)
 			if not press(["Can I help?"]): fail(id + " no offer from " + q.by); U.talk_done(); continue
 			await chat(); if not Q.on(id): fail(id + " not taken"); continue

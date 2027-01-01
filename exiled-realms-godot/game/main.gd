@@ -20,7 +20,7 @@ static func here() -> Vector3:
 	return I.home.door if I.home else P.position
 static func in_town(p: Vector3) -> bool:
 	return absf(p.x) < 52 and p.z > -39 and p.z < 47 or Lands.town(p)
-const FRESH := {"v": 4, "level": 1, "xp": 0, "gold": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "weapon": -2, "armour": 0, "horse": false, "time": 6.5, "job": null, "jobs": [], "known": {}, "picks": {}, "hold": false, "hero": "kael", "seen": {}, "ore": 0, "pots": {"health_small": 2, "mana_small": 0}, "stock": {"health_small": 12, "mana_small": 10, "rare_ore": 4}, "step": 0, "prog": [], "side": {}, "met": [], "ledger": [], "gems": [], "pos": [0, 15], "diff": "Normal",
+const FRESH := {"v": 4, "level": 1, "xp": 0, "gold": 0, "dia": 0, "sp": 0, "off": 0, "role": 0, "sur": 0, "weapon": -2, "armour": 0, "horse": false, "time": 6.5, "job": null, "jobs": [], "known": {}, "picks": {}, "hold": false, "hero": "kael", "seen": {}, "ore": 0, "dye": 0, "pots": {"health_small": 2, "health_large": 0, "mana_small": 0, "antidote": 0, "ward_tonic": 0, "revive_salve": 0, "style_dye": 0}, "stock": {"health_small": 12, "health_large": 6, "mana_small": 10, "antidote": 8, "ward_tonic": 5, "revive_salve": 3, "style_dye": 5, "rare_ore": 4}, "step": 0, "prog": [], "side": {}, "met": [], "ledger": [], "gems": [], "pos": [0, 15], "diff": "Normal",
 	"sq": {}, "sqd": [], "track": "main", "charms": [], "worn": [], "trails": ["ember"], "trail": "ember", "coats": ["bay"], "coat": "bay", "relics": [], "found": [], "lit": [], "chests": [], "candles": [], "deeds": [], "fish": {}, "count": {}, "day": 1, "bdone": [], "veil": 0, "temper": 0, "exile": 0,
 	"realm": 1, "guests": {}, "altar": -1, "chest_day": {}, "stock_day": 1, "hides": {"wolf": 0, "boar": 0, "deer": 0, "bone": 0, "moon": 0}, "craft": {}, "trophies": [], "legend": {}, "spoil": [], "ground": [], "tips": [], "mates": 0, "seals": 0, "wear": ["", "", "", "", ""], "bag": [], "stash": [], "marks": 0, "guards": 0, "tree": {}}
 var cfg := {"gfx": "Auto", "sens": 1., "shake": true, "sfx": .9, "mus": .8, "voc": 1., "left": false, "fp": false, "fps": 60, "cool": false, "open": false, "uid": "", "buzz": true, "calm": false, "big": false, "blood": true, "lay": {}}
@@ -54,6 +54,9 @@ var spoils: Spoils
 var soon: Array[Callable] = [] # films waiting for a quiet moment
 var legend: Hunts # the legendary animal nearby, if any
 var deep: Veil
+var fauna: Fauna # the animals of the land he is in
+var weather: Weather
+var pad: Pad # a game controller
 var home: Home # the house the hero is in
 var intro: Intro
 var raid_t := 0.
@@ -142,6 +145,13 @@ static func pay(xp: int, part: float) -> int:
 static func rival(lv_: int) -> int:
 	var lv := risen(lv_)
 	return lv + maxi(0, int(ceilf((S.level - lv) * .35)))
+## The level of a guardian or a small villain of the story. At least the one that the story gives him; he rises with a stronger hero, two levels behind, up to what the design kit says. Every level above that is the hero's own.
+const KIT := [0, 0, 0, 2, 4, 5, 8, 11, 15] # how far the kit's level is above the story's, land by land
+static func met(lv: int, land: int) -> int:
+	var r := risen(lv)
+	if r != lv or int(S.get("exile", 0)) > 0 or land >= KIT.size():
+		return r
+	return clampi(int(S.level) - 2, r, r + KIT[land])
 func foe_level(b: int) -> int:
 	return maxi(1, mini(risen(b), S.level + 1))
 # --- saving ---
@@ -207,6 +217,9 @@ func load_save(dir := "user://") -> Dictionary:
 					o.wear[i] = ""
 			for k in ["level", "xp", "gold", "dia", "sp", "off", "role", "sur", "weapon", "armour", "ore", "step", "marks", "guards", "seals"]:
 				o[k] = int(o[k])
+			o.pots.merge(FRESH.pots) # goods that came later
+			o.stock.merge(FRESH.stock)
+			o.dye = int(o.dye)
 			for k in o.pots:
 				o.pots[k] = int(o.pots[k])
 			for k in o.stock:
@@ -331,6 +344,9 @@ func _ready():
 	party.uid = cfg.uid
 	ui = Ui.new()
 	add_child(ui)
+	pad = Pad.new()
+	pad.ui = ui
+	add_child(pad)
 	if fresh_:
 		save_cfg()
 		if "powervr" in RenderingServer.get_video_adapter_name().to_lower(): # these chips are not at ease with Vulkan
@@ -694,6 +710,8 @@ func lamp(x: float, z: float, y: float, c: String, k: float, night := false):
 func people():
 	for f in [["rowan", -9.4, 2.4, 1.2, "w_talk"], ["iona", 19.5, -10.5, -.9, "w_talk"], ["bram", 10.35, -6.5, .5, "w_hammer"], ["silas", -2.2, -107.5, .5, "w_talk"], ["mara", 7.2, -108.8, -.6, "w_talk"], ["traveler", -18., -168., 1., "HurtIdle"]]:
 		var o := Folk.new().setup(f[0], f[1], f[2], f[3], {"job": f[4], "story": true})
+		if f[0] != "traveler":
+			o.soul = ["f" if f[0] in ["iona", "mara"] else "m", D.TALK[f[0]].name, D.TALK[f[0]].job]
 		add_child(o)
 		folk[f[0]] = o
 func begin(s: Dictionary):
@@ -936,6 +954,13 @@ func wake_at() -> Vector2:
 		return Lands.HOME[Lands.now()]
 	var q: Array = data.shrines[i]
 	return Vector2(q[0] + sin(q[2]) * 2.2, q[1] + cos(q[2]) * 2.2)
+## He rides into a land. Its first waystone wakes, and he wakes up there if he falls, unless he already rested at another stone of this land.
+static func arrive(i: int):
+	if not (i in S.lit or float(i) in S.lit):
+		S.lit.append(i)
+	var l := altar()
+	if l < 0 or Lands.of(data.shrines[l][0]) != Lands.of(data.shrines[i][0]):
+		S.altar = i
 ## The number of that waystone, or -1. Saves from before 0.14 did not keep it: there it is the one woken last.
 static func altar() -> int:
 	var i := int(S.get("altar", -1))
@@ -1096,6 +1121,10 @@ func _physics_process(dt: float):
 		look(film.look[0], film.look[1], film.look[2], film.look[3])
 	elif home == null:
 		look(forest(P.position.z), 1. - smoothstep(24., 46., Vector2(P.position.x, P.position.z).distance_to(AR)), .25 if deep else dark, life.n)
+	if weather == null:
+		weather = Weather.new()
+		add_child(weather)
+	weather.tick(self, dt)
 	if film == null and home == null:
 		drown(dt)
 		if deep is Stair:
@@ -1119,6 +1148,10 @@ func _process(dt: float):
 		grounds(cam.global_position)
 	if state in ["load", "title"] or P == null:
 		return
+	if (fauna == null or fauna.land != Lands.now()) and home == null and deep == null and state != "film":
+		if fauna:
+			fauna.queue_free()
+		fauna = Fauna.add(Lands.now())
 	if state != "paused":
 		var k := 1 - exp(-26 * dt)
 		cam_yaw += turn.x * k
@@ -1495,7 +1528,7 @@ func meet_mini(k: String, p: Vector2, yw: float, lv: int):
 	Foe.tokens = 0
 	Lands.open(p.x)
 	if Trials.again.is_empty():
-		lv = risen(lv)
+		lv = met(lv, Trials.land_of(k))
 	mini = Mini.new().born(k, p.x, p.y, lv, yw) # his strength is his own: every upgrade you earn counts
 	add_child(mini)
 	mini.reset_physics_interpolation()
@@ -1876,13 +1909,18 @@ func way(dt: float):
 		fx.burst(Vector3(x, H(x, z) + .25, z), 2, "#ffc45a", .25, .5, .11, 1.3, -.4)
 func again():
 	var s := FRESH.duplicate(true)
-	for k in ["level", "xp", "gold", "dia", "sp", "tree", "wear", "bag", "stash", "marks", "guards", "seals", "off", "role", "sur", "ore", "pots", "weapon", "armour", "charms", "worn", "trails", "trail", "coats", "coat", "relics", "found", "lit", "deeds", "fish", "count", "known", "day", "veil", "temper", "exile", "diff", "hides", "craft", "trophies", "legend", "spoil", "ground", "tips", "altar"]:
+	for k in ["level", "xp", "gold", "dia", "sp", "tree", "wear", "bag", "stash", "marks", "guards", "seals", "off", "role", "sur", "ore", "pots", "dye", "weapon", "armour", "charms", "worn", "trails", "trail", "coats", "coat", "relics", "found", "lit", "deeds", "fish", "count", "known", "day", "veil", "temper", "exile", "diff", "hides", "craft", "trophies", "legend", "spoil", "ground", "tips"]: # not the last waystone
 		s[k] = S[k]
 	for k in ["stair", "stair_t"]:
 		if S.has(k):
 			s[k] = S[k]
 	s.exile = int(S.exile) + 1
 	s.seeded = true
+	var near_ := 0 # he starts at home, and wakes up at the stone there
+	for i in data.shrines.size():
+		if Vector2(data.shrines[i][0], data.shrines[i][1]).length() < Vector2(data.shrines[near_][0], data.shrines[near_][1]).length():
+			near_ = i
+	s.altar = near_
 	s.worn = s.worn.slice(0, 2)
 	for x in sockets:
 		x.material_override = Boss.glow("#1a1a1e", 1)

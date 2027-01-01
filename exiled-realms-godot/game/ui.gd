@@ -536,7 +536,7 @@ func paint():
 				mid(str(ceili(cd)), b.p, 34, Color(INK, o))
 			if k == "potion":
 				draw.draw_circle(b.p + Vector2(r, -r) * .72, 19, Color(.13, .14, .17, o), true, -1, true)
-				mid(str(Game.S.pots.health_small), b.p + Vector2(r, -r) * .72, 25, Color(INK, o))
+				mid(str(Game.S.pots.health_small + Game.S.pots.health_large), b.p + Vector2(r, -r) * .72, 25, Color(INK, o))
 			if not ed.is_empty():
 				tag(k, b, Heroes.skills()[int(k[1])].name if k[0] == "s" and k.length() == 2 else PAD[k][1])
 			elif Game.P.swim or int(Game.S.count.get("b_" + k, 0)) < 4: # its name, until it has been used a few times
@@ -1077,7 +1077,7 @@ func hints(P: Player, hot: bool, big_: bool):
 		tip("climb")
 	if big_:
 		tip("villain")
-	if P.hp < Game.stat().hp * .4 and S.pots.health_small > 0:
+	if P.hp < Game.stat().hp * .4 and S.pots.health_small + S.pots.health_large > 0:
 		tip("hurt")
 	if Tree_.left() > 0:
 		tip("points")
@@ -1296,6 +1296,9 @@ func back():
 		Game.I.get_tree().quit()
 func close():
 	swap_ = false
+	if was_song != "":
+		Game.fx.sing(was_song)
+		was_song = ""
 	if Game.I.party.looking:
 		Game.I.party.search(false)
 	shut()
@@ -1304,8 +1307,12 @@ func close():
 	else:
 		Game.I.state = "play"
 var arg_ := ""
+var was_song := "" # what played before a hero's own music
 func screen(n: String):
 	shut()
+	if was_song != "" and not n.begins_with("hero:"):
+		Game.fx.sing(was_song)
+		was_song = ""
 	arg_ = n.get_slice(":", 1) if ":" in n else ""
 	n = n.get_slice(":", 0)
 	open = n
@@ -1412,7 +1419,7 @@ func screen(n: String):
 			t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			v.add_child(t)
-			text.call("Open now: the Open Grassland, the Haunted Forest, Cherry Blossom Valley, the Lava Caldera, the Crystal Underworld, the Sunscorched Desert, Blackwater Swamp, Frost Peaks, the Cursed Wasteland, Sovereign’s Exile, the Luminous Mushroom Grove (from the Haunted Forest, follow the small lights), the Emerald Jungle (from the road into Lantern Hollow, follow the wet steps), the Shattered Badlands (east of Emberforge, follow the old rails), the Azure Archipelago (in the west of the Sunscorched Desert, step into the boat in the sand) and the Golden Savanna (in the north-west of the desert, follow the hoof prints over the ridge), the Frozen Sea (in the Frost Peaks, follow the frozen words). The other realms come in later updates.")
+			text.call("All sixteen realms: the Open Grassland, the Haunted Forest, Cherry Blossom Valley, the Lava Caldera, the Crystal Underworld, the Sunscorched Desert, Blackwater Swamp, Frost Peaks, the Cursed Wasteland, Sovereign’s Exile, the Luminous Mushroom Grove (from the Haunted Forest, follow the small lights), the Emerald Jungle (from the road into Lantern Hollow, follow the wet steps), the Shattered Badlands (east of Emberforge, follow the old rails), the Azure Archipelago (in the west of the Sunscorched Desert, step into the boat in the sand), the Golden Savanna (in the north-west of the desert, follow the hoof prints over the ridge) and the Frozen Sea (in the Frost Peaks, follow the frozen words). Some open only when the story gets there.")
 		"journal":
 			head.call("Journal")
 			Pages.journal(self, v)
@@ -1449,7 +1456,7 @@ func screen(n: String):
 			for s in D.SHOP:
 				var b := button("Buy for %d gold" % s.price, buy.bind(s))
 				b.disabled = S.gold < s.price or S.stock[s.id] < 1
-				row.call(s.name, "%s. %d left." % [s.text, S.stock[s.id]], b, INK, "ore" if s.id == "rare_ore" else s.id)
+				row.call(s.name, "%s. %d left." % [s.text, S.stock[s.id]], b, INK, {"rare_ore": "ore", "health_large": "health_small", "antidote": "health_small", "revive_salve": "health_small", "ward_tonic": "mana_small", "style_dye": "armour"}.get(s.id, s.id))
 		"forge":
 			head.call("Bram’s forge")
 			money.call()
@@ -1874,6 +1881,19 @@ func hero_page(v: VBoxContainer):
 	var mb := button("Drink", func(): S.pots.mana_small -= 1; Game.P.regen.append({"t": 3., "mp": st.mana * .1}); screen("menu"))
 	mb.disabled = S.pots.mana_small < 1
 	mid_.add_child(card("Mana elixirs: %d" % S.pots.mana_small, "Restores 30% mana", mb, INK, "mana_small"))
+	if S.pots.health_large:
+		mid_.add_child(card("Greater potions: %d" % S.pots.health_large, "The flask button takes one when you are below half", null, INK, "health_small"))
+	if S.pots.ward_tonic:
+		var wb := button("Drink", func(): S.pots.ward_tonic -= 1; Game.P.tonic = 45.; Game.fx.play("ward"); screen("menu"))
+		wb.disabled = Game.P.tonic > 0.
+		mid_.add_child(card("Ward tonics: %d" % S.pots.ward_tonic, "Every blow hurts 5% less for 45 seconds", wb, INK, "mana_small"))
+	for q in [["antidote", "Antidotes: %d", "Used by itself in green water"], ["revive_salve", "Revive salves: %d", "Used by itself when you help somebody up"]]:
+		if S.pots[q[0]]:
+			mid_.add_child(card(q[1] % S.pots[q[0]], q[2], null, INK, "health_small"))
+	if S.pots.style_dye or S.dye:
+		var db := button("Dye", func(): S.pots.style_dye -= 1; S.dye = 1 + int(S.dye) % (Gear.DYE.size() - 1); Gear.fresh(); Game.fx.play("pick"); Game.I.save(); screen("menu"))
+		db.disabled = S.pots.style_dye < 1 or Gear.count() == 0
+		mid_.add_child(card("Armour dye: %d" % S.pots.style_dye, "%s now. Next: %s." % [Gear.DYE[int(S.dye)][0], Gear.DYE[1 + int(S.dye) % (Gear.DYE.size() - 1)][0].to_lower()], db, INK, "armour"))
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 10)
@@ -1930,7 +1950,7 @@ func hero_view() -> Control:
 	hero_a.rotation.y = hero_yaw
 	hero_a.play("w_stand", 0)
 	Heroes.arm(hero_a, Heroes.mine(), int(Game.S.weapon))
-	Gear.paint(hero_a, Gear.pack())
+	Gear.paint(hero_a, Gear.pack(), int(Game.S.get("dye", 0)))
 	c.gui_input.connect(func(e): if e is InputEventMouseMotion and e.button_mask and hero_a: hero_yaw += e.relative.x * .01; hero_a.rotation.y = hero_yaw)
 	c.add_to_group("own_drag")
 	return c
@@ -2445,7 +2465,7 @@ func lines(id: String, T: Dictionary, L: Array, i: int, after: Array, ask: Array
 		b.add_child(button("Not now", done))
 		b.add_child(button("I’ll do it", func(): Game.S.side[sd.id] = {"got": []}; Game.I.sides(); toast(sd.title, sd.text); done.call(); Game.I.save(), true))
 	else:
-		var a := Game.I.quests.about(T.name) if Ember.TALK.has(id) or Deep.TALK.has(id) or Sand.TALK.has(id) or Marsh.TALK.has(id) or Winter.TALK.has(id) or Ash.TALK.has(id) or Lands.teller(id) else []
+		var a := Game.I.quests.about(T.name) if Ember.TALK.has(id) or Deep.TALK.has(id) or Sand.TALK.has(id) or Marsh.TALK.has(id) or Winter.TALK.has(id) or Ash.TALK.has(id) or Lands.teller(id) or id in ["rowan", "iona", "bram", "mara", "ren", "asha", "maeve"] else []
 		if a.size() and a[0] != "wait" and (a[0] != "new" or Game.I.quests.can(a[1])):
 			var qb := button("Can I help?" if a[0] == "new" else "It’s done" if a[0] == "back" else "I’m here about something", helped.bind(Game.I.folk[id], a, []), true)
 			qb.name = "Quest"
@@ -2618,6 +2638,9 @@ func choose_hero(id: String, ok: bool):
 	screen("hero:" + id)
 ## One hero, before you decide: who they are and what they can do.
 func meet_hero(id: String, v: VBoxContainer):
+	if was_song == "":
+		was_song = Game.fx.song
+	Game.fx.sing("h_" + id)
 	var r := Heroes.row(id)
 	var H: Dictionary = Heroes.ALL[id]
 	var h := HBoxContainer.new()

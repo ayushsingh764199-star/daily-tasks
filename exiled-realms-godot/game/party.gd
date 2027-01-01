@@ -989,7 +989,12 @@ func tick(dt: float):
 		help_t += dt
 		if fmod(help_t, .3) < dt:
 			Game.fx.burst(near.position + Vector3.UP * .5, 5, "#ffd27a", 1.2, 1., .09, .7, -1)
-		if help_t > 2.4:
+		var salve: bool = Game.S.pots.get("revive_salve", 0) > 0 and help_t > .25
+		if help_t > 2.4 or salve:
+			if salve:
+				Game.S.pots.revive_salve -= 1
+				Game.fx.burst(near.position + Vector3.UP * .8, 30, "#fff0b0", 2.5, 1.4, .1, .9, -1)
+				Game.fx.play("level")
 			help_t = 0.
 			if near is Mate:
 				near.stand(.45)

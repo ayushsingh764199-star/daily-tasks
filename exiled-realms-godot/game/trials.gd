@@ -29,9 +29,16 @@ static func mine() -> float:
 ## The blade a villain asks for: the tier of that level, from the fourth realm on.
 static func blade(k: String, up := 0) -> int:
 	return maxi(int(READY[k].weapon), Gear.want(READY[k].level + up)) if READY[k].level + up >= 32 else int(READY[k].weapon)
+## Three who would be too much in the second exile.
+const REBORN := {"orsa": .88, "odile": .84, "king": .85}
+static func reborn(k: String) -> float:
+	return float(REBORN.get(k, 1.)) if int(Game.S.get("exile", 0)) > 0 else 1.
+## The land somebody stands in.
+static func land_of(k: String) -> int:
+	return Lands.BOSS.find(k) if k in Lands.BOSS else Lands.of(float(READY[k].at[0])) if READY.has(k) and READY[k].has("at") else 99
 static func odds(k: String, lv := 0) -> float:
 	if lv == 0:
-		lv = Game.risen(READY[k].lv)
+		lv = Game.met(READY[k].lv, land_of(k))
 	var r: Dictionary = READY[k]
 	var need := power(r.level, r.weapon, r.temper, r.armour) * Gear.raw_hp(r.level) * Gear.raw_hit(r.level)
 	if lv > r.lv:
@@ -189,7 +196,7 @@ static func lead(p: Vector3, t: String):
 static func fallen(u: Ui, v: VBoxContainer):
 	var k := last
 	var S := Game.S
-	var lv: int = again.get("lv", Game.risen(READY[k].lv))
+	var lv: int = again.get("lv", Game.met(READY[k].lv, land_of(k)))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 22)
 	v.add_child(h)

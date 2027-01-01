@@ -35,6 +35,8 @@ var dy := 0.
 var inv := 0.
 var cd := [0., 0., 0., 0.]
 var pot := 0.
+var tonic := 0. # every blow hurts a little less
+var clean := 0. # green water does nothing
 var buff := 0.
 var res := 0
 var hero := "kael"
@@ -166,7 +168,7 @@ func outfit():
 	a.hold("haR", grip)
 	streak.origin_node = grip
 	Heroes.arm(a, hero, w)
-	Gear.paint(a, Gear.pack())
+	Gear.paint(a, Gear.pack(), int(Game.S.get("dye", 0)))
 	back_ = null
 	veil = 0
 	absorb = 0.
@@ -426,15 +428,16 @@ func potion():
 	if Game.I.deep is Stair and not Game.I.deep.allows("potion"):
 		Game.ui.say("The flask is empty on this step.", 2.2)
 		return
-	if Game.S.pots.health_small < 1:
+	var big: bool = Game.S.pots.health_large > 0 and (hp < Game.stat().hp * .5 or Game.S.pots.health_small < 1)
+	if Game.S.pots.health_small < 1 and not big:
 		Game.ui.say("No health potions left. Rowan and Mara sell them.", 2.2)
 		return
 	if hp >= Game.stat().hp:
 		Game.ui.say("Your health is already full.", 1.4)
 		return
-	Game.S.pots.health_small -= 1
-	pot = 25.
-	regen.append({"t": 3., "hp": Game.stat().hp * .25 / 3 * Game.boon("pot")})
+	Game.S.pots["health_large" if big else "health_small"] -= 1
+	pot = 30. if big else 25.
+	regen.append({"t": 4., "hp": Game.stat().hp * .45 / 4 * Game.boon("pot")} if big else {"t": 3., "hp": Game.stat().hp * .25 / 3 * Game.boon("pot")})
 	Game.fx.play("pick")
 	Game.fx.burst(position + Vector3.UP * .8, 16, "#ff7a6a", 1.2, 1.5, .09, .9, -1)
 func toggle_lock():
@@ -551,7 +554,7 @@ func edge(f, co: float, crit: bool) -> float:
 func hurt(n: float, from, big := false) -> bool:
 	if dead > 0 or inv > 0 or Game.I.state != "play":
 		return false
-	n *= Game.D.DIFF[Game.S.diff][0] * (1. + .22 * int(Game.S.get("exile", 0)))
+	n *= Game.D.DIFF[Game.S.diff][0] * (1. + .12 * int(Game.S.get("exile", 0)))
 	if ward_t > 0 and from != null and absf(angle_difference(yaw, atan2(from.x - position.x, from.z - position.z))) < 1.35:
 		res = mini(3, res + 1)
 		empower = true
@@ -571,6 +574,8 @@ func hurt(n: float, from, big := false) -> bool:
 		m *= .5
 	if guard > 0:
 		m *= .5
+	if tonic > 0:
+		m *= .95
 	if hero == "kael" and Gear.set4():
 		m *= .92
 	var d := maxi(1, roundi(n * 100 / (100 + Game.GUARD * Game.stat().def) * m))
@@ -614,6 +619,8 @@ func tick(dt: float):
 	for i in 4:
 		cd[i] = maxf(0, cd[i] - dt)
 	pot = maxf(0, pot - dt)
+	tonic = maxf(0, tonic - dt)
+	clean = maxf(0, clean - dt)
 	buff = maxf(0, buff - dt)
 	inv = maxf(0, inv - dt)
 	quiet = maxf(0, quiet - dt)

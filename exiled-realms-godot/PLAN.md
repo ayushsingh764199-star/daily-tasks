@@ -22,6 +22,7 @@ Any new chat can go on from here: read this file, then `BUILD_STATUS.md`, `DECIS
 - [x] **Part 9h (0.29.0)**, the Frozen Sea (kit: level 45, Iceharbor, Sigrid, Tor, Lumi, the Frozen Wreck, no guardian). All 15 regions are there.
 - [x] **Part 10 (0.30.0)**, 300 challenge levels, each harder than the last and each proven possible by a test, and New Game+.
 - [x] **Part 11 (0.31.0)**, last polish: sound, speed, balance, bugs. All eleven parts are built.
+- [x] **1.0.0, the whole game checked** against the kit, this plan and the owner's rules: `AUDIT.md`. Nine side quests, shop goods, hero music, animals, weather and controllers added; lost attack turns and New Game+ mended.
 
 Still open: playing over the internet (part 2b, the owner has to choose a free service), and a long play test on a real phone.
 

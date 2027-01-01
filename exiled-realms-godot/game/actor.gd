@@ -19,7 +19,7 @@ var mouth: Mouth
 var real := "" # the motion that is really playing
 var seed_ := randi()
 var count := 0 # how many motions were started
-const PEOPLE := ["morthael", "deer", "horse", "horse1", "horse2", "horse3", "wolf", "wolf2", "dog", "sheep", "boar", "crawler", "threadling", "cwolf", "nyx", "stalker", "camel", "croc", "abaddon", "hound", "ibex", "puppeteer", "unborn", "scav", "aurevon", "fox", "clicker", "leopard", "monkey", "hornwasp", "geoscorp", "lizard", "vulture", "reefer", "turtle", "gull", "antelope", "giraffe", "lioness", "jackal", "stork", "seal"] # these are not people
+const PEOPLE := ["morthael", "crane", "hare", "frog", "redfox", "deer", "horse", "horse1", "horse2", "horse3", "wolf", "wolf2", "dog", "sheep", "boar", "crawler", "threadling", "cwolf", "nyx", "stalker", "camel", "croc", "abaddon", "hound", "ibex", "puppeteer", "unborn", "scav", "aurevon", "fox", "clicker", "leopard", "monkey", "hornwasp", "geoscorp", "lizard", "vulture", "reefer", "turtle", "gull", "antelope", "giraffe", "lioness", "jackal", "stork", "seal"] # these are not people
 ## Old names on the left, recorded human motion on the right, with the speed (m/s) it was walked at.
 const WALKS := {"r_walk": 1.28, "r_walk2": 1.50, "r_jog": 3.21, "r_run2": 4.35, "r_back": .65, "r_sneak": .93, "r_dead": .43, "r_dead2": .53, "r_limp": .49, "h_walk": 1.28, "h_jog": 3.21, "h_run": 4.35}
 const REST := {"w_stand": ["r_wait4", "r_idle", "r_wait4", "r_wait2", "w_stand"], "w_talk": ["r_talk", "r_talk2", "r_talk", "w_talk"], "k_Unarmed_Idle": ["p_guard"]}

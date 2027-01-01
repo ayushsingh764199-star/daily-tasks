@@ -43,11 +43,15 @@ func run():
 	if a.size() > 5: s.weapon = int(a[4]); s.armour = int(a[5])
 	for x in a: if x.begins_with("x="): for z in Trials.HARD: Trials.HARD[z] = float(x.substr(2))
 	for x in a: if x.begins_with("hero="): s.hero = x.substr(5); want = s.hero
+	for x in a: if x.begins_with("exile="): s.exile = int(x.substr(6))
 	for x in a: if x.begins_with("temper="): s.temper = int(x.substr(7))
 	if int(s.level) >= 20 and not a.has("plain"): Gear.expect(s) # the gear and the skills that a hero of this level is expected to have
 	s.pots.health_small = maxi(s.pots.health_small, 3)
 	for x in a: if x.begins_with("skill="): skill = float(x.substr(6))
 	for x in a: if x.begins_with("mates="): s.mates = int(x.substr(6))
+	for x in a:
+		if x.begins_with("resume="):
+			s = g.FRESH.duplicate(true); DirAccess.copy_absolute(x.substr(7), "user://save.json"); DirAccess.remove_absolute("user://save-backup.json"); s = g.load_save() if g.has_method("load_save") else s
 	g.begin(s)
 	if "veil" in a: var v = Veil.new(); g.add_child(v); v.enter(1)
 	var duel := ""
@@ -95,14 +99,71 @@ func run():
 			await physics_frame
 		print("hides ", g.S.hides, " trophies ", g.S.trophies); quit(); return
 	var end := float(a[3])
-	while t < end and g.S.step < g.at("ch01_6" if a.size() < 2 or int(a[1]) < g.at("ch01_6") else "end"):
+	full = "full" in a # one run through the whole story: it buys and learns with what it has earned, and says when it needed help
+	if full: g.S.pots.health_small = int(g.FRESH.pots.health_small)
+	while t < end and g.S.step < g.at("ch01_6" if not full and (a.size() < 2 or int(a[1]) < g.at("ch01_6")) else "end"):
 		await physics_frame
 		t += 1 / 60.
 		think()
+		if full: care()
 		if int(t * 60) % 1200 == 0:
 			print("F ", g.foes().filter(func(f): return Lands.of(f.position.x) == Lands.now()).map(func(f): return [f.type, f.position.snappedf(1), f.awake, f.via.size()]), "mini ", [g.mini.hp, g.mini.top, g.mini.position.snappedf(.1)] if g.mini else 0, " ", g.ui.open, " ", g.deep, g.S.prog, " ", g.goals(), " st ", g.P.move);print('  ..%d %s pos %s hp %d boss %s foes %d near %s' % [t, g.state, g.P.position.snappedf(.1), g.P.hp, ([g.boss.phase, int(g.boss.hp), g.boss.s, g.boss.seals.size()] if g.boss else null), g.foes().size(), g.nearest().get('label')])
+	if full and "ngplus" in a and g.S.step >= g.at("end"): # and then all of it again
+		print("FIRST ROUND done at %d s, level %d, %d deaths, helped %s" % [t, g.S.level, deaths, jumps]); g.state = "play"; g.ui.close_all(); g.again(); await physics_frame; was_ = -1; step = -1
+		print("SECOND ROUND begins: exile %d, step %s, level %d" % [g.S.exile, g.q().id, g.S.level])
+		while t < end and g.S.step < g.at("end"):
+			await physics_frame; t += 1 / 60.; think(); care()
 	print("END t=%d step=%d level=%d deaths=%d state=%s" % [t, g.S.step, g.S.level, deaths, g.state])
+	if full: print("FULL %s helped over a bad spot %d times %s, side quests needed %d, weapon %d +%d, worn %s, gold %d" % ["reached the end" if g.S.step >= g.at("end") else "DID NOT REACH THE END", jumps.size(), jumps, sides, g.S.weapon, g.S.temper, g.S.wear, g.S.gold])
 	quit()
+func n_at(_n) -> Vector3: # where the nearest thing to use is
+	var b: Vector3 = g.P.position; var bd := 9.
+	for p in g.props: if p.label == "Cut this thread" and Vector2(p.pos.x - g.P.position.x, p.pos.z - g.P.position.z).length() < bd: bd = Vector2(p.pos.x - g.P.position.x, p.pos.z - g.P.position.z).length(); b = p.pos
+	return b
+var full := false
+var step_t := 0.
+var was_ := -1
+var lost := 0
+var jumps := []
+var sides := 0
+var here_ := Vector3.ZERO
+func care():
+	var S = g.S
+	if was_ != S.step:
+		was_ = S.step; step_t = t; lost = deaths
+		FileAccess.open("user://bot.json", FileAccess.WRITE).store_string(JSON.stringify(S)) # to go on from here: resume=<file>
+	if g.state != "play" or g.P.dead > 0 or g.home or g.deep: return
+	if deaths - lost >= 4: # a player who loses this often does a few side quests first: he gets what three of them pay, each only once
+		lost = deaths
+		var n := 0
+		for id in g.quests.all:
+			var q = g.quests.all[id]
+			if n < 3 and not id in S.sqd and not q.has("hero") and q.lv <= S.level + 2 and q.lv >= S.level - 9:
+				S.sqd.append(id); S.gold += int(q.gold); g.add_xp(int(q.xp)); n += 1; sides += 1
+		print("  did %d side quests at %s, now level %d" % [n, g.q().id, S.level])
+	if S.weapon >= 0 and int(t * 60) % 300 == 0 and absf(g.P.position.x + 2000. * Lands.now()) < 110. and g.P.position.z > -70. and g.boss == null and g.mini == null: # in town
+		Gear.best()
+		while S.weapon >= 0 and S.weapon < 5 and S.level >= Gear.LEVEL[S.weapon + 1] and (Gear.has(Gear.FORGE[S.weapon]) and Gear.forge() or Gear.FORGE[S.weapon][5] and Gear.has(Gear.FORGE[S.weapon], true) and Gear.forge(true)): print("  forged tier %d" % S.weapon)
+		while S.armour < 2 and S.step >= g.at("ch01_1") and S.gold >= Tale.PRICE[S.armour][0] and S.ore >= Tale.PRICE[S.armour][1] and S.dia >= Tale.PRICE[S.armour][2] and S.level >= Tale.PRICE[S.armour][3]: S.gold -= Tale.PRICE[S.armour][0]; S.ore -= Tale.PRICE[S.armour][1]; S.dia -= Tale.PRICE[S.armour][2]; S.armour += 1
+		while S.pots.health_small < 6 and S.gold >= 45 and S.stock.health_small > 0: S.gold -= 45; S.stock.health_small -= 1; S.pots.health_small += 1
+		for i in 5:
+			if S.wear[i] == "":
+				var c := [60 + 12 * int(S.level), 1, 0, 0, 0, 0]
+				if Gear.pay(c): S.wear[i] = "a:%d:%d:%s" % [i, mini(Gear.tier_of(S.level), 1), ["hp", "atk", "cool", "stam", "run"][i]]; Gear.fresh()
+			elif Gear.tier(S.wear[i]) < 5 and S.level >= Gear.LEVEL[Gear.tier(S.wear[i]) + 1]: Gear.lift(i)
+		while S.weapon >= 0 and S.temper < 50 and S.gold >= Game.temper_cost()[0] and S.ore >= Game.temper_cost()[1]: var c2 = Game.temper_cost(); S.gold -= c2[0]; S.ore -= c2[1]; S.temper += 1
+		if S.weapon >= 0 and S.ore < Game.temper_cost()[1] and S.gold > 250 + Game.temper_cost()[0] and S.stock.rare_ore > 0: S.gold -= 250; S.stock.rare_ore -= 1; S.ore += 1
+		g.gear()
+	if int(t * 60) % 300 == 0:
+		for q in Tree_.nodes(Heroes.mine()).reduce(func(x, y): return x + y):
+			while Tree_.left() > 0 and Tree_.can(q): Tree_.learn(q)
+	if int(t * 60) % 1200 == 0: here_ = g.P.position
+	if (t - step_t > 300. or t - step_t > 90. and int(t * 60) % 1200 == 1190 and here_.distance_to(g.P.position) < .6) and g.boss == null and g.mini == null and g.goals().size():
+		var q2: Vector3 = g.goals()[0]
+		if g.q().kind == "web":
+			for i in Underworld.DARK: if not i in g.S.prog and not float(i) in g.S.prog: q2 = Vector3(g.q().at[i][0] + (1.5 if g.q().at[i][0] < -6000. else -1.5), 0, g.q().at[i][1])
+		jumps.append(g.q().id); step_t = t - 200.
+		print("  helped at %s: from %s to %s" % [g.q().id, g.P.position.snappedf(.1), q2.snappedf(.1)]); g.go_to(Vector3(q2.x + 1.5, 0, q2.z + 1.5), 0.)
 var last_au = null
 var low := 1. # the least health he had in this fight
 var hits_ := []
@@ -217,6 +278,9 @@ func think():
 			return
 		else:
 			tp = go[0]
+			if g.q().kind == "web": # it looks for the threads that do not glow
+				for i in Underworld.DARK:
+					if not i in g.S.prog and not float(i) in g.S.prog: var wb: Array = g.q().at[i]; tp = Vector3(wb[0] + (1.5 if wb[0] < -6000. else -1.5), 0, wb[1])
 			if g.q().kind in ["wards", "seals"] and g.S.prog.size() < g.q().at.size(): var wa: Array = g.q().at[g.S.prog.size()]; tp = Vector3(wa[0], 0, wa[1]) # one ring, two, three
 			if g.q().kind == "suns" and g.S.prog.size() < 3: var su: Array = g.q().at[g.S.prog.size()]; tp = Vector3(su[0], 0, su[1])
 	if B is Bellkeeper: # behind a pillar for the final toll
@@ -246,7 +310,7 @@ func think():
 		P.roll()
 		return
 	var n: Dictionary = g.nearest()
-	if not T and not n.is_empty() and not (n.label.begins_with("Touch the ") and g.q().kind == "suns" and n.label != "Touch the %s sun" % Desert.SUN[mini(2, g.S.prog.size())]) and n.label not in ["Greet", "Fish", "Go in", "Ride back to Hearthcross", "Ride to Cherry Blossom Valley", "Go back to Hearthcross", "Go back to Lastlight"] and not (n.label == "Step through the gate" and Lands.now() == 7 and not g.q().id.begins_with("ch09")) and not (n.label == "Ride to the Lava Caldera" and Lands.now() >= 2) and not (n.label == "Ride to the Crystal Underworld" and Lands.now() == 3) and not (n.label == "Ride to the Sunscorched Desert" and Lands.now() == 4) and not (n.label in ["Ride to Blackwater Swamp", "Ride to Frost Peaks", "Ride to the Cursed Wasteland"] and Lands.now() >= 5 and not (n.label == "Ride to the Cursed Wasteland" and Lands.now() == 6 and g.q().id.begins_with("ch08")) and not (n.label == "Ride to Frost Peaks" and Lands.now() == 5 and g.q().id.begins_with("ch07"))) and not (n.label in Waste.SET and n.label != Waste.SET[mini(6, g.S.prog.size())]) and not (n.label.begins_with("Wake the stone") and n.label != Frost.RINGS[mini(2, g.S.prog.size())]) and not (n.label.begins_with("Ride to") and not g.q().id.substr(0, 4) == ("ch08" if "Wasteland" in n.label else "ch07" if "Frost" in n.label else "ch06" if "Swamp" in n.label else "ch05" if "Desert" in n.label else "ch04" if "Underworld" in n.label else "ch03" if "Caldera" in n.label else "ch02")) and (d < 2.6 or n.label in ["Cleanse the grave", "Claim the standard", "Put out the vow candle"]):
+	if not T and not n.is_empty() and not (n.label.begins_with("Touch the ") and g.q().kind == "suns" and n.label != "Touch the %s sun" % Desert.SUN[mini(2, g.S.prog.size())]) and not (n.label == "Cut this thread" and Vector2(n_at(n).x - tp.x, n_at(n).z - tp.z).length() > 1.4) and n.label not in ["Greet", "Fish", "Go in", "Ride back to Hearthcross", "Ride to Cherry Blossom Valley", "Go back to Hearthcross", "Go back to Lastlight"] and not (n.label == "Step through the gate" and Lands.now() == 7 and not g.q().id.begins_with("ch09")) and not (n.label == "Ride to the Lava Caldera" and Lands.now() >= 2) and not (n.label == "Ride to the Crystal Underworld" and Lands.now() == 3) and not (n.label == "Ride to the Sunscorched Desert" and Lands.now() == 4) and not (n.label in ["Ride to Blackwater Swamp", "Ride to Frost Peaks", "Ride to the Cursed Wasteland"] and Lands.now() >= 5 and not (n.label == "Ride to the Cursed Wasteland" and Lands.now() == 6 and g.q().id.begins_with("ch08")) and not (n.label == "Ride to Frost Peaks" and Lands.now() == 5 and g.q().id.begins_with("ch07"))) and not (n.label in Waste.SET and n.label != Waste.SET[mini(6, g.S.prog.size())]) and not (n.label.begins_with("Wake the stone") and n.label != Frost.RINGS[mini(2, g.S.prog.size())]) and not (n.label.begins_with("Ride to") and not g.q().id.substr(0, 4) == ("ch08" if "Wasteland" in n.label else "ch07" if "Frost" in n.label else "ch06" if "Swamp" in n.label else "ch05" if "Desert" in n.label else "ch04" if "Underworld" in n.label else "ch03" if "Caldera" in n.label else "ch02")) and (d < 2.6 or n.label in ["Cleanse the grave", "Claim the standard", "Put out the vow candle"]):
 		n.go.call()
 		return
 	if d > (1.6 if T else .8):

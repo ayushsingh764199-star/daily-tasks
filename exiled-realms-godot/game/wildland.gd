@@ -1243,9 +1243,7 @@ static func ride_over(i: int):
 	Game.ui.fade_in(func():
 		open(i)
 		var s := Lands.first(i)
-		if not s in Game.S.lit:
-			Game.S.lit.append(s)
-			Game.S.altar = s
+		Game.arrive(s)
 		G.go_to(Lands.GATE[i] + Vector3(0, 0, -6), PI)
 		G.wilds.begin()
 		G.setup()

@@ -29,7 +29,11 @@ func born(k: String, x: float, z: float, lv: int, yw := 0.) -> Mini:
 	grit = Game.grit(lv)
 	c.dmg *= (1. + .2 * grit) * Trials.HARD.get(k, 1.) * Gear.par_hit(lv)
 	c.pd *= Trials.HARD.get(k, 1.) * Gear.par_hit(lv)
-	hp = roundf((c.hp + c.per * lv) * (1.1 + .45 * grit) * Trials.HARD.get(k, 1.) * Trials.learned() * Gear.par_hp(lv) * (1. + .35 * int(Game.S.get("exile", 0))) * Game.I.party.tough())
+	var soft := tamed(k, lv, (c.hp + c.per * lv) * (1.1 + .45 * grit) * Trials.HARD.get(k, 1.) * Gear.par_hp(lv), c.dmg + c.pd * lv)
+	soft *= Trials.reborn(k)
+	c.dmg *= soft.y
+	c.pd *= soft.y
+	hp = roundf(soft.x * (c.hp + c.per * lv) * (1.1 + .45 * grit) * Trials.HARD.get(k, 1.) * Trials.learned() * Gear.par_hp(lv) * (1. + .15 * int(Game.S.get("exile", 0))) * Game.I.party.tough())
 	top = hp
 	def = 18 + 2 * lv
 	h = c.h
@@ -38,6 +42,17 @@ func born(k: String, x: float, z: float, lv: int, yw := 0.) -> Mini:
 	summoned = true
 	cool = 1.2
 	return self
+## Somebody from the first villages was made for level 5. Met again far above that, in the second exile or a rematch, he is as strong as the villains who live at that level, and not three times as strong.
+const USUAL := [[5, 3380., 165.], [20, 5000., 190.], [30, 8600., 255.], [40, 12000., 300.], [50, 16000., 345.], [60, 21500., 445.], [74, 29000., 525.], [104, 47000., 740.]] # level, health, one blow
+static func tamed(k: String, lv: int, health_: float, blow_: float) -> Vector2:
+	var g := Game.I
+	if g == null or g.deep or not Trials.READY.has(k) or lv <= int(Trials.READY[k].lv) + 4 or int(Game.S.get("exile", 0)) < 1 and Trials.again.is_empty():
+		return Vector2.ONE
+	var i := 0
+	while i < USUAL.size() - 2 and lv > USUAL[i + 1][0]:
+		i += 1
+	var u := clampf((lv - USUAL[i][0]) / float(USUAL[i + 1][0] - USUAL[i][0]), 0., 1.)
+	return Vector2(minf(1., lerpf(USUAL[i][1], USUAL[i + 1][1], u) / health_), minf(1., lerpf(USUAL[i][2], USUAL[i + 1][2], u) / blow_))
 func worth() -> int:
 	return 0 # paid out with the victory
 func wants(d: float) -> bool:

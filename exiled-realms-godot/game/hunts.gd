@@ -40,7 +40,7 @@ func from_list(k: String) -> Hunts:
 	position = Vector3(q.at[0], Game.H(q.at[0], q.at[1]), q.at[1])
 	home = position
 	yaw = randf() * TAU
-	hp = roundf((c.hp + c.per * level) * q.get("x", 2.4) * (1.05 + .45 * grit) * (1. + .35 * int(Game.S.get("exile", 0))) * Game.I.party.tough())
+	hp = roundf((c.hp + c.per * level) * q.get("x", 2.4) * (1.05 + .45 * grit) * (1. + .15 * int(Game.S.get("exile", 0))) * Game.I.party.tough())
 	top = hp
 	def = 14 + 2 * level
 	h = c.h
