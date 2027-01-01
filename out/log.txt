@@ -1,0 +1,60 @@
+01-01 15:54:58.330   994   994 D CarrierSvcBindHelper: onPackageAdded: realms.exiled.godot
+01-01 15:54:58.425   994   994 D ImsResolver: maybeAddedImsService, packageName: realms.exiled.godot
+01-01 15:54:58.427   965   965 D MediaPlayerList: Name of package changed: realms.exiled.godot
+01-01 15:54:58.427   486  1690 W BackupTransportManager: Package realms.exiled.godot enabled setting: 0
+01-01 15:54:58.442   486  1389 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=realms.exiled.godot/com.godot.game.GodotAppLauncher} from uid 0
+01-01 15:54:58.460   994   994 D CarrierSvcBindHelper: onPackageModified: realms.exiled.godot
+01-01 15:54:58.573   994   994 D ImsResolver: maybeAddedImsService, packageName: realms.exiled.godot
+01-01 15:54:58.589   486   523 I ActivityManager: Start proc 6414:realms.exiled.godot/u0a175 for next-top-activity {realms.exiled.godot/com.godot.game.GodotAppLauncher}
+01-01 15:54:58.606  6414  6414 I ms.exiled.godot: Using CollectorTypeCC GC.
+01-01 15:54:58.607  6414  6414 W ms.exiled.godot: Unexpected CPU variant for x86: x86_64.
+01-01 15:54:58.607  6414  6414 W ms.exiled.godot: Known variants: atom, sandybridge, silvermont, kabylake, default
+01-01 15:54:58.620  1302  6087 I BlockstoreStorage: Clearing Blockstore Data for package realms.exiled.godot [CONTEXT service_id=258 ]
+01-01 15:54:58.661  6414  6414 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~lMy7UuJJZ5OBecnBTGJPLA==/realms.exiled.godot-eEqYS5dCZydz5izmYhY6xw==/base.apk. target_sdk_version=36, uses_libraries=, library_path=
+01-01 15:54:58.675  6414  6414 V GraphicsEnvironment: ANGLE Developer option for 'realms.exiled.godot' set to: 'default'
+01-01 15:54:58.675  6414  6414 V GraphicsEnvironment: ANGLE GameManagerService for realms.exiled.godot: false
+01-01 15:54:58.726  6414  6414 D GodotActivity: Launch intent Intent { flg=0x10000000 cmp=realms.exiled.godot/com.godot.game.GodotAppLauncher } with parameters []
+01-01 15:54:58.734  1069  6092 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) realms.exiled.godot
+01-01 15:54:58.781   486  2025 D CoreBackPreview: Window{9b611bf u0 Splash Screen realms.exiled.godot}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@db8bd81, mPriority=0}
+01-01 15:54:59.716   486  1070 D CoreBackPreview: Window{9aafee4 u0 realms.exiled.godot/com.godot.game.GodotAppLauncher}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@56dcf13, mP
+01-01 15:55:01.323  6414  6457 I godot   : Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+01-01 15:55:02.322  6414  6457 I godot   : OpenGL API OpenGL ES 3.1 (4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1) - Compatibility - Using Device: Google (Mesa) - Android Emulator OpenGL ES Translator (llvmpipe (LLVM 22.1.2, 256 bits))
+01-01 15:55:02.330  6414  6457 D ms.exiled.godot: PlayerBase::PlayerBase()
+01-01 15:55:02.330  6414  6457 D ms.exiled.godot: TrackPlayerBase::TrackPlayerBase()
+01-01 15:55:02.350  6414  6457 I godot   : 
+01-01 15:55:02.716   486  1806 W InputManager-JNI: Input channel object '9b611bf Splash Screen realms.exiled.godot (client)' was disposed without first being removed with the input manager!
+01-01 15:55:02.898  1523  1523 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 ini
+01-01 15:55:02.902   486   511 I ActivityTaskManager: Displayed realms.exiled.godot/com.godot.game.GodotAppLauncher: +4s203ms
+01-01 15:55:06.299  6414  6457 I godot   : phone: 3.8 GB, Android Emulator OpenGL ES Translator (llvmpipe (LLVM 22.1.2, 256 bits)), 2 cores -> Very low
+01-01 15:55:06.580  6414  6457 I godot   : load Opening the gate 7361
+01-01 15:55:07.291  6414  6457 I godot   : load Growing the forest 8073
+01-01 15:55:09.865  6414  6457 I godot   : load Building Hearthcross 10647
+01-01 15:55:17.130   486   542 E VerityUtils: Failed to measure fs-verity, errno 1: /data/app/~~lMy7UuJJZ5OBecnBTGJPLA==/realms.exiled.godot-eEqYS5dCZydz5izmYhY6xw==/base.apk
+01-01 15:55:23.038  6414  6457 I godot   : load Waking the villagers 23820
+01-01 15:55:47.970  6414  6457 I godot   : load Lighting the lanterns 48752
+01-01 15:56:06.407  6414  6457 I godot   : ready 67189 gl_compatibility
+01-01 15:56:06.615  6414  6457 I godot   : heat 0
+01-01 15:56:11.245  6414  6457 I godot   : shot 1_title (1200, 540) fps 6.0 at 72027
+01-01 15:56:25.229  6414  6457 I godot   : shot 2_village (1200, 540) fps 6.0 at 86010
+01-01 15:56:30.791  6414  6457 I godot   : shot 3_forest (1200, 540) fps 3.0 at 91573
+01-01 15:56:34.716  6414  6457 I godot   : shot 5_fields (1200, 540) fps 6.0 at 95497
+01-01 15:56:43.550  6414  6457 I godot   : shot 4_boss (1200, 540) fps 7.0 at 104331
+01-01 15:56:46.826  6414  6457 E godot   : WARNING: Failed to load cached shader, recompiling.
+01-01 15:56:46.826  6414  6457 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:612)
+01-01 15:56:49.435  6414  6457 I godot   : shot 6_valley (1200, 540) fps 3.0 at 110217
+01-01 15:56:58.068  6414  6457 I godot   : shot 7_caldera (1200, 540) fps 6.0 at 118850
+01-01 15:57:11.741  6414  6457 I godot   : shot 8_underworld (1200, 540) fps 2.0 at 132523
+01-01 15:57:14.761  6414  6457 I godot   : shot 9_labyrinth (1200, 540) fps 4.0 at 135543
+01-01 15:57:22.561  6414  6457 I godot   : shot 91_desert (1200, 540) fps 4.0 at 143343
+01-01 15:57:26.347  6414  6457 I godot   : shot 92_throne (1200, 540) fps 5.0 at 147129
+01-01 15:57:35.234  6414  6457 I godot   : shot 93_swamp (1200, 540) fps 5.0 at 156015
+01-01 15:57:38.985  6414  6457 I godot   : shot 94_theatre (1200, 540) fps 7.0 at 159767
+01-01 15:57:48.887  6414  6457 I godot   : shot 95_frost (1200, 540) fps 3.0 at 169669
+01-01 15:57:55.712  6414  6457 I godot   : shot 96_maw (1200, 540) fps 3.0 at 176494
+01-01 15:58:06.198  6414  6457 I godot   : shot 97_waste (1200, 540) fps 6.0 at 186980
+01-01 15:58:10.251  6414  6457 I godot   : shot 98_hollow (1200, 540) fps 5.0 at 191033
+01-01 15:58:24.552  6414  6457 I godot   : shot 99_exile (1200, 540) fps 2.0 at 205334
+01-01 15:58:28.424  6414  6457 I godot   : shot 99b_gate (1200, 540) fps 6.0 at 209204
+01-01 15:58:28.425  6414  6457 I godot   : shots done
+01-01 15:58:51.506  6414  6457 I godot   : heat 2
+01-01 15:59:29.878  6414  6427 I ms.exiled.godot: Explicit concurrent copying GC freed 10458(450KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2293KB/4586KB, paused 66us,9us total 9.467ms
