@@ -1,0 +1,12 @@
+Success
+Starting: Intent { cmp=realms.exiled.godot/com.godot.game.GodotAppLauncher }
+Status: ok
+LaunchState: COLD
+Activity: realms.exiled.godot/com.godot.game.GodotApp
+TotalTime: 1637
+WaitTime: 1673
+Complete
+screen pid 6963 16:04:02
+        TOTAL   364252   298404    61184      337   455740   526933   279537   236792
+            Graphics:        0                              0
+           TOTAL PSS:   364252            TOTAL RSS:   455740       TOTAL SWAP PSS:      337

@@ -1,0 +1,1 @@
+01-01 15:53:13.936  6549  6593 I godot   : Vulkan 1.3.0 - Forward Mobile - Using Device #0: Unknown - SwiftShader Device (Subzero)
