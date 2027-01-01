@@ -1,0 +1,41 @@
+01-01 15:54:07.278   483   483 V GameManagerService: Package configuration not found for realms.exiled.godot
+01-01 15:54:07.308   984   984 D CarrierSvcBindHelper: onPackageAdded: realms.exiled.godot
+01-01 15:54:07.316   952   952 D MediaPlayerList: Name of package changed: realms.exiled.godot
+01-01 15:54:07.318   984   984 D ImsResolver: maybeAddedImsService, packageName: realms.exiled.godot
+01-01 15:54:07.326   483  1608 W BackupTransportManager: Package realms.exiled.godot enabled setting: 0
+01-01 15:54:07.328   984   984 D CarrierSvcBindHelper: onPackageModified: realms.exiled.godot
+01-01 15:54:07.334   483  1907 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=realms.exiled.godot/com.godot.game.GodotAppLauncher} from uid 0
+01-01 15:54:07.351   984   984 D ImsResolver: maybeAddedImsService, packageName: realms.exiled.godot
+01-01 15:54:07.361  5992  6803 I BlockstoreStorage: Clearing Blockstore Data for package realms.exiled.godot [CONTEXT service_id=258 ]
+01-01 15:54:07.366  5943  6802 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) realms.exiled.godot
+01-01 15:54:07.451  6832  6832 I ms.exiled.godot: Using CollectorTypeCC GC.
+01-01 15:54:07.452  6832  6832 W ms.exiled.godot: Unexpected CPU variant for x86: x86_64.
+01-01 15:54:07.452  6832  6832 W ms.exiled.godot: Known variants: atom, sandybridge, silvermont, kabylake, default
+01-01 15:54:07.471   483   532 E VerityUtils: Failed to measure fs-verity, errno 1: /data/app/~~PAdOxeF_99sG3CjZ8WooEw==/realms.exiled.godot-RAVRpDDXvWanZP9LjsHfjg==/base.apk
+01-01 15:54:07.480   483  1911 I ActivityManager: Start proc 6832:realms.exiled.godot/u0a175 for next-top-activity {realms.exiled.godot/com.godot.game.GodotAppLauncher}
+01-01 15:54:07.530   483   755 D CoreBackPreview: Window{25f2495 u0 Splash Screen realms.exiled.godot}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d3e68e4, mPriority=0}
+01-01 15:54:07.668  6832  6832 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~PAdOxeF_99sG3CjZ8WooEw==/realms.exiled.godot-RAVRpDDXvWanZP9LjsHfjg==/base.apk. target_sdk_version=36, uses_libraries=, library_path=
+01-01 15:54:07.717  6832  6832 V GraphicsEnvironment: ANGLE Developer option for 'realms.exiled.godot' set to: 'default'
+01-01 15:54:07.721  6832  6832 V GraphicsEnvironment: ANGLE GameManagerService for realms.exiled.godot: false
+01-01 15:54:08.455  6832  6832 D GodotActivity: Launch intent Intent { flg=0x10000000 cmp=realms.exiled.godot/com.godot.game.GodotAppLauncher } with parameters []
+01-01 15:54:09.120   483   499 D CoreBackPreview: Window{179e16a u0 realms.exiled.godot/com.godot.game.GodotAppLauncher}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@47c5fd1, mP
+01-01 15:54:09.242  6832  6871 I godot   : Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+01-01 15:54:09.539   483  1908 W InputManager-JNI: Input channel object '25f2495 Splash Screen realms.exiled.godot (client)' was disposed without first being removed with the input manager!
+01-01 15:54:09.619  6832  6871 D vulkan  : searching for layers in '/data/app/~~PAdOxeF_99sG3CjZ8WooEw==/realms.exiled.godot-RAVRpDDXvWanZP9LjsHfjg==/lib/x86_64'
+01-01 15:54:09.622  6832  6871 D vulkan  : searching for layers in '/data/app/~~PAdOxeF_99sG3CjZ8WooEw==/realms.exiled.godot-RAVRpDDXvWanZP9LjsHfjg==/base.apk!/lib/x86_64'
+01-01 15:54:09.711  6832  6871 I godot   : Vulkan 1.3.0 - Forward Mobile - Using Device #0: Unknown - llvmpipe (LLVM 21.1.8, 256 bits)
+01-01 15:54:09.740  1491  1491 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 ini
+01-01 15:54:09.754   483   501 I ActivityTaskManager: Displayed realms.exiled.godot/com.godot.game.GodotAppLauncher: +2s136ms
+01-01 15:54:11.425  6832  6871 D ms.exiled.godot: PlayerBase::PlayerBase()
+01-01 15:54:11.425  6832  6871 D ms.exiled.godot: TrackPlayerBase::TrackPlayerBase()
+01-01 15:54:11.435  6832  6871 I godot   : 
+01-01 15:54:11.542  6832  6871 E godot   : ERROR: QueuePresentKHR failed with error: 5
+01-01 15:54:11.542  6832  6871 E godot   :    at: command_queue_execute_and_present (drivers/vulkan/rendering_device_driver_vulkan.cpp:3064)
+01-01 15:54:13.264  6832  6871 I godot   : phone: 3.8 GB, llvmpipe (LLVM 21.1.8, 256 bits), 2 cores -> Very low
+01-01 15:54:13.472  6832  6871 I godot   : load Opening the gate 4755
+01-01 15:54:13.520  6832  6871 E godot   : ERROR: QueuePresentKHR failed with error: 5
+01-01 15:54:13.520  6832  6871 E godot   :    at: command_queue_execute_and_present (drivers/vulkan/rendering_device_driver_vulkan.cpp:3064)
+01-01 15:54:13.892  6832  6871 I godot   : load Growing the forest 5175
+01-01 15:54:14.010  6832  6871 E godot   : ERROR: QueuePresentKHR failed with error: 5
+01-01 15:54:14.010  6832  6871 E godot   :    at: command_queue_execute_and_present (drivers/vulkan/rendering_device_driver_vulkan.cpp:3064)
+01-01 16:05:02.871  6832  6849 I ms.exiled.godot: Explicit concurrent copying GC freed 3905(149KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 2238KB/4476KB, paused 11us,6us total 3.789ms
